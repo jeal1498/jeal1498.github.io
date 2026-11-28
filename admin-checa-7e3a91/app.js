@@ -129,6 +129,7 @@
   function swrLeer(k) { try { var t = localStorage.getItem("checa-swr:" + k); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
   function swrGuardar(k, d) { try { localStorage.setItem("checa-swr:" + k, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } }
   var swrRepintado = {};
+  var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora)$/;
   async function llamar(fn, args, swr) {
     if (swr) {
       var k = fn + JSON.stringify(args || {}), c = swrLeer(k);
@@ -143,6 +144,11 @@
     aviso("");
     var r;
     try { r = await cli.rpc(fn, args || {}); } catch (e) { falloCarga = true; aviso("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", true); return null; }
+    // Si la base cortó una lectura por tardar de más (statement timeout), se reintenta una vez sola; las escrituras nunca se repiten.
+    if (r.error && LECTURAS.test(fn) && (r.error.code === "57014" || /statement timeout/i.test(r.error.message || ""))) {
+      await new Promise(function (ok) { setTimeout(ok, 1500); });
+      try { r = await cli.rpc(fn, args || {}); } catch (e) { falloCarga = true; aviso("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", true); return null; }
+    }
     if (r.error) { falloCarga = true; aviso("No pudimos cargar los datos. Intenta de nuevo en un momento.", true, "Detalle técnico: " + (r.error.message || r.error.code || "desconocido")); return null; }
     var d = r.data;
     if (d && d.error) { aviso(d.error === "no_autorizado" ? "No autorizado: tu cuenta no es administradora." : d.error === "no_existe" ? "No existe ese registro." : d.error === "veredicto_invalido" ? "El veredicto no es válido: revisa los valores (la oferta necesita tarifa, distancia y tiempo mayores que cero)." : d.error === "revision_invalida" ? "La revisión no es válida: revisa los valores o el motivo." : d.error === "objetivo_o_evidencia" ? "No se puede comprobar la captura de este caso: no admite veredicto." : "Filtro inválido: " + d.error); return null; }
