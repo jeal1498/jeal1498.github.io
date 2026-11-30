@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Checa · Antes de aceptar, checa cuánto te queda</title>
-<meta name="description" content="Checa lee cada oferta de Uber y DiDi, resta tu combustible y te dice si conviene. Descárgala gratis en Google Play.">
+<title>Checa: Calculadora de viajes para conductores</title>
+<meta name="description" content="Checa lee cada oferta de Uber y DiDi, descuenta tu combustible y te dice si el viaje conviene: semáforo, pesos por km y por hora. Gratis en Google Play.">
 <link rel="canonical" href="https://jeal1498.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
 <meta property="og:site_name" content="Checa">
 <meta property="og:title" content="Antes de aceptar, checa cuánto te queda">
-<meta property="og:description" content="Checa lee cada oferta de Uber y DiDi, resta tu combustible y te dice si conviene. Descárgala gratis en Google Play.">
+<meta property="og:description" content="Checa lee cada oferta de Uber y DiDi, descuenta tu combustible y te dice si el viaje conviene: semáforo, pesos por km y por hora. Gratis en Google Play.">
 <meta property="og:url" content="https://jeal1498.github.io/">
 <meta property="og:image" content="https://jeal1498.github.io/og.png">
 <meta property="og:image:width" content="1200">
@@ -28,6 +28,10 @@
 <link rel="preload" href="fonts/bricolage-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/dmsans.woff2" as="font" type="font/woff2" crossorigin>
 <script src="medir.js"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "@id": "https://jeal1498.github.io/#org", "name": "Checa", "url": "https://jeal1498.github.io/", "logo": "https://jeal1498.github.io/marca/png/icono-180.png", "description": "Checa es una app para conductores de plataformas de transporte en México.", "sameAs": ["https://play.google.com/store/apps/details?id=com.jeal1498.checa"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Checa", "url": "https://jeal1498.github.io/", "inLanguage": "es-MX", "publisher": {"@id": "https://jeal1498.github.io/#org"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Checa", "alternateName": "Checa: Calculadora de viajes", "description": "App Android para conductores de plataformas de transporte en México: lee cada oferta en pantalla, descuenta combustible y desgaste y muestra un semáforo con pesos por km y por hora.", "applicationCategory": "BusinessApplication", "operatingSystem": "Android", "inLanguage": "es-MX", "url": "https://jeal1498.github.io/", "downloadUrl": "https://play.google.com/store/apps/details?id=com.jeal1498.checa", "installUrl": "https://play.google.com/store/apps/details?id=com.jeal1498.checa", "image": "https://jeal1498.github.io/og.png", "featureList": ["Ganancia después de gasolina", "Semáforo verde, amarillo y rojo", "Pesos por hora y por kilómetro", "Lectura en el teléfono, sin internet", "Uber y DiDi a la vez en pantalla dividida"], "offers": {"@type": "AggregateOffer", "priceCurrency": "MXN", "lowPrice": "0", "highPrice": "1059", "offerCount": "4", "url": "https://play.google.com/store/apps/details?id=com.jeal1498.checa"}, "publisher": {"@id": "https://jeal1498.github.io/#org"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Me pueden bloquear la cuenta?", "acceptedAnswer": {"@type": "Answer", "text": "Checa solo lee la pantalla. No toca botones, no acepta viajes por ti y no modifica Uber ni DiDi. Cada plataforma tiene sus propios términos y no podemos hablar por ellas."}}, {"@type": "Question", "name": "¿Cómo la descargo?", "acceptedAnswer": {"@type": "Answer", "text": "Checa ya está en Google Play. Toca «Probar gratis en Google Play» e instálala como cualquier app."}}, {"@type": "Question", "name": "¿Necesita internet?", "acceptedAnswer": {"@type": "Answer", "text": "Para leer las ofertas no. Usa internet para tu cuenta, tu licencia y, si la aceptas, la revisión con imagen."}}, {"@type": "Question", "name": "¿Funciona en tablet?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Con pantalla dividida ves un aviso por app y la etiqueta «Mejor» marca la mejor oferta (Estratega y Pro)."}}, {"@type": "Question", "name": "¿Cuánto cuesta?", "acceptedAnswer": {"@type": "Answer", "text": "Empiezas gratis y sin tarjeta. Los planes van desde $119 al mes. Si no pagas, Checa deja de mostrar el aviso y no se te cobra nada."}}, {"@type": "Question", "name": "¿Y si no me funciona?", "acceptedAnswer": {"@type": "Answer", "text": "Pruébala gratis antes de pagar. Si algo falla, escríbenos por WhatsApp y lo revisamos contigo."}}]}</script>
 <style>
 @font-face{font-family:'Bricolage Grotesque';font-weight:800;font-display:swap;src:url(fonts/bricolage-800.woff2) format('woff2')}
 @font-face{font-family:'DM Sans';font-weight:400 700;font-display:swap;src:url(fonts/dmsans.woff2) format('woff2')}
@@ -273,7 +277,7 @@ p{margin:0}
       <div class="pts" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
     </div>
     <p class="pie-prueba">Ofertas reales · Toca para ver otra</p>
-    <a class="play" id="cta1" data-dl="hero" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17l14-8.5z"/></svg>Probar gratis en Google Play</a>
+    <a class="play" id="cta1" data-dl="hero" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa&amp;referrer=utm_source%3Dweb%26utm_medium%3Dsitio"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17l14-8.5z"/></svg>Probar gratis en Google Play</a>
     <div class="franja">
       <div><b>~1 s</b><span>para leer la oferta</span></div>
       <div><b>3 avisos</b><span>Aceptar, Considerar, Rechazar</span></div>
@@ -307,7 +311,7 @@ p{margin:0}
       </div>
       <p class="ej">Números de ejemplo · 12 km/L · Mueve las barras como si fueran tus metas</p>
     </div>
-    <a class="play" data-dl="simulador" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17l14-8.5z"/></svg>Probar gratis en Google Play</a>
+    <a class="play" data-dl="simulador" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa&amp;referrer=utm_source%3Dweb%26utm_medium%3Dsitio"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17l14-8.5z"/></svg>Probar gratis en Google Play</a>
     <p class="disp">Así se ve en tu teléfono con cada oferta real.</p>
   </section>
 
@@ -359,7 +363,7 @@ p{margin:0}
       <div class="plan hot"><h3>Estratega<span class="tg">RECOMENDADO</span></h3><span class="n">$589<small>$3.27 al día</small></span><span class="per">6 meses</span><ul><li>Todo lo del Básico</li><li>Uber y DiDi juntos con «Mejor»</li><li>Mejores horas de la semana</li></ul></div>
       <div class="plan"><h3>Pro</h3><span class="n">$1,059<small>$2.90 al día</small></span><span class="per">1 año</span><ul><li>Todo lo del Estratega</li><li>Un año sin pensar en pagos</li><li>El menor precio por día</li></ul></div>
     </div>
-    <a class="play" data-dl="planes" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17l14-8.5z"/></svg>Probar gratis en Google Play</a>
+    <a class="play" data-dl="planes" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa&amp;referrer=utm_source%3Dweb%26utm_medium%3Dsitio"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17l14-8.5z"/></svg>Probar gratis en Google Play</a>
     <p class="disp">Primero gratis y sin tarjeta · Precios en pesos mexicanos</p>
   </section>
 
@@ -381,18 +385,19 @@ p{margin:0}
     <h2 id="t10">Tu próxima oferta, con la cuenta hecha.</h2>
     <p class="lead">Instálala desde Google Play en 2 minutos y mírala trabajar en tu siguiente viaje.</p>
     <div class="escena" data-remotion="semaforo" role="img" aria-label="Animación: el semáforo pasa de rojo a ámbar a verde con palomita y aparece Descarga Checa."></div>
-    <a class="play" id="cta2" data-dl="cierre" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17l14-8.5z"/></svg>Probar gratis en Google Play</a>
+    <a class="play" id="cta2" data-dl="cierre" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa&amp;referrer=utm_source%3Dweb%26utm_medium%3Dsitio"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17l14-8.5z"/></svg>Probar gratis en Google Play</a>
     <p class="disp">Sin tarjeta · Android 8 o más</p>
   </section>
 
   <footer class="piefull">
     <div><b style="color:var(--texto)">Checa</b> · Checa cuánto te queda. Para conductores de Uber y DiDi en Android.</div>
+    <nav aria-label="Guías"><a href="cuanto-debo-ganar-por-km.html">¿Cuánto debo ganar por kilómetro?</a><a href="como-calcular-ganancia-real-de-un-viaje.html">Cómo calcular la ganancia real de un viaje</a><a href="vale-la-pena-este-viaje.html">Cómo saber si un viaje vale la pena</a></nav>
     <nav aria-label="Legal"><a href="privacidad.html">Privacidad</a><a href="terminos.html">Términos</a></nav>
     <p>© 2026 Checa. Proyecto independiente, no afiliado a Uber ni a DiDi; sus nombres son marcas de sus dueños. Los números de esta página son de ejemplo.</p>
   </footer>
 </div>
 
-<div class="fijo" id="fijo"><a class="play" data-dl="fijo" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17l14-8.5z"/></svg>Probar gratis en Google Play</a></div>
+<div class="fijo" id="fijo"><a class="play" data-dl="fijo" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa&amp;referrer=utm_source%3Dweb%26utm_medium%3Dsitio"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17l14-8.5z"/></svg>Probar gratis en Google Play</a></div>
 
 <script>
 (function(){
@@ -418,17 +423,19 @@ p{margin:0}
 (function(){
 var ID='com.jeal1498.checa',PLAY='https://play.google.com/store/apps/details?id='+ID,ua=navigator.userAgent||'';
 var android=/Android/i.test(ua),interno=/FBAN|FBAV|Instagram|TikTok|musical_ly|BytedanceWebview|Line\/|Snapchat|Twitter|; wv\)/i.test(ua);
-var TIENDA='intent://details?id='+ID+'#Intent;scheme=market;action=android.intent.action.VIEW;package=com.android.vending;S.browser_fallback_url='+encodeURIComponent(PLAY)+';end';
-var MARKET='market://details?id='+ID;
-var CHROME='intent://play.google.com/store/apps/details?id='+ID+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(PLAY)+';end';
+function R(a){return 'utm_source=web&utm_medium=sitio&utm_content='+encodeURIComponent(a.getAttribute('data-dl')||'x')}
+function urlPlay(a){return PLAY+'&referrer='+encodeURIComponent(R(a))}
+function tienda(a){return 'intent://details?id='+ID+'&referrer='+encodeURIComponent(R(a))+'#Intent;scheme=market;action=android.intent.action.VIEW;package=com.android.vending;S.browser_fallback_url='+encodeURIComponent(urlPlay(a))+';end'}
+function market(a){return 'market://details?id='+ID+'&referrer='+encodeURIComponent(R(a))}
+function chrome(a){return 'intent://play.google.com/store/apps/details?id='+ID+'&referrer='+encodeURIComponent(R(a))+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(urlPlay(a))+';end'}
 function aviso(){if(document.getElementById('no-abrio'))return;var d=document.createElement('div');d.id='no-abrio';d.setAttribute('role','status');
 d.style.cssText='position:fixed;left:16px;right:16px;bottom:96px;z-index:60;background:#0C0C10;color:#F4F4EF;border:1px solid #2A2A33;border-radius:14px;padding:12px 44px 12px 14px;font:500 14px/1.4 DM Sans,system-ui,sans-serif;box-shadow:0 12px 30px -10px #000';
 d.innerHTML='¿No abrió Google Play? Toca <b>⋮</b> arriba y elige <b>«Abrir en el navegador»</b>.<button type="button" aria-label="Cerrar" style="position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;background:none;color:#9A9AA6;font-size:18px">✕</button>';
 d.querySelector('button').onclick=function(){d.remove()};document.body.appendChild(d)}
-document.querySelectorAll('[data-dl]').forEach(function(a){a.href=PLAY;a.addEventListener('click',function(ev){
+document.querySelectorAll('[data-dl]').forEach(function(a){a.href=urlPlay(a);a.addEventListener('click',function(ev){
 try{window.checaTrack&&window.checaTrack('clic_descargar',{desde:a.getAttribute('data-dl')})}catch(e){}
-if(!android)return;ev.preventDefault();location.href=TIENDA;
-if(interno){setTimeout(function(){if(!document.hidden)location.href=MARKET},700);setTimeout(function(){if(!document.hidden)location.href=CHROME},2200);setTimeout(function(){if(!document.hidden)aviso()},3500)}
+if(!android)return;ev.preventDefault();location.href=tienda(a);
+if(interno){setTimeout(function(){if(!document.hidden)location.href=market(a)},700);setTimeout(function(){if(!document.hidden)location.href=chrome(a)},2200);setTimeout(function(){if(!document.hidden)aviso()},3500)}
 })});
 })();</script>
 <script>(function(){var c=document.getElementById('capt');if(!c)return;var im=c.querySelectorAll('img'),pt=c.querySelectorAll('.pts i'),k=0,t;

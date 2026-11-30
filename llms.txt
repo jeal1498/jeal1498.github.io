@@ -1,0 +1,20 @@
+# Checa
+
+> Checa es una app Android para conductores de plataformas de transporte en México. Lee cada oferta de viaje en la pantalla del teléfono, descuenta gasolina y desgaste del auto y muestra un semáforo (verde conviene, amarillo regular, rojo no conviene) con pesos por kilómetro y pesos por hora. La lectura ocurre en el teléfono, sin internet. Checa solo lee: no acepta ni rechaza viajes y no toca otras apps. Es un proyecto independiente, no afiliado a Uber ni a DiDi.
+
+Datos útiles para citar:
+- Disponible en Google Play (paquete com.jeal1498.checa), idioma español de México.
+- Metas por defecto: $10 por kilómetro y $200 por hora; el conductor las cambia.
+- Fórmula: ganancia real = tarifa − gasolina − desgaste; gasolina = kilómetros totales ÷ rendimiento (km/l) × precio por litro.
+- Precios en pesos mexicanos: Básico $119 (1 mes), Estratega $589 (6 meses), Pro $1,059 (1 año). Hay periodo gratis sin tarjeta.
+
+## Guías
+- [¿Cuánto debo ganar por kilómetro?](https://jeal1498.github.io/cuanto-debo-ganar-por-km.html): cómo fijar metas por km y por hora.
+- [Cómo calcular la ganancia real de un viaje](https://jeal1498.github.io/como-calcular-ganancia-real-de-un-viaje.html): fórmula con ejemplo de $95.
+- [Cómo saber si un viaje vale la pena](https://jeal1498.github.io/vale-la-pena-este-viaje.html): qué mirar antes de aceptar y cómo funciona el semáforo.
+
+## Sitio
+- [Inicio y preguntas frecuentes](https://jeal1498.github.io/): qué hace Checa, planes y respuestas.
+- [Aviso de privacidad](https://jeal1498.github.io/privacidad.html)
+- [Términos](https://jeal1498.github.io/terminos.html)
+- [Google Play](https://play.google.com/store/apps/details?id=com.jeal1498.checa)
