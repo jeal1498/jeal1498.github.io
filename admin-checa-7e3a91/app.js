@@ -1288,14 +1288,14 @@
       if (estado.sug) p.p_ia_sugerencia = estado.sug;
       var r = await llamar("admin_revisar_captura", p);
       estado.ocupado = false;
-      if (r && r.id) { var conSug = !!estado.sug; estado.ultima = it; sumarHoy(1); estado.pend[it.nivel] = Math.max(0, (estado.pend[it.nivel] || 0) - 1); estado.rev[it.nivel] = (estado.rev[it.nivel] || 0) + 1; if (conSug) await cargarPrecision(); await siguiente(); }
+      if (r && r.id) { var conSug = !!estado.sug; estado.ultima = it; sumarHoy(1); estado.pend[it.nivel] = Math.max(0, (estado.pend[it.nivel] || 0) - 1); estado.rev[it.nivel] = (estado.rev[it.nivel] || 0) + 1; if (revNivel === "azar") { estado.pend.azar = Math.max(0, (estado.pend.azar || 0) - 1); estado.rev.azar = (estado.rev.azar || 0) + 1; } if (conSug) await cargarPrecision(); await siguiente(); }
       else pintarRev();
     }
     async function deshacer() {
       if (estado.ocupado || !estado.ultima) return; estado.ocupado = true; pintarRev();
       var it = estado.ultima, r = await llamar("admin_revisar_captura", { p_captura_ok_id: it.id, p_resultado: "anulada" });
       estado.ocupado = false;
-      if (r && r.id) { estado.ultima = null; sumarHoy(-1); if (estado.actual) estado.items.unshift(estado.actual); estado.actual = it; estado.pend[it.nivel] = (estado.pend[it.nivel] || 0) + 1; estado.rev[it.nivel] = Math.max(0, (estado.rev[it.nivel] || 0) - 1);
+      if (r && r.id) { estado.ultima = null; sumarHoy(-1); if (estado.actual) estado.items.unshift(estado.actual); estado.actual = it; estado.pend[it.nivel] = (estado.pend[it.nivel] || 0) + 1; estado.rev[it.nivel] = Math.max(0, (estado.rev[it.nivel] || 0) - 1); if (revNivel === "azar") { estado.pend.azar = (estado.pend.azar || 0) + 1; estado.rev.azar = Math.max(0, (estado.rev.azar || 0) - 1); }
         soltar(); var rr = await cli.storage.from("capturas").download(it.nombre).catch(function () { return { error: true }; }); if (rr && rr.data) { estado.blob = rr.data; estado.url = URL.createObjectURL(rr.data); } }
       pintarRev();
     }
