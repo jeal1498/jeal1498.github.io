@@ -1354,3 +1354,6 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rev-colores { grid-template-columns:repeat(3, minmax(0,1fr)); }
 .rev-colores .rev-color:last-child { grid-column:1 / -1; min-height:48px; flex-direction:row; justify-content:center; gap:10px; }
 .rev-colores .rev-color:last-child span { font-size:14px; }
+
+/* Versión de Checa Admin junto al nombre (3 dic 2026): sube el número en index.html en cada cambio de Admin. */
+.tit strong .ver-admin { margin-left:8px; padding:2px 7px; border-radius:99px; background:var(--panel); color:var(--tenue); font:700 11px "JetBrains Mono", ui-monospace, monospace; letter-spacing:.02em; vertical-align:middle; }
