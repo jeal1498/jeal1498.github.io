@@ -1344,3 +1344,9 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .vbar span small { display:block; margin-top:2px; font:500 12px "DM Sans", system-ui, sans-serif; color:var(--gris); }
 /* Revisar ofertas: solo OCR y CHECK (sin columna IA) */
 .vtc2 .vq-cab.qg2, .vtc2 .vq-fila.qg2 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+
+/* Revisar: fila Al azar · Rechazar · Considerar · Aceptar sin encimar (3 dic 2026): punto, nombre y número en columna. */
+.rev-colores .rev-color { flex-direction:column; justify-content:center; gap:3px; min-height:64px; min-width:0; padding:6px 2px; text-align:center; }
+.rev-colores .rev-color span { white-space:nowrap; font-size:12px; line-height:1.1; }
+.rev-colores .rev-color b { font-size:14px; line-height:1; }
+.rev-colores .rev-color i { flex:none; }
