@@ -1350,3 +1350,7 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rev-colores .rev-color span { white-space:nowrap; font-size:12px; line-height:1.1; }
 .rev-colores .rev-color b { font-size:14px; line-height:1; }
 .rev-colores .rev-color i { flex:none; }
+/* Dos filas (3 dic 2026): Aceptar · Considerar · Rechazar arriba; «Al azar» abajo, centrado y a todo el ancho. */
+.rev-colores { grid-template-columns:repeat(3, minmax(0,1fr)); }
+.rev-colores .rev-color:last-child { grid-column:1 / -1; min-height:48px; flex-direction:row; justify-content:center; gap:10px; }
+.rev-colores .rev-color:last-child span { font-size:14px; }
