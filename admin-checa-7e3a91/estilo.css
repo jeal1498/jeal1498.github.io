@@ -410,7 +410,7 @@ details.tecnico > summary { display:flex; align-items:center; min-height:48px; f
 
 /* ===== Revisar ofertas ===== */
 .revisar-entrada { margin:0 0 10px; font-size:14px; text-align:center; padding:0 12px; }
-.rev-colores { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin:8px 0; }
+.rev-colores { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin:8px 0; }
 .rev-color { min-height:64px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border-radius:12px; font-weight:800; font-size:12px; }
 .rev-color i { width:14px; height:14px; border-radius:50%; display:block; } .rev-color b { font:800 16px "JetBrains Mono", ui-monospace, monospace; }
 .rev-color[aria-pressed="true"] { border-color:var(--texto); box-shadow:inset 0 -3px 0 var(--texto); }
@@ -871,7 +871,7 @@ details.acc[open] .acc-cifra::after { content:"  ⌄"; }
 .cuad { width:10px; height:10px; border-radius:3px; flex:none; } .cuad.v { background:var(--verde); } .cuad.a { background:var(--amarillo); }
 .der.rojo-t { color:var(--rojo); font-weight:700; } .der.amarillo-t { color:var(--amarillo); font-weight:700; }
 #ia-revisar { margin-top:16px; }
-.rev-colores { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); margin:0 0 12px; }
+.rev-colores { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); margin:0 0 12px; }
 .rev-color { min-height:44px; flex-direction:row; gap:6px; border:0; border-radius:9px; background:transparent; font-weight:500; font-size:13px; color:var(--tenue); box-shadow:none; }
 .rev-color[aria-pressed="true"] { background:var(--tablero); color:var(--texto); font-weight:700; box-shadow:0 1px 2px #0000001f; }
 .rev-color i { width:10px; height:10px; } .rev-color b { font:700 13px "JetBrains Mono", ui-monospace, monospace; }

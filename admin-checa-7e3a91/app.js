@@ -129,7 +129,7 @@
   function swrLeer(k) { try { var t = localStorage.getItem("checa-swr:" + k); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
   function swrGuardar(k, d) { try { localStorage.setItem("checa-swr:" + k, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } }
   var swrRepintado = {};
-  var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora)$/;
+  var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora|muestra_precision)$/;
   async function llamar(fn, args, swr) {
     if (swr) {
       var k = fn + JSON.stringify(args || {}), c = swrLeer(k);
@@ -1207,10 +1207,12 @@
   }
   // ---------- Revisar ofertas: capturas de ofertas aceptar / considerar / rechazar (desde la 10.82) ----------
   var REV_COLORES = [["rojo", "Rechazar", "var(--luz-r)"], ["amarillo", "Considerar", "var(--luz-a)"], ["verde", "Aceptar", "var(--luz-v)"]];
+  // Plan de 90 días: «Al azar» es la muestra fija del 10 % (SQL 016) y la única que sirve para medir la precisión.
+  var REV_BOTONES = [["azar", "Al azar", "var(--texto)"]].concat(REV_COLORES);
   var REV_META = 30;
   var REV_MOTIVOS = [["no_oferta", "No era una oferta", "mapa, aviso, otra pantalla"], ["vencida", "Oferta vencida o aceptada", "ya no estaba disponible"],
                      ["otra_tarjeta", "Era otra tarjeta", "mostró los datos de otra oferta"], ["ilegible", "No se ve bien", "la captura no permite decidir"]];
-  var revNivel = "rojo", capturaObjetivo = null, capturaObjItem = null, empezarAbrir = null, autoEmpezar = false;
+  var revNivel = "azar", capturaObjetivo = null, capturaObjItem = null, empezarAbrir = null, autoEmpezar = false;
   // Lo que mostró el pop-up sale del nombre: ok-<color>-<tarifa>-<km>-<min>-<ms>-n<id>.webp
   function popDeNombre(n) { var m = /^ok-[a-z]+-([\d.]+)-([\d.]+)-([\d.]+)-/.exec(n || ""); return m ? { tarifa: Number(m[1]), km: Number(m[2]), min: Number(m[3]) } : { tarifa: null, km: null, min: null }; }
   async function huella(blob) { try { var b = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()); return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); } catch (e) { return null; } }
@@ -1237,7 +1239,14 @@
       if (capturaObjetivo) { var k = estado.items.map(function (x) { return x.id; }).indexOf(capturaObjetivo); if (k > 0) estado.items.unshift(estado.items.splice(k, 1)[0]); capturaObjetivo = null; }
       return true;
     }
-    async function cargarPrecision() { var d = await llamar("admin_ia_precision"); estado.prec = d && !d.error ? d : null; }
+    async function cargarPrecision() { var d = await llamar("admin_ia_precision"); estado.prec = d && !d.error ? d : null;
+      var m = await llamar("admin_muestra_precision", { p_version: verG || null }); estado.muestra = Array.isArray(m) ? m : null; }
+    // Precisión de la muestra al azar, siempre con su denominador (p. ej. «DiDi 10.86: 39 de 45 bien»).
+    function muestraTxt() {
+      if (!estado.muestra || !estado.muestra.length) return null;
+      return "Precisión al azar · " + estado.muestra.filter(function (x) { return x.revisadas > 0; }).slice(0, 4).map(function (x) {
+        return x.app + " " + x.version + ": " + x.correctas + " de " + x.revisadas + " bien" + (x.falso_positivo ? ", " + x.falso_positivo + " no eran oferta" : ""); }).join(" · ");
+    }
     async function pedirIA() {
       var it = estado.actual; if (!it || estado.pidiendo) return;
       estado.pidiendo = true; aviso(""); pintarRev();
@@ -1322,12 +1331,12 @@
       slot.appendChild(el("button", { type: "button", id: "rev-anterior", clase: "ficha-nv", "aria-label": "Pop-up anterior", disabled: estado.hist.length && !estado.ocupado ? null : "", onclick: function () { saltar(-1); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" })]));
       slot.appendChild(el("button", { type: "button", id: "rev-siguiente", clase: "ficha-nv sig", "aria-label": "Pop-up siguiente", disabled: estado.items.length && !estado.ocupado ? null : "", onclick: function () { saltar(1); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" })]));
       var viejo = slot.parentNode && slot.parentNode.querySelector(".rev-colores"); if (viejo) viejo.remove();
-      slot.parentNode.insertBefore(el("div", { clase: "rev-colores", role: "group", "aria-label": "Color del pop-up" }, REV_COLORES.map(function (k) {
+      slot.parentNode.insertBefore(el("div", { clase: "rev-colores", role: "group", "aria-label": "Qué revisar" }, REV_BOTONES.map(function (k) {
         return el("button", { type: "button", clase: "rev-color", "aria-pressed": String(revNivel === k[0]), onclick: async function () { revNivel = k[0]; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; await cargarCola(); await siguiente(); } },
           [(function () { var p = el("i", { "aria-hidden": "true" }); p.style.background = k[2]; return p; })(), el("span", { texto: k[1] }), el("b", { texto: String(estado.pend[k[0]] || 0) })]); })), slot);
       var it = estado.actual;
       if (!it) {
-        cuerpo.appendChild(el("div", { clase: "vacio", id: "rev-vacio", texto: tot - hechas === 0 ? (hechas ? "Todo al día: revisaste " + hechas + " capturas. Vuelve cuando la app suba más." : "No hay capturas por revisar. Cuando la app suba más, aparecerán aquí.") : "Terminaste las de este color. Quedan " + (tot - hechas) + " en los otros colores: elige otro arriba." }));
+        cuerpo.appendChild(el("div", { clase: "vacio", id: "rev-vacio", texto: tot - hechas === 0 ? (hechas ? "Todo al día: revisaste " + hechas + " capturas. Vuelve cuando la app suba más." : "No hay capturas por revisar. Cuando la app suba más, aparecerán aquí.") : revNivel === "azar" ? "Terminaste la muestra al azar de esta versión. Cuando la app suba más capturas, aparecerán aquí." : "Terminaste las de este color. Quedan " + (tot - hechas) + " en los otros colores: elige otro arriba." }));
         return;
       }
       var rotulo = REV_COLORES.filter(function (k) { return k[0] === it.nivel; })[0], pop = popDeNombre(it.nombre), Sx = estado.sug, vig = Sx && Sx.estado === "vigente";
@@ -1369,7 +1378,8 @@
       var P = estado.prec;
       var recTxt = [rec("recKm", "km"), rec("recMin", "min")].filter(Boolean);
       fichaLado(filaP, [hMas, el("div", { clase: "ficha-lista" }, [recTxt.length ? fichaAcc("Recogida", null, recTxt.map(function (t) { return el("div", { clase: "detalle", texto: t }); }), false, "rev-recogida") : null, fichaAcc("Cómo va la revisión", hechas + " de " + tot, [el("div", { clase: "progreso-v3" }, [el("span", { clase: "medidor" }, [barra]), el("span", { texto: hechas + " de " + tot + " · 10.82" })]),
-        el("div", { clase: "detalle meta-color", texto: rotulo[1] + ": " + (estado.rev[revNivel] || 0) + " de " + REV_META + " para la meta de este color" }),
+        el("div", { clase: "detalle meta-color", texto: revNivel === "azar" ? "Muestra al azar: " + (estado.rev.azar || 0) + " revisadas, faltan " + (estado.pend.azar || 0) : rotulo[1] + ": " + (estado.rev[revNivel] || 0) + " de " + REV_META + " para la meta de este color" }),
+        muestraTxt() ? el("div", { clase: "detalle", id: "rev-muestra", texto: muestraTxt() }) : null,
         P && P.n > 0 ? el("div", { clase: "detalle", id: "rev-ia-prec", texto: "IA (DeepSeek) acertó " + P.aciertos + " de " + P.n + (P.n < (P.minimo || 30) ? " · pocos casos para opinar (menos de " + (P.minimo || 30) + ")" : " · " + Math.round(P.aciertos / P.n * 100) + " %") }) : null], false, "rev-progreso")])]);
       if (esRevisor) cuerpo.appendChild(el("div", { clase: "ficha-bar", id: "rev-botones" }, [
         el("button", { type: "button", id: "rev-correcta", clase: "ancho" + (recAcc === "ok" || !recAcc ? " p" : "") + (recAcc === "ok" ? " rec" : ""), disabled: off ? "" : null, onclick: function () { guardar({ resultado: "correcta" }); } }, ["Está bien", recAcc === "ok" ? el("small", { texto: "Sugerido" }) : null]),
