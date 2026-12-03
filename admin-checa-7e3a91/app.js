@@ -1325,11 +1325,6 @@
     function pintarRev() {
       cuerpo.textContent = ""; slot.textContent = "";
       var tot = REV_COLORES.reduce(function (t, k) { return t + (estado.pend[k[0]] || 0) + (estado.rev[k[0]] || 0); }, 0), hechas = REV_COLORES.reduce(function (t, k) { return t + (estado.rev[k[0]] || 0); }, 0);
-      var pendTot = REV_COLORES.reduce(function (t, k) { return t + (estado.pend[k[0]] || 0); }, 0);
-      slot.appendChild(el("span", { clase: "ficha-pos", id: "rev-pos", texto: hoyN() + " de " + META_DIA + " hoy · " + pendTot + " por revisar" }));
-      slot.appendChild(el("button", { type: "button", id: "rev-deshacer", clase: "ficha-nv deshacer", "aria-label": "Deshacer la última", disabled: estado.ultima && !estado.ocupado ? null : "", onclick: deshacer }, [sv("svg", { viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, [sv("path", { d: "M9 14L4 9l5-5" }), sv("path", { d: "M4 9h10a6 6 0 0 1 0 12h-3" })])]));
-      slot.appendChild(el("button", { type: "button", id: "rev-anterior", clase: "ficha-nv", "aria-label": "Pop-up anterior", disabled: estado.hist.length && !estado.ocupado ? null : "", onclick: function () { saltar(-1); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" })]));
-      slot.appendChild(el("button", { type: "button", id: "rev-siguiente", clase: "ficha-nv sig", "aria-label": "Pop-up siguiente", disabled: estado.items.length && !estado.ocupado ? null : "", onclick: function () { saltar(1); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" })]));
       var viejo = slot.parentNode && slot.parentNode.querySelector(".rev-colores"); if (viejo) viejo.remove();
       slot.parentNode.insertBefore(el("div", { clase: "rev-colores", role: "group", "aria-label": "Qué revisar" }, REV_BOTONES.map(function (k) {
         return el("button", { type: "button", clase: "rev-color", "aria-pressed": String(revNivel === k[0]), onclick: async function () { revNivel = k[0]; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; await cargarCola(); await siguiente(); } },
