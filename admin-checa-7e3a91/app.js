@@ -3,7 +3,7 @@
 // (nada de innerHTML con datos). Solo recuerda, mientras la pestaña esté abierta, filtros y página (sessionStorage), y el tema. Ningún dato inventado: sin datos → gris «sin datos».
 (function () {
   "use strict";
-  var cli = null, yo = null, correo = "", falloCarga = false, filtrosAbiertos = false, colaErrores = [], dirCola = 1, scrollErrores = 0, restaurarScroll = null, ultimaClave = "", vista = "hoy", param = null, pag = { errores: 1, ofertas: 1 }, F = {}, dias = 90, verG = (function () { try { return localStorage.getItem("checa-ver") || ""; } catch (e) { return ""; } })();
+  var cli = null, yo = null, correo = "", falloCarga = false, filtrosAbiertos = false, colaErrores = [], dirCola = 1, scrollErrores = 0, restaurarScroll = null, ultimaClave = "", vista = "hoy", param = null, pag = { errores: 1, ofertas: 1 }, F = {}, dias = 1, verG = (function () { try { return localStorage.getItem("checa-ver") || ""; } catch (e) { return ""; } })();
   var urgentes = null, capPend = 0, buscarEq = "", filtroRestaurado = false;
   function totalPend() { return (urgentes || 0) + (capPend || 0); }
   var SVG = "http://www.w3.org/2000/svg";
@@ -225,8 +225,8 @@
     return caja;
   }
   function selPeriodo(onCambio) {
-    return el("div", { clase: "periodo", role: "group", "aria-label": "Periodo" }, [7, 30, 90].map(function (n) {
-      return el("button", { "data-dias": n, "aria-pressed": String(dias === n && !F.desde), texto: n + " días", onclick: function () { dias = n; F.desde = F.hasta = null; onCambio(); } });
+    return el("div", { clase: "periodo", role: "group", "aria-label": "Periodo" }, [1, 7, 30, 90].map(function (n) {
+      return el("button", { "data-dias": n, "aria-pressed": String(dias === n && !F.desde), texto: n === 1 ? "Ayer y hoy" : n + " días", onclick: function () { dias = n; F.desde = F.hasta = null; onCambio(); } });
     }));
   }
   // Mini gráfica de tendencia (sin ejes): solo la forma y el último punto.
@@ -510,7 +510,7 @@
       var gasto = (kc.por_modelo || []).reduce(function (s, x) { return s + Number(x.usd || 0); }, 0);
       cuatro.push(kpi("Gasto en IA", (kc.por_modelo || []).length ? "$" + gasto.toFixed(2) : "—", "USD en el periodo", sv("svg", { viewBox: "0 0 120 30", preserveAspectRatio: "none", class: "spark sp-gasto", "aria-hidden": "true" }, Array.apply(null, Array(9)).map(function (_, k) { return sv("rect", { x: k * 12, y: 22, width: 6, height: 5, rx: 2, class: "fant" }); }).concat([sv("rect", { x: 108, y: 6, width: 12, height: 21, rx: 3, class: "ult" })])), "ajustes"));
     }
-    var comoVa = el("details", { clase: "completo", id: "como-va" }, [el("summary", { texto: "Cómo va · " + (verG ? "versión " + verG : "últimos " + dias + " días") })]);
+    var comoVa = el("details", { clase: "completo", id: "como-va" }, [el("summary", { texto: "Cómo va · " + (verG ? "versión " + verG : (dias === 1 ? "ayer y hoy" : "últimos " + dias + " días")) })]);
     var cuerpoCV = el("div", { clase: "completo-cuerpo" }); comoVa.appendChild(cuerpoCV);
     var corteHoy = comoVa;
     if (cuatro.length) cuerpoCV.appendChild(el("div", { clase: "kpis", id: "esencial" }, cuatro));
