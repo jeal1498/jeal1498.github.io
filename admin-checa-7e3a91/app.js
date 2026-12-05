@@ -129,7 +129,7 @@
   function swrLeer(k) { try { var t = localStorage.getItem("checa-swr:" + k); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
   function swrGuardar(k, d) { try { localStorage.setItem("checa-swr:" + k, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } }
   var swrRepintado = {};
-  var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora|muestra_precision)$/;
+  var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora|muestra_precision|progreso_revision)$/;
   async function llamar(fn, args, swr) {
     if (swr) {
       var k = fn + JSON.stringify(args || {}), c = swrLeer(k);
@@ -1228,7 +1228,7 @@
       el("button", { id: "volver", type: "button", clase: "ficha-volver", "aria-label": "Volver a la lista", onclick: function () { ir("revisar"); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" }), "Revisar"]), slot]));
     var esRevisor = !!(yo && yo.rol === "revisor");
     var cuerpo = el("div", { id: "rev-cuerpo" }); c.appendChild(cuerpo);
-    var estado = { items: [], hist: [], pend: {}, rev: {}, actual: null, url: null, blob: null, ultima: null, ocupado: false, sug: null, pidiendo: false, prec: null };
+    var estado = { items: [], hist: [], pend: {}, rev: {}, actual: null, url: null, blob: null, ultima: null, ocupado: false, sug: null, pidiendo: false, prec: null, prog: null };
     function soltar() { if (estado.url) { URL.revokeObjectURL(estado.url); estado.url = null; } estado.blob = null; estado.sug = null; estado.pidiendo = false; }
 
     async function cargarCola() {
@@ -1240,12 +1240,22 @@
       return true;
     }
     async function cargarPrecision() { var d = await llamar("admin_ia_precision"); estado.prec = d && !d.error ? d : null;
-      var m = await llamar("admin_muestra_precision", { p_version: verG || null }); estado.muestra = Array.isArray(m) ? m : null; }
+      var m = await llamar("admin_muestra_precision", { p_version: verG || null }); estado.muestra = Array.isArray(m) ? m : null;
+      await asegurarVersiones(); var vp = verG || VERSIONES[0]; var pg = vp ? await llamar("admin_progreso_revision", { p_version: vp }) : null; estado.prog = pg && !pg.error && Array.isArray(pg.apps) ? pg : null; }
     // Precisión de la muestra al azar, siempre con su denominador (p. ej. «DiDi 10.86: 39 de 45 bien»).
     function muestraTxt() {
       if (!estado.muestra || !estado.muestra.length) return null;
       return "Precisión al azar · " + estado.muestra.filter(function (x) { return x.revisadas > 0; }).slice(0, 4).map(function (x) {
-        return x.app + " " + x.version + ": " + x.correctas + " de " + x.revisadas + " bien" + (x.falso_positivo ? ", " + x.falso_positivo + " no eran oferta" : ""); }).join(" · ");
+        var ev = x.evaluables !== undefined ? x.evaluables : x.revisadas;
+        return x.app + " " + x.version + ": " + x.correctas + " de " + ev + " bien" + (x.falso_positivo ? ", " + x.falso_positivo + " no eran oferta" : "") + (x.ilegibles ? ", " + x.ilegibles + " ilegibles aparte" : ""); }).join(" · ");
+    }
+    // Progreso hacia el mínimo para empezar a arreglar (Eduardo, 5 dic 2026): 500 evaluables de la versión (ilegibles aparte) y 150 por app.
+    function progresoTxt() {
+      var g = estado.prog; if (!g) return null;
+      var tot = g.apps.reduce(function (t, a) { return t + a.evaluables; }, 0), ileg = g.apps.reduce(function (t, a) { return t + a.ilegibles; }, 0);
+      var porApp = ["DiDi", "Uber"].map(function (n) { var a = g.apps.filter(function (x) { return x.app === n; })[0]; return n + " " + (a ? a.evaluables : 0) + " de " + g.minimo_app; });
+      var listo = tot >= g.minimo && g.apps.length > 0 && ["DiDi", "Uber"].every(function (n) { var a = g.apps.filter(function (x) { return x.app === n; })[0]; return a && a.evaluables >= g.minimo_app; });
+      return (listo ? "Listo para arreglar · " : "Para arreglar · ") + g.version + ": " + tot + " de " + g.minimo + " revisadas · " + porApp.join(" · ") + (ileg ? " · " + ileg + " ilegibles aparte" : "");
     }
     async function pedirIA() {
       var it = estado.actual; if (!it || estado.pidiendo) return;
@@ -1374,6 +1384,7 @@
       var recTxt = [rec("recKm", "km"), rec("recMin", "min")].filter(Boolean);
       fichaLado(filaP, [hMas, el("div", { clase: "ficha-lista" }, [recTxt.length ? fichaAcc("Recogida", null, recTxt.map(function (t) { return el("div", { clase: "detalle", texto: t }); }), false, "rev-recogida") : null, fichaAcc("Cómo va la revisión", hechas + " de " + tot, [el("div", { clase: "progreso-v3" }, [el("span", { clase: "medidor" }, [barra]), el("span", { texto: hechas + " de " + tot + " · 10.82" })]),
         el("div", { clase: "detalle meta-color", texto: revNivel === "azar" ? "Muestra al azar: " + (estado.rev.azar || 0) + " revisadas, faltan " + (estado.pend.azar || 0) : rotulo[1] + ": " + (estado.rev[revNivel] || 0) + " de " + REV_META + " para la meta de este color" }),
+        progresoTxt() ? el("div", { clase: "detalle", id: "rev-progreso", texto: progresoTxt() }) : null,
         muestraTxt() ? el("div", { clase: "detalle", id: "rev-muestra", texto: muestraTxt() }) : null,
         P && P.n > 0 ? el("div", { clase: "detalle", id: "rev-ia-prec", texto: "IA (DeepSeek) acertó " + P.aciertos + " de " + P.n + (P.n < (P.minimo || 30) ? " · pocos casos para opinar (menos de " + (P.minimo || 30) + ")" : " · " + Math.round(P.aciertos / P.n * 100) + " %") }) : null], false, "rev-progreso")])]);
       if (esRevisor) cuerpo.appendChild(el("div", { clase: "ficha-bar", id: "rev-botones" }, [
