@@ -19,5 +19,5 @@ Aprobada el 17 oct 2026. Ya se aplica a la web (17 oct 2026); aún no a la app.
 - **Pilares:** tranquilidad · control · seguridad económica · libertad.
 - **Mensajes prioritarios:** «Facturar no es lo mismo que ganar» · «No aceptes viajes a ciegas» · «Tu tiempo también cuesta» · «Tú decides qué viajes merecen la pena» · «Trabaja con números, no con suposiciones».
 - **Tono:** directo, cercano al lenguaje de los conductores, práctico, transparente; sin prometer ganancias garantizadas.
-- **Planes:** Básico $119 (30 d) · Estratega $589 (180 d, el que se impulsa) · Pro $1,059 (365 d).
+- **Planes:** 1 mes $149 (30 d) · 6 meses $399 (180 d, el que se impulsa) · 1 año $699 (365 d); todos dan lo mismo.
 - Detalle completo: `marketing/plan/identidad-comercial.md` en el repo `jeal1498/APK-CHECA`.
