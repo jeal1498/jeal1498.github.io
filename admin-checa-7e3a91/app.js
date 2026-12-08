@@ -578,7 +578,8 @@
     var nL = T.rev + T.eDec, nI = T.conIa + T.eDec;
     return [{ componente: "lector", n: nL, coinciden: T.ok + T.eLector }, { componente: "vision", n: nI, coinciden: T.iaOk + T.eIa }];
   }
-  async function cargarCalidad(r) { var x = await llamar("admin_calidad", { desde: r.desde, hasta: r.hasta }, true); return x && !x.error ? x.filas || [] : null; }
+  // Calidad cuenta todo lo revisado de la versión, sin importar el rango de fechas (V1.5).
+  async function cargarCalidad(r) { var x = await llamar("admin_calidad", { desde: "2026-01-01T06:00:00Z", hasta: iso(new Date(Date.now() + 864e5)) + "T06:00:00Z" }, true); return x && !x.error ? x.filas || [] : null; }
   function conCalidad(versiones, filas) {
     if (!filas) return versiones;
     return versiones.map(function (v) { var t = totalesCal(filas, v.version); return Object.assign({}, v, { con_referencia: t.rev, coinciden: t.ok }); });
