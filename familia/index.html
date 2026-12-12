@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Ubicación en vivo · Checa</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+@font-face{font-family:'Bricolage Grotesque';font-weight:800;font-display:swap;src:url(/fonts/bricolage-800.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-weight:400 700;font-display:swap;src:url(/fonts/dmsans.woff2) format('woff2')}
+:root{--asfalto:#0C0C10;--tablero:#16161C;--hueso:#F4F4EF;--tenue:#9A9AA3;--verde:#22C55E;--amarillo:#FACC15;--rojo:#EF4444;--azul:#3B82F6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--asfalto);color:var(--hueso);font-family:'DM Sans',system-ui,sans-serif}
+#mapa{position:fixed;inset:0}
+.panel{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1000;background:var(--tablero);
+  border:1px solid #2A2A33;border-radius:18px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.45);max-width:520px;margin:0 auto}
+.marca{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:13px;letter-spacing:.08em;color:var(--tenue);text-transform:uppercase}
+.estado{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:24px;margin:6px 0 4px;display:flex;align-items:center;gap:10px}
+.punto{width:12px;height:12px;border-radius:50%;background:var(--verde);flex:none}
+.nota{color:var(--tenue);font-size:14px;line-height:1.4}
+.aviso{color:var(--amarillo)}
+.leaflet-control-attribution{font-size:10px}
+</style>
+</head>
+<body>
+<div id="mapa"></div>
+<div class="panel">
+  <div class="marca">Checa · ubicación en vivo</div>
+  <div class="estado"><span class="punto" id="punto"></span><span id="estado">Buscando…</span></div>
+  <div class="nota" id="nota">Se actualiza solo cada 30 segundos.</div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const URL_BASE = "https://gqsadclvftkzwrihfipz.supabase.co";
+const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdxc2FkY2x2ZnRrendyaWhmaXB6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3NDY5NTEsImV4cCI6MjEwNzMyMjk1MX0.yLcJBXuE8kz_PXiUpCL_7ArDoINhce6NbbsBo2NMQTc";
+const token = new URLSearchParams(location.search).get("t") || "";
+const mapa = L.map("mapa", {zoomControl: false, attributionControl: true}).setView([19.43, -99.13], 12);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© OpenStreetMap"}).addTo(mapa);
+const ruta = L.polyline([], {color: "#3B82F6", weight: 5, opacity: .85}).addTo(mapa);
+const yo = L.circleMarker([0, 0], {radius: 10, color: "#fff", weight: 3, fillColor: "#3B82F6", fillOpacity: 1});
+let centrado = false;
+const $ = id => document.getElementById(id);
+
+function hace(iso) {
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  if (s < 60) return "hace " + s + " s";
+  const m = Math.round(s / 60);
+  if (m < 60) return "hace " + m + " min";
+  return "hace " + Math.floor(m / 60) + " h " + (m % 60) + " min";
+}
+function hora(iso) { return new Date(iso).toLocaleTimeString("es-MX", {hour: "2-digit", minute: "2-digit"}); }
+
+async function cargar() {
+  if (token.length < 24) { $("estado").textContent = "Link incompleto"; $("nota").textContent = "Pide que te lo manden otra vez."; $("punto").style.background = "var(--rojo)"; return; }
+  try {
+    const r = await fetch(URL_BASE + "/rest/v1/rpc/ver_ubicacion", {
+      method: "POST", headers: {"apikey": ANON, "Authorization": "Bearer " + ANON, "Content-Type": "application/json"},
+      body: JSON.stringify({t: token})
+    });
+    const d = await r.json();
+    if (!d) {
+      $("estado").textContent = "Ya no se está compartiendo";
+      $("nota").textContent = "El link venció o lo apagaron. Pide uno nuevo si lo necesitas.";
+      $("punto").style.background = "var(--tenue)";
+      return;
+    }
+    const pts = (d.ruta || "").split(";").filter(Boolean).map(p => p.split(",").map(Number));
+    ruta.setLatLngs(pts);
+    if (d.lat != null) {
+      yo.setLatLng([d.lat, d.lon]).addTo(mapa);
+      if (!centrado) { mapa.setView([d.lat, d.lon], 15); centrado = true; }
+    }
+    const viejo = Date.now() - new Date(d.actualizado).getTime() > 5 * 60 * 1000;
+    $("estado").textContent = viejo ? "Sin señal reciente" : (d.estado || "En camino");
+    $("punto").style.background = viejo ? "var(--amarillo)" : "var(--verde)";
+    $("nota").innerHTML = "Actualizado " + hace(d.actualizado) + ". Comparte hasta las " + hora(d.vence) + "." +
+      (viejo ? '<br><span class="aviso">Puede que haya apagado la lectura o se quedó sin datos.</span>' : "");
+  } catch (e) {
+    $("nota").textContent = "Sin conexión. Reintentando…";
+  }
+}
+cargar();
+setInterval(cargar, 30000);
+</script>
+</body>
+</html>
