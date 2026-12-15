@@ -423,6 +423,7 @@
         el("div", { clase: "estado-izq" }, [el("span", { clase: "latido " + (ESTADO[estGen] || "nd"), "aria-hidden": "true" }), el("h3", { clase: "estado-t", texto: v[0] })]),
         el("div", { clase: "estado-cont", "aria-label": medidos + " de " + nPasos + " partes sanas" }, [el("b", { texto: medidos + "/" + nPasos }), el("small", { texto: "partes sanas" })])]),
       el("p", { clase: "estado-p", texto: rotos ? "Falla: " + nombresRotos.join(", ") + "." + (d.atencion.length ? " Abajo dice qué hacer." : " Toca el paso para ver el detalle.") : v[1] })]));
+    c.appendChild(bloquePre()); preEstado(); // V2: Pre-revisado (lotes con la IA, tope 800 al día)
     var hueco = el("div", { id: "hueco-lectura" }); c.appendChild(hueco); // V1.8: línea de la lectura de hoy (se oculta sin filas)
     pRh.then(function (x) { if (x && !x.error && x.total && Number(x.total.intentadas || 0) > 0) hueco.appendChild(lineaLectura(x.total, verH)); }).catch(function () { /* sin línea */ });
 
@@ -1241,6 +1242,58 @@
       el("span", { clase: "chev", "aria-hidden": "true", texto: "›" })]);
     art.appendChild(cab); return art;
   }
+  // ---------- V2 · Hoy › Pre-revisado: la IA compara capturas con el OCR en lotes (admin-prerevisar). ----------
+  // Solo ordena la cola: «Discrepancias» se revisan y cuentan como revisión humana; «Revisado» solo se consulta. «Al azar» no cambia.
+  var PRE = { corriendo: false, detener: false, hoy: null, tope: 800, pendientes: null, inicio: 0, hechas: 0, parar: null, error: null };
+  var PRE_PARAR = { tope: "Llegó al tope de 800 de hoy.", sin_pendientes: "No quedan capturas por pre-revisar.", sin_saldo: "DeepSeek sin saldo (402): se detuvo.",
+    clave_invalida: "La clave de DeepSeek no sirve: se detuvo.", detenido: "Detenido." };
+  function duracion(ms) { var m = Math.round(ms / 60000); return m < 1 ? "menos de 1 min" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; }
+  async function preEstado() {
+    var d = await llamar("admin_prerevision_estado");
+    if (d && !d.error) { PRE.hoy = Number(d.hoy_ia || 0); PRE.tope = Number(d.tope || 800); PRE.pendientes = Number(d.pendientes || 0); }
+    pintarPre();
+  }
+  function bloquePre() {
+    return PRE.nodo = el("section", { clase: "pre-hoy", id: "pre-hoy", "aria-label": "Pre-revisado" }, [
+      el("div", { clase: "pre-cab" }, [el("h3", { texto: "Pre-revisado" }), el("button", { type: "button", id: "pre-boton", clase: "primario", onclick: function () { PRE.corriendo ? (PRE.detener = true) : correrPre(); } })]),
+      el("div", { clase: "pre-barra", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "800" }, [el("i", { id: "pre-relleno" })]),
+      el("div", { clase: "pre-num", id: "pre-num" }), el("div", { clase: "detalle", id: "pre-info" })]);
+  }
+  function pintarPre() {
+    var N = PRE.nodo; if (!N) return; function q(id) { return N.querySelector("#" + id); }
+    var b = q("pre-boton");
+    var esRev = !!(yo && yo.rol === "revisor"), hoy = PRE.hoy, tope = PRE.tope;
+    b.textContent = PRE.corriendo ? (PRE.detener ? "Deteniendo…" : "Detener") : "Iniciar revisión por IA";
+    b.disabled = !esRev || PRE.detener || (!PRE.corriendo && hoy !== null && hoy >= tope);
+    var pct = hoy === null ? 0 : Math.min(100, Math.round(hoy / tope * 100));
+    q("pre-relleno").style.width = pct + "%";
+    N.querySelector(".pre-barra").setAttribute("aria-valuenow", String(hoy || 0));
+    q("pre-num").textContent = hoy === null ? "— / " + tope : hoy + " / " + tope + " leídas por la IA hoy";
+    var falta = hoy === null ? null : Math.max(0, tope - hoy), restan = falta === null ? null : PRE.pendientes === null ? falta : Math.min(falta, PRE.pendientes);
+    var txt = [];
+    if (PRE.corriendo && PRE.hechas > 0 && restan !== null) txt.push("Falta ≈ " + duracion((Date.now() - PRE.inicio) / PRE.hechas * restan) + " para " + restan + " más");
+    else if (PRE.corriendo) txt.push("Calculando el tiempo…");
+    if (PRE.pendientes !== null) txt.push(PRE.pendientes + " capturas sin pre-revisar");
+    if (!PRE.corriendo && PRE.parar) txt.push(PRE_PARAR[PRE.parar] || PRE.parar);
+    if (PRE.error) txt.push("Error: " + PRE.error);
+    if (!esRev) txt.push("Solo un revisor puede iniciarla.");
+    q("pre-info").textContent = txt.join(" · ");
+  }
+  async function correrPre() {
+    if (PRE.corriendo) return;
+    PRE.corriendo = true; PRE.detener = false; PRE.parar = null; PRE.error = null; PRE.inicio = Date.now(); PRE.hechas = 0; pintarPre();
+    while (!PRE.detener) {
+      var r = null; try { r = await cli.functions.invoke("admin-prerevisar", { body: { n: 10 } }); } catch (e) { r = { error: e }; }
+      var d = r && r.data;
+      if (!d || !d.ok) { var st = r && r.error && r.error.context && r.error.context.status; PRE.error = (d && d.error) || (st ? "HTTP " + st : "sin respuesta"); break; }
+      PRE.hoy = Number(d.hoy_ia || 0); PRE.hechas += Number(d.procesadas || 0); if (PRE.pendientes !== null) PRE.pendientes = Math.max(0, PRE.pendientes - Number(d.procesadas || 0));
+      if (d.parar) { PRE.parar = d.parar; break; }
+      pintarPre();
+    }
+    if (PRE.detener && !PRE.parar && !PRE.error) PRE.parar = "detenido";
+    PRE.corriendo = false; PRE.detener = false; await preEstado();
+  }
+
   // ---------- Revisar ofertas: capturas de ofertas aceptar / considerar / rechazar (desde la 10.82) ----------
   var REV_COLORES = [["rojo", "Rechazar", "var(--luz-r)"], ["amarillo", "Considerar", "var(--luz-a)"], ["verde", "Aceptar", "var(--luz-v)"]];
   // Plan de 90 días: «Al azar» es la muestra fija del 10 % (SQL 016) y la única que sirve para medir la precisión.

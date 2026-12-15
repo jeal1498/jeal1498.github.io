@@ -1384,3 +1384,11 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rev-pre{display:flex;align-items:center;gap:8px;margin:8px 0}
 .rev-pre .rev-pre-t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--tenue);margin-right:2px}
 .rev-pre .rev-color{flex:1}
+/* V2: Hoy › Pre-revisado (lotes con la IA, tope 800 al día) */
+.pre-hoy{background:var(--panel);border:1px solid var(--borde);border-radius:16px;padding:14px;margin:12px 0}
+.pre-hoy .pre-cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pre-hoy .pre-cab h3{margin:0;font-size:16px}
+.pre-hoy .pre-cab button{min-height:40px;padding:0 14px}
+.pre-hoy .pre-barra{height:8px;border-radius:99px;background:var(--borde);overflow:hidden;margin:12px 0 6px}
+.pre-hoy .pre-barra i{display:block;height:100%;width:0;background:var(--texto);transition:width .3s}
+.pre-hoy .pre-num{font-family:"JetBrains Mono",monospace;font-size:13px}
