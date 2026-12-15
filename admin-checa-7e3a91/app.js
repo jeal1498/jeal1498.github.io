@@ -399,8 +399,10 @@
     var r = rango();
     var pUrg = contarUrgentes(), pRsm = llamarVer("admin_revisar_resumen", { p_version: verG || null, p_app: null }, true), pHch = llamar("admin_hechas_hoy", null, true), pKc = llamar("admin_costos", { desde: r.desde, hasta: r.hasta }, true);
     var hr = hoyRango(), verH = verG || null, pRh = llamar("admin_resumen_hora", { desde: hr.desde, hasta: hr.hasta, p_version: verH }, true); // V1.8
+    var pTab = datosGeneral(function (fn, args) { return llamar(fn, args, true); });
     var d = await llamar("admin_salud", { desde: r.desde, hasta: r.hasta }, true);
     c.textContent = "";
+    c.appendChild(el("section", { clase: "rv-pre tg-caja", "aria-label": "Resumen de revisiones" }, [tablaGeneral(await pTab, null, null)]));
     if (!d) { c.appendChild(el("div", { clase: "vacio fallo", role: "status" }, [el("p", { texto: "No se pudo cargar el estado del sistema." }), el("button", { type: "button", texto: "Reintentar", onclick: function () { pintar(); } })])); return; }
     var inc = d.atencion.length, n = d.componentes.length;
     var comprobados = d.componentes.filter(function (x) { return ["operativo", "degradado", "fuera_de_servicio"].indexOf(x.estado) >= 0; }).length;
@@ -1797,6 +1799,68 @@
   function claveDia() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function hoyN() { try { var o = JSON.parse(localStorage.getItem("rev-dia") || "null"); return o && o.f === claveDia() ? o.n : 0; } catch (x) { return 0; } }
   function sumarHoy(k) { try { localStorage.setItem("rev-dia", JSON.stringify({ f: claveDia(), n: Math.max(0, hoyN() + k) })); } catch (x) { /* sin almacenamiento: solo no se recuerda */ } }
+  // ---------- V3.16: tabla de resumen arriba de Hoy y Revisar (boceto de Eduardo) ----------
+  var TG_FILAS = [["verde", "Aceptar"], ["amarillo", "Considerar"], ["rojo", "Rechazar"], ["error", "Errores"]];
+  var TG_GRUPOS = [["pend", "Revisar"], ["pre_si", "Revisadas"], ["rev", "Hechas"]];
+  function datosGeneral(pide) {
+    var v = verG || null;
+    return Promise.all([pide("admin_prerevision_tabla", { p_version: v }), pide("admin_revisar_tabla", { p_version: v, p_app: "uber" }), pide("admin_revisar_tabla", { p_version: v, p_app: "didi" })])
+      .then(function (r) { return r.map(function (x) { return x && !x.error ? x : null; }); });
+  }
+  // sel: { kpi, tipo, col, app } de la lista de Revisar; en Hoy solo va marcada la columna Revisar.
+  function tablaGeneral(D, sel, repintar) {
+    var pre = D[0], hechas = { uber: D[1], didi: D[2] };
+    function valor1(fila, g, app) {
+      var h = hechas[app];
+      if (fila === "error") return g === "pre_si" ? null : h ? ["verde", "amarillo", "rojo"].reduce(function (t, c) { return t + Number((h[c] || {})[g === "pend" ? "err_pend" : "err_rev"] || 0); }, 0) : undefined;
+      if (g === "rev") return h ? Number((h[fila] || {}).pop_rev || 0) : undefined;
+      return pre ? Number(((pre[fila] || {})[app] || {})[g === "pend" ? "no" : "si"] || 0) : undefined;
+    }
+    // null = no aplica; undefined = no cargó (la suma tampoco se muestra).
+    function suma(l) { return l.some(function (x) { return x === undefined; }) ? undefined : l.reduce(function (t, x) { return t + (x || 0); }, 0); }
+    function n(x) { return x === null || x === undefined ? "—" : x.toLocaleString("en-US"); }
+    function irLista(kpi, tipo, col, app) {
+      var igual = sel && sel.kpi === kpi && sel.tipo === tipo && sel.col === col && sel.app === app;
+      F = { "f-kpi": kpi, "f-abierto": "1" };
+      if (!igual) { F["f-tipo"] = tipo; F["f-col"] = col; F["f-app"] = app; }
+      pag.errores = pag.ofertas = 1; scrollErrores = 0; if (repintar) repintar(); else ir("revisar");
+    }
+    function irCapturas(tipo, col, app) {
+      FT = { tipo: {}, color: {}, app: {} }; FT.tipo[tipo] = true; if (col) FT.color[col] = true; if (app) FT.app[app] = true;
+      revNivel = "pre_f"; revApp = app; ir("revisar", "capturas");
+    }
+    function tocar(g, fila, app) {
+      if (fila === "error") return g === "pre_si" ? null : function () { irLista(g, "error", "", app); };
+      if (g === "rev") return function () { irLista("rev", "pop", fila, app); };
+      return function () { irCapturas(g === "pend" ? "pre_no" : "pre_si", fila, app); };
+    }
+    function todas(g) { return suma([].concat.apply([], TG_FILAS.map(function (f) { return ["uber", "didi"].map(function (a) { return valor1(f[0], g, a); }); }))); }
+    function cab(id, texto, total, on, accion) {
+      return el("button", { type: "button", id: id, clase: "tg-g", "aria-pressed": String(on), onclick: accion }, [el("span", { texto: texto }), total === null ? null : el("b", { texto: n(total) })]);
+    }
+    var activo = sel ? sel.kpi : "pend";
+    var c1 = el("tr", {}, [el("th", { rowspan: "2", clase: "tg-tipo" })].concat(TG_GRUPOS.map(function (g) {
+      return el("th", { colspan: "2", clase: "tg-sep" }, [cab("tg-" + g[0], g[1], todas(g[0]), activo === g[0], g[0] === "pre_si" ? function () { irCapturas("pre_si", "", ""); } : function () { irLista(g[0], "", "", ""); })]);
+    }), [el("th", { rowspan: "2", clase: "tg-sep tg-tot" }, [cab("tg-todo", "Total", null, activo === "todo", function () { irLista("todo", "", "", ""); })])]));
+    var c2 = el("tr", { clase: "tg-apps" }, [].concat.apply([], TG_GRUPOS.map(function () { return [el("th", { clase: "tg-sep", texto: "Uber" }), el("th", { texto: "DiDi" })]; })));
+    var filas = TG_FILAS.map(function (f) {
+      var vals = [];
+      var celdas = [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
+        var v = valor1(f[0], g[0], app), accion = tocar(g[0], f[0], app); vals.push(v);
+        var on = !!sel && sel.kpi === g[0] && sel.app === app && (f[0] === "error" ? sel.tipo === "error" : sel.tipo === "pop" && sel.col === f[0]);
+        return el("td", { clase: (k ? "" : "tg-sep") + (accion ? " tg-toca" : "") + (on ? " tg-on" : ""), "data-c": f[0] + "-" + g[0] + "-" + app, onclick: accion, texto: n(v) });
+      }); }));
+      var onF = !!sel && !sel.app && (f[0] === "error" ? sel.tipo === "error" : sel.col === f[0]);
+      return el("tr", {}, [el("th", { clase: "tg-tipo", scope: "row" }, [el("button", { type: "button", clase: "tg-pill n-" + f[0], "aria-pressed": String(onF), texto: f[1],
+        onclick: function () { irLista(activo, f[0] === "error" ? "error" : "pop", f[0] === "error" ? "" : f[0], ""); } })])].concat(celdas, [el("td", { clase: "tg-sep tg-tot", texto: n(suma(vals)) })]));
+    });
+    var pie = el("tr", { clase: "tg-pie" }, [el("th", { clase: "tg-tipo", scope: "row", texto: "Total" })].concat(
+      [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
+        return el("td", { clase: k ? "" : "tg-sep", texto: n(suma(TG_FILAS.map(function (f) { return valor1(f[0], g[0], app); }))) }); }); })),
+      [el("td", { clase: "tg-sep tg-tot", texto: n(suma(TG_GRUPOS.map(function (g) { return todas(g[0]); }))) })]));
+    return el("table", { clase: "rv-tabla tg", id: "tabla-general" }, [el("thead", {}, [c1, c2]), el("tbody", {}, filas.concat([pie]))]);
+  }
+
   // ---------- Revisar: tres cuadros (Pendientes · Hechas · Todas), su desglose y la lista filtrada ----------
   var KPIS = [["pend", "Pendientes"], ["rev", "Hechas"], ["todo", "Todas"]];
   // Orden de prioridad: verdes (dicen «Aceptar»), amarillos, rojos y al final los errores.
@@ -1856,9 +1920,9 @@
     var lin = "", sub = "", hayF = !!(tipo || col);
     var abierto = F["f-abierto"] === "1";
     var esRevisor = !!(yo && yo.rol === "revisor"), vf = valor("f-version"), af = valor("f-app");
-    var tarj = el("section", { clase: "rv-pre rv-resumen", role: "group", "aria-label": "Qué casos ver" }); c.appendChild(tarj);
+    var tarj = el("section", { clase: "rv-pre tg-caja", role: "group", "aria-label": "Qué casos ver" }); c.appendChild(tarj);
     if (!usarCache) skeleton(c);
-    var res = await Promise.all([pedirRev(usarCache, "admin_revisar_resumen", { p_version: vf, p_app: af }), usarCache ? Promise.resolve() : contarUrgentes(), usarCache ? Promise.resolve() : pendientesRev(), pedirRev(usarCache, "admin_revisar_tabla", { p_version: vf, p_app: af })]);
+    var res = await Promise.all([pedirRev(usarCache, "admin_revisar_resumen", { p_version: vf, p_app: af }), usarCache ? Promise.resolve() : contarUrgentes(), usarCache ? Promise.resolve() : pendientesRev(), datosGeneral(function (fn, args) { return pedirRev(usarCache, fn, args); })]);
     var R = res[0] && !res[0].error ? res[0] : null;
     if (!R) { var sk0 = c.querySelector(".skeleton"); if (sk0) sk0.remove(); c.appendChild(el("div", { clase: "vacio", texto: "No se pudo cargar el resumen. Intenta de nuevo." })); return; }
     var sumaPop = function (k) { return ["rojo", "amarillo", "verde"].reduce(function (t, n) { return t + Number((R.pop[n] || {})[k] || 0); }, 0); };
@@ -1867,25 +1931,7 @@
     NUM.todo = NUM.pend + NUM.rev;
     var SUB = { pend: [Number(R.err.pend), sumaPop("pend")], rev: [Number(R.err.rev), sumaPop("rev")], todo: [Number(R.err.pend) + Number(R.err.rev), sumaPop("pend") + sumaPop("rev")] };
     var b = document.getElementById("insignia-revisar"); if (b) { b.textContent = NUM.pend ? String(NUM.pend) : ""; b.hidden = !NUM.pend; }
-    // V3.13 (boceto de Eduardo, 15 dic): una sola tabla, color × (Pendientes | Hechas | Todas) × (Errores | Pop-ups); los encabezados son filtros.
-    var T = res[3] && !res[3].error ? res[3] : null;
-    function tv(n, g, t) { if (!T) return null; var o = T[n] || {}, a1 = Number(o[t + "_pend"] || 0), b1 = Number(o[t + "_rev"] || 0); return g === "pend" ? a1 : g === "rev" ? b1 : a1 + b1; }
-    function tN(v) { return v === null || v === undefined ? "—" : Number(v).toLocaleString("en-US"); }
-    function fijar(g, t, n) { return function () { F["f-kpi"] = g; F["f-tipo"] = t; F["f-col"] = n; F["f-lin"] = ""; F["f-sub"] = ""; F["f-abierto"] = "1"; pag.errores = pag.ofertas = 1; scrollErrores = 0; refrescarRev(); }; }
-    var SUBS = [["error", "Errores"], ["pop", "Pop-ups"]], COLS = [["verde", "Verdes"], ["amarillo", "Amarillos"], ["rojo", "Rojos"]];
-    var rc1 = el("tr", {}, [el("th", { rowspan: "2", clase: "rv-t-tipo" }, [el("button", { type: "button", clase: "rv-t-todo", id: "rv-todo", "aria-pressed": String(kpi === "todo" && !hayF), onclick: function () { F = { "f-kpi": "todo", "f-abierto": "1" }; pag.errores = pag.ofertas = 1; scrollErrores = 0; refrescarRev(); }, texto: "Todo" })])].concat(KPIS.map(function (g) {
-      return el("th", { colspan: "2", clase: "rv-t-g" }, [el("button", { type: "button", id: "kp-" + g[0], "aria-pressed": String(kpi === g[0]), onclick: fijar(g[0], tipo, col), texto: g[1] })]); })));
-    var rc2 = el("tr", { clase: "rv-t-apps" }, [].concat.apply([], KPIS.map(function (g) { return SUBS.map(function (t) {
-      return el("th", {}, [el("button", { type: "button", clase: "rv-t-app", "aria-pressed": String(kpi === g[0] && tipo === t[0]), onclick: fijar(g[0], kpi === g[0] && tipo === t[0] ? "" : t[0], col), texto: t[1] })]); }); })));
-    var rfilas = COLS.map(function (L) {
-      var pill = el("button", { type: "button", clase: "rv-t-pill n-" + L[0], "aria-pressed": String(col === L[0]), onclick: fijar(kpi, tipo, col === L[0] ? "" : L[0]), texto: L[1] });
-      return el("tr", {}, [el("th", { clase: "rv-t-tipo", scope: "row" }, [pill, el("span", { clase: "rv-t-tot", texto: T ? tN((T[L[0]] || {}).pop_pend) : "—" })])]
-        .concat([].concat.apply([], KPIS.map(function (g) { return SUBS.map(function (t) { return el("td", { clase: "rv-t-celda", onclick: fijar(g[0], t[0], L[0]), texto: tN(tv(L[0], g[0], t[0] === "error" ? "err" : "pop")) }); }); })))); });
-    function sumaT(g, t) { return T ? COLS.reduce(function (z, L) { return z + tv(L[0], g, t); }, 0) : null; }
-    var rpie = el("tr", { clase: "rv-t-pie" }, [el("th", { scope: "row", texto: "Total" })].concat(KPIS.map(function (g) {
-      var e1 = sumaT(g[0], "err"), p1 = sumaT(g[0], "pop");
-      return el("td", { colspan: "2" }, [el("span", { clase: "rv-t-sub" }, [el("b", { texto: tN(e1) }), el("b", { texto: tN(p1) })]), el("small", { texto: tN(T ? e1 + p1 : NUM[g[0]]) })]); })));
-    tarj.appendChild(el("table", { clase: "rv-tabla", id: "rv-tabla-resumen" }, [el("thead", {}, [rc1, rc2]), el("tbody", {}, rfilas.concat([rpie]))]));
+    tarj.appendChild(tablaGeneral(res[3], { kpi: kpi, tipo: tipo, col: col, app: af || "" }, refrescarRev));
     // Filtros: etiqueta del cuadro + línea + subfiltro y «Más filtros»
     var act = filtrosActivos(), lN = null, sN = null;
     if (sub) { sN = subsDe(R, kpi, lin).filter(function (x) { return x[0] === sub; })[0]; }
