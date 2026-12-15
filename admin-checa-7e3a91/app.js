@@ -1269,7 +1269,7 @@
   }
   function bloquePre() {
     return PRE.nodo = el("section", { clase: "pre-hoy", id: "pre-hoy", "aria-label": "Pre-revisado" }, [
-      el("div", { clase: "pre-cab" }, [el("h3", { texto: "Pre-revisado" }), el("button", { type: "button", id: "pre-boton", clase: "primario", onclick: function () { PRE.corriendo ? detenerPre() : correrPre(); } })]),
+      el("div", { clase: "pre-cab" }, [el("h3", { id: "pre-titulo", texto: "Pre-revisado" }), el("button", { type: "button", id: "pre-boton", clase: "primario", onclick: function () { PRE.corriendo ? detenerPre() : correrPre(); } })]),
       el("div", { clase: "pre-barra", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "800" }, [el("i", { id: "pre-relleno" })]),
       el("div", { clase: "pre-num", id: "pre-num" }), el("div", { clase: "detalle", id: "pre-info" }), el("div", { clase: "pre-res", id: "pre-res" })]);
   }
@@ -1286,12 +1286,17 @@
     var falta = hoy === null ? null : Math.max(0, tope - hoy), restan = falta === null ? null : PRE.pendientes === null ? falta : Math.min(falta, PRE.pendientes);
     var txt = [];
     var C = PRE.cor || {};
+    // V3.21: con el tope alcanzado, una sola línea en lugar de botón, barra y contador.
+    var lleno = !PRE.corriendo && hoy !== null && hoy >= tope;
+    b.hidden = N.querySelector(".pre-barra").hidden = q("pre-num").hidden = lleno;
+    q("pre-titulo").textContent = "Pre-revisado" + (verG ? " · v" + verG : "");
     if (PRE.corriendo && C.leidas > 0 && restan !== null) txt.push("Falta ≈ " + duracion((Date.now() - Date.parse(C.creado)) / C.leidas * restan) + " para " + restan + " más");
     if (PRE.corriendo) txt.push("Sigue en el servidor aunque cierres Admin · " + (C.leidas || 0) + " leídas en esta corrida");
     else if (PRE.corriendo) txt.push("Calculando el tiempo…");
-    if (PRE.pendientes !== null) txt.push((verG ? "v" + verG + ": " : "") + PRE.pendientes + " capturas sin pre-revisar");
+    if (lleno) txt.push("Tope de hoy: " + hoy + "/" + tope);
+    if (PRE.pendientes !== null) txt.push(PRE.pendientes + (lleno ? " pendientes" : " capturas sin pre-revisar"));
     if (PRE.corriendo && PRE.ver) txt.push("Leyendo solo la v" + PRE.ver + (verG && verG !== PRE.ver ? " (no la que estás viendo)" : ""));
-    if (!PRE.corriendo && PRE.parar) txt.push(PRE_PARAR[PRE.parar] || PRE.parar);
+    if (!PRE.corriendo && PRE.parar && !(lleno && PRE.parar === "tope")) txt.push(PRE_PARAR[PRE.parar] || PRE.parar);
     if (PRE.error) txt.push("Error: " + PRE.error);
     if (!esRev) txt.push("Solo un revisor puede iniciarla.");
     q("pre-info").textContent = txt.join(" · ");
@@ -1301,30 +1306,29 @@
     if (!apps.length) return;
     var tot = { leidas: 0, coinciden: 0, no_coinciden: 0, fallas: 0 };
     apps.forEach(function (a) { Object.keys(tot).forEach(function (k) { tot[k] += Number(R[a[0]][k] || 0); }); });
-    // V3.2: tabla por color del pop-up y app (boceto de Eduardo): ✓ coinciden, ✗ no coinciden, Tot. y % de coincidencia.
-    caja.appendChild(el("div", { clase: "pre-res-t", texto: "Resultado de hoy" + (verG ? " · v" + verG : "") }));
+    // V3.21: solo % de coincidencia por app y las discrepancias; en negro, la coincidencia más baja.
     var N = PRE.niv || {}, fmt = function (n) { return Number(n || 0).toLocaleString("en-US"); };
-    var NIV = [["verde", "Aceptar", "✓"], ["amarillo", "Considerar", "◷"], ["rojo", "Rechazar", "✕"]];
-    function c(t, cls) { return el("td", { clase: cls || "", texto: t }); }
-    function th(t, cls, extra) { var e = el("th", Object.assign({ clase: cls || "", texto: t }, extra || {})); return e; }
-    var cab1 = el("tr", {}, [th("Tipo", "tipo", { rowspan: "2" }), th("DiDi", "g", { colspan: "3" }), th("Uber", "g", { colspan: "3" }), th("Total", "g", { colspan: "2" }), th("", "", {})]);
-    var cab2 = el("tr", {}, [th("✓", "si"), th("✕", "no"), th("Tot.", "tt"), th("✓", "si g0"), th("✕", "no"), th("Tot.", "tt"), th("✓", "si g0"), th("✕", "no"), th("% Coinc.", "pc")]);
-    var S = { d: [0, 0], u: [0, 0] }, filas = [];
+    var NIV = [["verde", "Aceptar"], ["amarillo", "Considerar"], ["rojo", "Rechazar"]];
+    function pct100(x) { return x.n ? Math.round(100 * x.si / x.n) + "%" : "—"; }
+    function th(t, cls) { return el("th", { clase: cls || "", texto: t }); }
+    var S = { didi: { n: 0, si: 0 }, uber: { n: 0, si: 0 } }, datos = [], min = Infinity;
     NIV.forEach(function (k) {
-      var A = N[k[0]] || {}, d = A.didi || { n: 0, si: 0 }, u = A.uber || { n: 0, si: 0 }, n = d.n + u.n, si = d.si + u.si;
-      if (!n) return;
-      S.d[0] += d.si; S.d[1] += d.n; S.u[0] += u.si; S.u[1] += u.n;
-      filas.push(el("tr", {}, [el("td", { clase: "tipo" }, [el("span", { clase: "pre-pill " + k[0] }, [el("i", { "aria-hidden": "true", texto: k[2] }), k[1]])]),
-        c(fmt(d.si)), c(fmt(d.n - d.si)), c(fmt(d.n), "tt"), c(fmt(u.si), "g0"), c(fmt(u.n - u.si)), c(fmt(u.n), "tt"), c(fmt(si), "g0"), c(fmt(n - si)),
-        el("td", { clase: "pc" }, [el("span", { clase: "pre-pc " + k[0], texto: (100 * si / n).toFixed(1) + "%" })])]));
+      var A = N[k[0]] || {}, d = A.didi || { n: 0, si: 0 }, u = A.uber || { n: 0, si: 0 };
+      if (!(d.n + u.n)) return;
+      [["didi", d], ["uber", u]].forEach(function (p) { S[p[0]].n += p[1].n; S[p[0]].si += p[1].si; if (p[1].n) min = Math.min(min, p[1].si / p[1].n); });
+      datos.push([k, d, u]);
     });
-    if (filas.length) {
-      var tn = S.d[1] + S.u[1], ts = S.d[0] + S.u[0];
-      filas.push(el("tr", { clase: "total" }, [c("Total", "tipo"), c(fmt(S.d[0])), c(fmt(S.d[1] - S.d[0])), c(fmt(S.d[1]), "tt"), c(fmt(S.u[0]), "g0"), c(fmt(S.u[1] - S.u[0])), c(fmt(S.u[1]), "tt"),
-        c(fmt(ts), "g0"), c(fmt(tn - ts)), c((100 * ts / tn).toFixed(1) + "%", "pc")]));
-      caja.appendChild(el("div", { clase: "pre-tabla-w" }, [el("table", { clase: "pre-tabla" }, [el("thead", {}, [cab1, cab2]), el("tbody", {}, filas)])]));
+    if (datos.length) {
+      var celda = function (x) { return el("td", {}, [el("span", { clase: x.n && x.si / x.n === min ? "pre-pc min" : "pre-pc", texto: pct100(x) })]); };
+      var filas = datos.map(function (f) {
+        var k = f[0], d = f[1], u = f[2];
+        return el("tr", {}, [el("td", { clase: "tipo" }, [el("span", { clase: "pre-pill " + k[0], texto: k[1] })]), celda(d), celda(u), el("td", { texto: fmt(d.n - d.si + u.n - u.si) })]);
+      });
+      filas.push(el("tr", { clase: "total" }, [el("td", { clase: "tipo", texto: "Total" }), el("td", { texto: pct100(S.didi) }), el("td", { texto: pct100(S.uber) }),
+        el("td", { texto: fmt(S.didi.n - S.didi.si + S.uber.n - S.uber.si) })]));
+      caja.appendChild(el("div", { clase: "pre-tabla-w" }, [el("table", { clase: "pre-tabla" }, [el("thead", {}, [el("tr", {}, [th("Coincidencia", "tipo"), th("DiDi"), th("Uber"), th("✕", "no")])]), el("tbody", {}, filas)])]));
     }
-    caja.appendChild(el("div", { clase: "detalle", texto: "Que coincidan no significa que estén bien: solo tu revisión es la verdad." }));
+    caja.appendChild(el("div", { clase: "detalle", texto: "Coincidir no es acertar." }));
     caja.appendChild(el("a", { href: "#revisar", id: "pre-ir-disc", clase: "primario pre-ir", texto: "Revisar las " + (tot.no_coinciden + tot.fallas) + " discrepancias", onclick: function (ev) { ev.preventDefault(); revNivel = "pre_f"; FT = { tipo: { pre_no: true }, color: {}, app: {} }; ir("revisar", "capturas"); } }));
   }
   async function correrPre() {

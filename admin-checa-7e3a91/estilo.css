@@ -1638,3 +1638,13 @@ body:has(#tabla-general) header #herr{display:none}
 .rv-tabla.tg .tg-esq{text-align:center}
 .tg .tg-ver{display:inline-flex;align-items:center;justify-content:center;gap:2px;max-width:100%;min-height:36px;padding:0 6px;border:0;background:transparent;color:var(--texto);font:inherit;font-weight:700}
 .tg .tg-ver svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5}
+
+/* V3.21: tarjeta Pre-revisado compacta */
+.pre-hoy [hidden]{display:none!important}
+.pre-hoy .pre-res{border-top:0;padding-top:0}
+.pre-hoy .pre-tabla{font-size:14px}
+.pre-hoy .pre-tabla thead tr:last-child th{color:var(--texto);font-weight:700;background:transparent}
+.pre-hoy .pre-tabla th.tipo{text-align:left!important}
+.pre-hoy .pre-tabla td{padding-top:7px!important;padding-bottom:7px!important}
+.pre-hoy .pre-pc.min{background:var(--texto);color:var(--panel)}
+.pre-hoy .pre-res .detalle{text-align:center}
