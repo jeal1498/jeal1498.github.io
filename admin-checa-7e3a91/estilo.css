@@ -1636,5 +1636,5 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .modo-ficha.modo-capturas header{display:flex}
 body:has(#tabla-general) header #herr{display:none}
 .rv-tabla.tg .tg-esq{text-align:center}
-.tg .tg-ver{display:inline-flex;align-items:center;justify-content:center;gap:2px;max-width:100%;min-height:36px;padding:0 6px;border:1px solid var(--hb);border-radius:999px;background:var(--panel);color:var(--texto);font:inherit;font-weight:700}
+.tg .tg-ver{display:inline-flex;align-items:center;justify-content:center;gap:2px;max-width:100%;min-height:36px;padding:0 6px;border:0;background:transparent;color:var(--texto);font:inherit;font-weight:700}
 .tg .tg-ver svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5}
