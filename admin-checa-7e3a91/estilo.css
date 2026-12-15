@@ -1634,3 +1634,9 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .tg-toca{cursor:pointer}
 .rv-tabla.tg td.tg-on{box-shadow:inset 0 0 0 2px var(--texto)}
 .rv-tabla.tg .tg-pie td,.rv-tabla.tg .tg-pie th{border-bottom:0;border-top:2px solid var(--borde);font-weight:800}
+/* V3.17: tabla de resumen más compacta */
+.rv-pre.tg-caja{padding:2px 6px}
+.rv-tabla.tg{line-height:1.15}
+.rv-tabla.tg th,.rv-tabla.tg td{padding:2px 1px}
+.tg .tg-g{padding:0}
+.tg .tg-pill{padding:1px 5px;margin:0;vertical-align:middle}
