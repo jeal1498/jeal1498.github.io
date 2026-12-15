@@ -2210,8 +2210,6 @@
     h.textContent = "";
     var et = verG ? "v" + verG : "Todas";
     h.appendChild(el("button", { type: "button", id: "btn-periodo", clase: "pildora", "aria-haspopup": "dialog", "aria-label": "Versión: " + et, onclick: abrirPeriodo }, [et, sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "ico-p" }, [sv("path", { d: "m7 10 5 5 5-5" })])]));
-    var otra = FIJAS.filter(function (v) { return v !== verG; })[0]; // V1.7: la otra versión fija, a un toque
-    if (otra) h.appendChild(el("button", { type: "button", clase: "pildora", "aria-label": "Cambiar a la versión " + otra, title: ETIQUETA_VER[otra] || "", onclick: function () { elegirVersion(otra); } }, ["v" + otra]));
   }
   function elegirVersion(v) {
     verG = v; try { localStorage.setItem("checa-ver", v); } catch (e) { /* sin almacenamiento */ }
