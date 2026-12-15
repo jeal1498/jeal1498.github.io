@@ -298,6 +298,33 @@
   }
   function skeleton(c) { c.appendChild(el("div", { clase: "skeleton", "aria-busy": "true" })); }
 
+  // ---------- V1.8: eficiencia de la lectura (resumen_hora, desde la 10.170) ----------
+  // Denominador = capturas intentadas (la suma de los 5 contadores). No toca las métricas de lecturas.
+  var EFIC = [["ocr_hechos", "OCR hechos"], ["saltados_cambios", "Saltados por filtro"], ["saltados_repetidos", "Repetidos"], ["ocupado", "Ocupadas"], ["fallidas", "Fallidas"]];
+  function pctDe(a, n) { return n ? (100 * Number(a || 0) / n).toFixed(1) + " %" : "—"; }
+  function eficAlerta(x) { var n = Number(x.intentadas || 0); return n > 0 && (Number(x.fallidas || 0) / n > 0.05 || Number(x.ocupado || 0) / n > 0.2); }
+  function hoyRango() { var a = new Date(); a.setHours(0, 0, 0, 0); var b = new Date(a.getTime() + 864e5); return { desde: a.toISOString(), hasta: b.toISOString() }; }
+  function lineaLectura(t, ver) {
+    var n = Number(t.intentadas || 0), al = eficAlerta(t);
+    var tx = "Lectura hoy" + (ver ? " · v" + ver : "") + ": " + n.toLocaleString("es-MX") + " capturas · " + pctDe(t.ocr_hechos, n) + " OCR · "
+      + pctDe(Number(t.saltados_cambios || 0) + Number(t.saltados_repetidos || 0), n) + " saltadas · " + pctDe(t.ocupado, n) + " ocupadas · " + pctDe(t.fallidas, n) + " fallidas";
+    return el("p", { clase: "linea-lectura" + (al ? " ll-alerta" : ""), id: "linea-lectura", role: "status",
+      title: "Sobre " + n + " capturas intentadas. Alerta si fallidas > 5 % u ocupadas > 20 %." }, [el("span", { clase: "punto " + (al ? "mal" : "ok"), "aria-hidden": "true" }), tx + (al ? " · revisar" : "")]);
+  }
+  function bloqueEficiencia(d) {
+    var vs = (d && d.versiones || []).filter(function (x) { return Number(x.intentadas || 0) > 0; });
+    if (!vs.length) return null; // sin filas: no se muestra
+    var sec = el("section", { clase: "panel-cmp", id: "eficiencia" }, [el("div", { clase: "h-fila" }, [el("h2", { texto: "Eficiencia de la lectura" }), el("span", { clase: "detalle", texto: "% sobre capturas intentadas" })])]);
+    vs.forEach(function (x) {
+      var n = Number(x.intentadas), al = eficAlerta(x);
+      var filas = EFIC.map(function (e) { return el("div", { clase: "ef-fila" }, [el("span", { texto: e[1] }), el("b", { clase: "mono", texto: pctDe(x[e[0]], n) }), el("small", { clase: "mono", texto: Number(x[e[0]] || 0).toLocaleString("es-MX") })]); });
+      sec.appendChild(el("div", { clase: "ef-ver" + (al ? " ef-alerta" : "") }, [el("div", { clase: "ef-cab" }, [el("b", { clase: "mono", texto: "v" + x.version }),
+        el("span", { texto: n.toLocaleString("es-MX") + " capturas intentadas · " + x.conductores + (x.conductores === 1 ? " equipo" : " equipos") + (al ? " · revisar" : "") })])].concat(filas)));
+    });
+    sec.appendChild(el("div", { clase: "detalle", texto: "En rojo: fallidas > 5 % u ocupadas > 20 %. Solo versiones con contadores por hora (10.170 en adelante)." }));
+    return sec;
+  }
+
   // ---------- 01 Inicio (Salud) ----------
   // Qué dice el veredicto, qué luz enciende y qué hacer. Nunca verde si faltan datos: lo decide el servidor (estado_general).
   var VEREDICTO = {
@@ -371,6 +398,7 @@
   async function inicioArmar(c) {
     var r = rango();
     var pUrg = contarUrgentes(), pRsm = llamarVer("admin_revisar_resumen", { p_version: verG || null, p_app: null }, true), pHch = llamar("admin_hechas_hoy", null, true), pKc = llamar("admin_costos", { desde: r.desde, hasta: r.hasta }, true);
+    var hr = hoyRango(), verH = verG || null, pRh = llamar("admin_resumen_hora", { desde: hr.desde, hasta: hr.hasta, p_version: verH }, true); // V1.8
     var d = await llamar("admin_salud", { desde: r.desde, hasta: r.hasta }, true);
     c.textContent = "";
     if (!d) { c.appendChild(el("div", { clase: "vacio fallo", role: "status" }, [el("p", { texto: "No se pudo cargar el estado del sistema." }), el("button", { type: "button", texto: "Reintentar", onclick: function () { pintar(); } })])); return; }
@@ -395,6 +423,8 @@
         el("div", { clase: "estado-izq" }, [el("span", { clase: "latido " + (ESTADO[estGen] || "nd"), "aria-hidden": "true" }), el("h3", { clase: "estado-t", texto: v[0] })]),
         el("div", { clase: "estado-cont", "aria-label": medidos + " de " + nPasos + " partes sanas" }, [el("b", { texto: medidos + "/" + nPasos }), el("small", { texto: "partes sanas" })])]),
       el("p", { clase: "estado-p", texto: rotos ? "Falla: " + nombresRotos.join(", ") + "." + (d.atencion.length ? " Abajo dice qué hacer." : " Toca el paso para ver el detalle.") : v[1] })]));
+    var hueco = el("div", { id: "hueco-lectura" }); c.appendChild(hueco); // V1.8: línea de la lectura de hoy (se oculta sin filas)
+    pRh.then(function (x) { if (x && !x.error && x.total && Number(x.total.intentadas || 0) > 0) hueco.appendChild(lineaLectura(x.total, verH)); }).catch(function () { /* sin línea */ });
 
     // 2 · Pasos de la lectura: un punto por paso; el que falla se abre solo.
     var peor = -1;
@@ -1730,6 +1760,8 @@
       el("span", { clase: "der mono" + (q === null || v.con_referencia < 30 ? " gris" : ""), texto: q === null ? "—" : pct(q) })]);
   }
   async function versiones(c) {
+    var hueco = el("div", { id: "hueco-eficiencia" }); c.appendChild(hueco); // V1.8: no espera a admin_versiones
+    var r0 = rango(); llamar("admin_resumen_hora", { desde: r0.desde, hasta: r0.hasta }, true).then(function (x) { var b = x && !x.error ? bloqueEficiencia(x) : null; if (b) hueco.appendChild(b); }).catch(function () { /* sin bloque */ });
     skeleton(c);
     var r = rango(), rs = await Promise.all([llamar("admin_versiones", { desde: r.desde, hasta: r.hasta }, true), cargarCalidad(r), llamar("admin_dispositivos_version", null, true)]), d = rs[0], dd = rs[2];
     var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
