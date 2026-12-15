@@ -1246,6 +1246,8 @@
   // Plan de 90 días: «Al azar» es la muestra fija del 10 % (SQL 016) y la única que sirve para medir la precisión.
   var REV_BOTONES = REV_COLORES.slice().reverse().concat([["azar", "Al azar", "var(--texto)"]]);
   var REV_META = 30;
+  function esPre() { return revNivel === "pre_no" || revNivel === "pre_si"; }
+  var REV_PRE = [["pre_no", "Discrepancias", "no", "cuentan como revisión"], ["pre_si", "Revisado", "si", "la IA y el OCR coinciden"]];
   var PRE_MOTIVO = { tarifa: "tarifa distinta", km: "km distintos", min: "minutos distintos", no_es_oferta: "la IA no vio oferta" };
   var REV_MOTIVOS = [["no_oferta", "No era una oferta", "mapa, aviso, otra pantalla"], ["vencida", "Oferta vencida o aceptada", "ya no estaba disponible"],
                      ["otra_tarjeta", "Era otra tarjeta", "mostró los datos de otra oferta"], ["ilegible", "No se ve bien", "la captura no permite decidir"]];
@@ -1269,6 +1271,9 @@
     function soltar() { if (estado.url) { URL.revokeObjectURL(estado.url); estado.url = null; } estado.blob = null; estado.sug = null; estado.pidiendo = false; }
 
     async function cargarCola() {
+      // V1.10: Prerevisado › Discrepancias / Revisado (todas las versiones; solo ordena lo que la IA ya comparó).
+      if (esPre()) { var dp = await llamar("admin_prerevision_lista", { p_tipo: revNivel === "pre_no" ? "discrepancias" : "revisado", p_app: revApp || null, p_limite: 50 });
+        if (!dp || dp.error) return false; estado.pre = dp.conteo || {}; estado.items = dp.items || []; return true; }
       var d = await llamarVer("admin_capturas_pendientes", { p_nivel: revNivel, p_limite: capturaObjetivo ? 50 : 10, p_version: verG || null, p_app: revApp || null, p_primero_ia: true });
       if (!d) return false;
       estado.pend = d.pendientes || {}; estado.rev = d.revisadas || {}; estado.items = d.items || [];
@@ -1276,7 +1281,8 @@
       if (capturaObjetivo) { var k = estado.items.map(function (x) { return x.id; }).indexOf(capturaObjetivo); if (k > 0) estado.items.unshift(estado.items.splice(k, 1)[0]); capturaObjetivo = null; }
       return true;
     }
-    async function cargarPrecision() { var d = await llamar("admin_ia_precision"); estado.prec = d && !d.error ? d : null;
+    async function cargarPrecision() { var pc = await llamar("admin_prerevision_lista", { p_tipo: "discrepancias", p_limite: 1 }); estado.pre = pc && pc.conteo ? pc.conteo : {};
+      var d = await llamar("admin_ia_precision"); estado.prec = d && !d.error ? d : null;
       var m = await llamar("admin_muestra_precision", { p_version: verG || null }); estado.muestra = Array.isArray(m) ? m : null;
       await asegurarVersiones(); var vp = verG || VERSIONES[0]; var pg = vp ? await llamar("admin_progreso_revision", { p_version: vp }) : null; estado.prog = pg && !pg.error && Array.isArray(pg.apps) ? pg : null; }
     // Precisión de la muestra al azar, siempre con su denominador (p. ej. «DiDi 10.86: 39 de 45 bien»).
@@ -1335,14 +1341,14 @@
       if (estado.sug) p.p_ia_sugerencia = estado.sug;
       var r = await llamar("admin_revisar_captura", p);
       estado.ocupado = false;
-      if (r && r.id) { var conSug = !!estado.sug; estado.ultima = it; sumarHoy(1); estado.pend[it.nivel] = Math.max(0, (estado.pend[it.nivel] || 0) - 1); estado.rev[it.nivel] = (estado.rev[it.nivel] || 0) + 1; if (revNivel === "azar") { estado.pend.azar = Math.max(0, (estado.pend.azar || 0) - 1); estado.rev.azar = (estado.rev.azar || 0) + 1; } if (conSug) await cargarPrecision(); await siguiente(); }
+      if (r && r.id) { var conSug = !!estado.sug; estado.ultima = it; sumarHoy(1); estado.pend[it.nivel] = Math.max(0, (estado.pend[it.nivel] || 0) - 1); estado.rev[it.nivel] = (estado.rev[it.nivel] || 0) + 1; if (revNivel === "azar") { estado.pend.azar = Math.max(0, (estado.pend.azar || 0) - 1); estado.rev.azar = (estado.rev.azar || 0) + 1; } if (revNivel === "pre_no" && estado.pre) estado.pre.discrepancias = Math.max(0, (estado.pre.discrepancias || 0) - 1); if (conSug) await cargarPrecision(); await siguiente(); }
       else pintarRev();
     }
     async function deshacer() {
       if (estado.ocupado || !estado.ultima) return; estado.ocupado = true; pintarRev();
       var it = estado.ultima, r = await llamar("admin_revisar_captura", { p_captura_ok_id: it.id, p_resultado: "anulada" });
       estado.ocupado = false;
-      if (r && r.id) { estado.ultima = null; sumarHoy(-1); if (estado.actual) estado.items.unshift(estado.actual); estado.actual = it; estado.pend[it.nivel] = (estado.pend[it.nivel] || 0) + 1; estado.rev[it.nivel] = Math.max(0, (estado.rev[it.nivel] || 0) - 1); if (revNivel === "azar") { estado.pend.azar = (estado.pend.azar || 0) + 1; estado.rev.azar = Math.max(0, (estado.rev.azar || 0) - 1); }
+      if (r && r.id) { estado.ultima = null; sumarHoy(-1); if (estado.actual) estado.items.unshift(estado.actual); estado.actual = it; estado.pend[it.nivel] = (estado.pend[it.nivel] || 0) + 1; estado.rev[it.nivel] = Math.max(0, (estado.rev[it.nivel] || 0) - 1); if (revNivel === "azar") { estado.pend.azar = (estado.pend.azar || 0) + 1; estado.rev.azar = Math.max(0, (estado.rev.azar || 0) - 1); } if (revNivel === "pre_no" && estado.pre) estado.pre.discrepancias = (estado.pre.discrepancias || 0) + 1;
         soltar(); var rr = await cli.storage.from("capturas").download(it.nombre).catch(function () { return { error: true }; }); if (rr && rr.data) { estado.blob = rr.data; estado.url = URL.createObjectURL(rr.data); } }
       pintarRev();
     }
@@ -1376,9 +1382,16 @@
       slot.parentNode.insertBefore(el("div", { clase: "rev-colores", role: "group", "aria-label": "Qué revisar" }, REV_BOTONES.map(function (k) {
         return el("button", { type: "button", clase: "rev-color", "aria-pressed": String(revNivel === k[0]), onclick: async function () { revNivel = k[0]; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; await cargarCola(); await siguiente(); } },
           [(function () { var p = el("i", { "aria-hidden": "true" }); p.style.background = k[2]; return p; })(), el("span", { texto: k[1] }), el("b", { texto: String(estado.pend[k[0]] || 0) })]); })), slot);
+      var viejoP = slot.parentNode.querySelector(".rev-pre"); if (viejoP) viejoP.remove();
+      var PC = estado.pre || {};
+      var colEl = slot.parentNode.querySelector(".rev-colores");
+      colEl.after(el("div", { clase: "rev-pre", id: "rev-pre", role: "group", "aria-label": "Prerevisado" }, [el("span", { clase: "rev-pre-t", texto: "Prerevisado" })].concat(REV_PRE.map(function (k) {
+        return el("button", { type: "button", clase: "rev-color", id: "rev-" + k[0], "aria-pressed": String(revNivel === k[0]), onclick: async function () { revNivel = k[0]; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; await cargarCola(); await siguiente(); } },
+          [el("span", { texto: k[1] }), el("b", { texto: PC[k[0] === "pre_no" ? "discrepancias" : "revisado"] === undefined ? "·" : String(PC[k[0] === "pre_no" ? "discrepancias" : "revisado"]) })]); }))));
       var selA = el("select", { id: "rev-app", "aria-label": "Filtrar por app", onchange: async function () { revApp = selA.value; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; await cargarCola(); await siguiente(); } }, [el("option", { value: "", texto: "App: todas" }), el("option", { value: "didi", texto: "App: DiDi" }), el("option", { value: "uber", texto: "App: Uber" })]);
       selA.value = revApp; cuerpo.appendChild(el("div", { clase: "rev-app" }, [selA]));
       var it = estado.actual;
+      if (!it && esPre()) { cuerpo.appendChild(el("div", { clase: "vacio", id: "rev-vacio", texto: revNivel === "pre_no" ? "No quedan discrepancias por revisar." : "No hay capturas en las que la IA y el OCR coincidan." })); return; }
       if (!it) {
         cuerpo.appendChild(el("div", { clase: "vacio", id: "rev-vacio", texto: tot - hechas === 0 ? (hechas ? "Todo al día: revisaste " + hechas + " capturas. Vuelve cuando la app suba más." : "No hay capturas por revisar. Cuando la app suba más, aparecerán aquí.") : revNivel === "azar" ? "Terminaste la muestra al azar de esta versión. Cuando la app suba más capturas, aparecerán aquí." : "Terminaste las de este color. Quedan " + (tot - hechas) + " en los otros colores: elige otro arriba." }));
         return;
@@ -1427,11 +1440,12 @@
       var avisoListo = progresoTxt();
       if (avisoListo) cuerpo.appendChild(el("div", { clase: "rev-meta-listo" + (avisoListo.indexOf("Listo") === 0 ? " ok" : ""), id: "rev-progreso-vis", texto: avisoListo }));
       fichaLado(filaP, [hMas, el("div", { clase: "ficha-lista" }, [recTxt.length ? fichaAcc("Recogida", null, recTxt.map(function (t) { return el("div", { clase: "detalle", texto: t }); }), false, "rev-recogida") : null, fichaAcc("Cómo va la revisión", hechas + " de " + tot, [el("div", { clase: "progreso-v3" }, [el("span", { clase: "medidor" }, [barra]), el("span", { texto: hechas + " de " + tot + " · 10.82" })]),
-        el("div", { clase: "detalle meta-color", texto: revNivel === "azar" ? "Muestra al azar: " + (estado.rev.azar || 0) + " revisadas, faltan " + (estado.pend.azar || 0) : rotulo[1] + ": " + (estado.rev[revNivel] || 0) + " de " + REV_META + " para la meta de este color" }),
+        el("div", { clase: "detalle meta-color", texto: esPre() ? (revNivel === "pre_no" ? "Discrepancias: faltan " + ((estado.pre || {}).discrepancias || 0) + " · cada una cuenta como revisión humana" : "Revisado por la IA: no cuenta como revisión humana") : revNivel === "azar" ? "Muestra al azar: " + (estado.rev.azar || 0) + " revisadas, faltan " + (estado.pend.azar || 0) : rotulo[1] + ": " + (estado.rev[revNivel] || 0) + " de " + REV_META + " para la meta de este color" }),
         progresoTxt() ? el("div", { clase: "detalle", id: "rev-progreso", texto: progresoTxt() }) : null,
         muestraTxt() ? el("div", { clase: "detalle", id: "rev-muestra", texto: muestraTxt() }) : null,
         P && P.n > 0 ? el("div", { clase: "detalle", id: "rev-ia-prec", texto: "IA (DeepSeek) acertó " + P.aciertos + " de " + P.n + (P.n < (P.minimo || 30) ? " · pocos casos para opinar (menos de " + (P.minimo || 30) + ")" : " · " + Math.round(P.aciertos / P.n * 100) + " %") }) : null], false, "rev-progreso")])]);
-      if (esRevisor) cuerpo.appendChild(el("div", { clase: "ficha-bar", id: "rev-botones" }, [
+      if (revNivel === "pre_si") cuerpo.appendChild(el("div", { clase: "solo-lectura", id: "rev-pre-si", texto: "La IA y el OCR leyeron lo mismo. No es una revisión humana: aquí solo se consulta." }));
+      else if (esRevisor) cuerpo.appendChild(el("div", { clase: "ficha-bar", id: "rev-botones" }, [
         el("button", { type: "button", id: "rev-correcta", clase: "ancho" + (recAcc === "ok" || !recAcc ? " p" : "") + (recAcc === "ok" ? " rec" : ""), disabled: off ? "" : null, onclick: function () { guardar({ resultado: "correcta" }); } }, ["Está bien", recAcc === "ok" ? el("small", { texto: "Sugerido" }) : null]),
         el("button", { type: "button", id: "rev-valores", clase: recAcc === "corregir" ? "p rec" : "", disabled: off ? "" : null, onclick: function () { hojaValores(it, vigS && SV && SV.tarifa !== null && SV.km !== null && SV.min !== null && SV.tarifa !== undefined && SV.km !== undefined && SV.min !== undefined ? { tarifa: SV.tarifa, km: SV.km, min: SV.min } : undefined); } }, ["Corregir", recAcc === "corregir" ? el("small", { texto: "Sugerido" }) : null]),
         el("button", { type: "button", id: "rev-falso", clase: recAcc === "falso" ? "p rec" : "", disabled: off ? "" : null, onclick: function () { hojaFalso(SV && !vigS ? (SV.estado === "vencida" ? "vencida" : "no_oferta") : undefined); } }, ["No es oferta", recAcc === "falso" ? el("small", { texto: "Sugerido" }) : null])]));
