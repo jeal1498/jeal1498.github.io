@@ -1245,17 +1245,27 @@
   // ---------- V2 · Hoy › Pre-revisado: la IA compara capturas con el OCR en lotes (admin-prerevisar). ----------
   // Solo ordena la cola: «Discrepancias» se revisan y cuentan como revisión humana; «Revisado» solo se consulta. «Al azar» no cambia.
   var PRE = { corriendo: false, detener: false, hoy: null, tope: 800, pendientes: null, inicio: 0, hechas: 0, parar: null, error: null };
-  var PRE_PARAR = { tope: "Llegó al tope de 800 de hoy.", sin_pendientes: "No quedan capturas por pre-revisar.", sin_saldo: "DeepSeek sin saldo (402): se detuvo.",
-    clave_invalida: "La clave de DeepSeek no sirve: se detuvo.", detenido: "Detenido." };
+  var PRE_PARAR = { tope: "Llegó al tope de hoy.", sin_pendientes: "No quedan capturas por pre-revisar.", sin_saldo: "DeepSeek sin saldo (402): se detuvo.",
+    clave_invalida: "La clave de DeepSeek no sirve: se detuvo.", detenido: "Detenido.", detenida: "Detenida.", sesion: "Tu sesión venció: vuelve a iniciar.",
+    error: "Se detuvo por un error del servidor.", sin_respuesta: "El servidor dejó de responder: se detuvo." };
   function duracion(ms) { var m = Math.round(ms / 60000); return m < 1 ? "menos de 1 min" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; }
+  // V2.7: la corrida vive en el servidor (admin-prerevisar se llama a sí misma). Admin solo la arranca, la detiene y muestra el avance.
+  var preReloj = null;
   async function preEstado() {
-    var d = null; try { var rr = await cli.rpc("admin_prerevision_estado", { p_version: verG || null }); d = rr && rr.data; } catch (e) { d = null; } // sin aviso rojo si falla
+    async function rpc(fn, a) { try { var rr = await cli.rpc(fn, a); return rr && rr.data; } catch (e) { return null; } } // sin aviso rojo si falla
+    var dos = await Promise.all([rpc("admin_prerevision_estado", { p_version: verG || null }), rpc("admin_prerevision_corrida_ultima")]), d = dos[0], c = dos[1];
     if (d && !d.error) { PRE.hoy = Number(d.hoy_ia || 0); PRE.tope = Number(d.tope || 800); PRE.pendientes = Number(d.pendientes || 0); PRE.res = d.resultado || null; }
+    if (c && !c.error && c.id) {
+      PRE.cor = c; PRE.corriendo = c.estado === "corriendo"; PRE.ver = c.version || null;
+      if (!PRE.corriendo) { PRE.detener = false; PRE.parar = c.estado === "caida" ? "sin_respuesta" : (c.parar || null); }
+    }
     pintarPre();
+    clearTimeout(preReloj);
+    if (PRE.corriendo && PRE.nodo && PRE.nodo.isConnected) preReloj = setTimeout(preEstado, 5000);
   }
   function bloquePre() {
     return PRE.nodo = el("section", { clase: "pre-hoy", id: "pre-hoy", "aria-label": "Pre-revisado" }, [
-      el("div", { clase: "pre-cab" }, [el("h3", { texto: "Pre-revisado" }), el("button", { type: "button", id: "pre-boton", clase: "primario", onclick: function () { PRE.corriendo ? (PRE.detener = true) : correrPre(); } })]),
+      el("div", { clase: "pre-cab" }, [el("h3", { texto: "Pre-revisado" }), el("button", { type: "button", id: "pre-boton", clase: "primario", onclick: function () { PRE.corriendo ? detenerPre() : correrPre(); } })]),
       el("div", { clase: "pre-barra", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "800" }, [el("i", { id: "pre-relleno" })]),
       el("div", { clase: "pre-num", id: "pre-num" }), el("div", { clase: "detalle", id: "pre-info" }), el("div", { clase: "pre-res", id: "pre-res" })]);
   }
@@ -1271,10 +1281,12 @@
     q("pre-num").textContent = hoy === null ? "— / " + tope : hoy + " / " + tope + " leídas por la IA hoy";
     var falta = hoy === null ? null : Math.max(0, tope - hoy), restan = falta === null ? null : PRE.pendientes === null ? falta : Math.min(falta, PRE.pendientes);
     var txt = [];
-    if (PRE.corriendo && PRE.hechas > 0 && restan !== null) txt.push("Falta ≈ " + duracion((Date.now() - PRE.inicio) / PRE.hechas * restan) + " para " + restan + " más");
+    var C = PRE.cor || {};
+    if (PRE.corriendo && C.leidas > 0 && restan !== null) txt.push("Falta ≈ " + duracion((Date.now() - Date.parse(C.creado)) / C.leidas * restan) + " para " + restan + " más");
+    if (PRE.corriendo) txt.push("Sigue en el servidor aunque cierres Admin · " + (C.leidas || 0) + " leídas en esta corrida");
     else if (PRE.corriendo) txt.push("Calculando el tiempo…");
     if (PRE.pendientes !== null) txt.push((verG ? "v" + verG + ": " : "") + PRE.pendientes + " capturas sin pre-revisar");
-    if (PRE.corriendo && PRE.ver) txt.push("Leyendo solo la v" + PRE.ver);
+    if (PRE.corriendo && PRE.ver) txt.push("Leyendo solo la v" + PRE.ver + (verG && verG !== PRE.ver ? " (no la que estás viendo)" : ""));
     if (!PRE.corriendo && PRE.parar) txt.push(PRE_PARAR[PRE.parar] || PRE.parar);
     if (PRE.error) txt.push("Error: " + PRE.error);
     if (!esRev) txt.push("Solo un revisor puede iniciarla.");
@@ -1294,17 +1306,16 @@
   }
   async function correrPre() {
     if (PRE.corriendo) return;
-    PRE.corriendo = true; PRE.ver = verG || null; PRE.detener = false; PRE.parar = null; PRE.error = null; PRE.inicio = Date.now(); PRE.hechas = 0; pintarPre();
-    while (!PRE.detener) {
-      var r = null; try { r = await cli.functions.invoke("admin-prerevisar", { body: { n: 10, version: PRE.ver || null } }); } catch (e) { r = { error: e }; }
-      var d = r && r.data;
-      if (!d || !d.ok) { var st = r && r.error && r.error.context && r.error.context.status; PRE.error = (d && d.error) || (st ? "HTTP " + st : "sin respuesta"); break; }
-      PRE.hoy = Number(d.hoy_ia || 0); PRE.hechas += Number(d.procesadas || 0); if (PRE.pendientes !== null) PRE.pendientes = Math.max(0, PRE.pendientes - Number(d.procesadas || 0));
-      if (d.parar) { PRE.parar = d.parar; break; }
-      pintarPre();
-    }
-    if (PRE.detener && !PRE.parar && !PRE.error) PRE.parar = "detenido";
-    PRE.corriendo = false; PRE.detener = false; await preEstado();
+    PRE.corriendo = true; PRE.ver = verG || null; PRE.detener = false; PRE.parar = null; PRE.error = null; pintarPre();
+    var r = null; try { r = await cli.functions.invoke("admin-prerevisar", { body: { iniciar: true, version: PRE.ver } }); } catch (e) { r = { error: e }; }
+    var d = r && r.data;
+    if (!d || !d.ok) { var st = r && r.error && r.error.context && r.error.context.status; PRE.corriendo = false; PRE.error = st === 409 ? "Ya hay una revisión corriendo." : (d && d.error) || (st ? "HTTP " + st : "sin respuesta"); }
+    await preEstado();
+  }
+  async function detenerPre() {
+    PRE.detener = true; pintarPre();
+    try { await cli.rpc("admin_prerevision_corrida_detener"); } catch (e) { /* se ve en el estado */ }
+    await preEstado();
   }
 
   // ---------- Revisar ofertas: capturas de ofertas aceptar / considerar / rechazar (desde la 10.82) ----------
@@ -2229,7 +2240,6 @@
     h.appendChild(el("button", { type: "button", id: "btn-periodo", clase: "pildora", "aria-haspopup": "dialog", "aria-label": "Versión: " + et, onclick: abrirPeriodo }, [et, sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "ico-p" }, [sv("path", { d: "m7 10 5 5 5-5" })])]));
   }
   function elegirVersion(v) {
-    if (PRE.corriendo && v !== PRE.ver) PRE.detener = true; // V2.6: la IA solo lee la versión elegida
     verG = v; try { localStorage.setItem("checa-ver", v); } catch (e) { /* sin almacenamiento */ }
     F["f-version"] = ""; pag.errores = pag.ofertas = 1; cacheRev = { t: 0, d: {} }; contarUrgentes(); pintar();
   }
