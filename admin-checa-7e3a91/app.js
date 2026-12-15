@@ -1579,15 +1579,19 @@
         el("td", { texto: sumaErrores("uber", "err_rev") }), el("td", { texto: sumaErrores("didi", "err_rev") })
       ]));
       function numero(v) { return v === "—" ? 0 : Number(String(v).replace(/,/g, "")) || 0; }
+      function totalGrupo(tipo, app) {
+        if (tipo === "pre_no") return numero(sumaPre(app, "no")) + numero(sumaErrores(app, "err_pend"));
+        if (tipo === "pre_si") return numero(sumaPre(app, "si"));
+        return numero(sumaHecha(app, "pop_rev")) + numero(sumaErrores(app, "err_rev"));
+      }
       var totales = el("tr", { clase: "rv-t-pie" }, [el("th", { scope: "row", texto: "Total" })].concat(GRUPOS.map(function (g) {
-        var u = g[0] === "pre_no" ? numero(sumaPre("uber", "no")) + numero(sumaErrores("uber", "err_pend")) :
-          g[0] === "pre_si" ? numero(sumaPre("uber", "si")) : numero(sumaHecha("uber", "pop_rev")) + numero(sumaErrores("uber", "err_rev"));
-        var d = g[0] === "pre_no" ? numero(sumaPre("didi", "no")) + numero(sumaErrores("didi", "err_pend")) :
-          g[0] === "pre_si" ? numero(sumaPre("didi", "si")) : numero(sumaHecha("didi", "pop_rev")) + numero(sumaErrores("didi", "err_rev"));
-        return el("td", { colspan: "2" }, [el("span", { clase: "rv-t-sub" }, [el("b", { texto: fmtN(u) }), el("b", { texto: fmtN(d) })])]);
+        return el("td", { colspan: "2" }, [el("span", { clase: "rv-t-sub" }, [
+          el("b", { texto: fmtN(totalGrupo(g[0], "uber")) }), el("b", { texto: fmtN(totalGrupo(g[0], "didi")) })
+        ])]);
       })));
-      var acumulados = el("tr", { clase: "rv-t-acum" }, [el("th", { texto: "" }),
-        el("td", { colspan: "2", texto: "332" }), el("td", { colspan: "2", texto: "1,645" }), el("td", { colspan: "2", texto: "454" })]);
+      var acumulados = el("tr", { clase: "rv-t-acum" }, [el("th", { texto: "" })].concat(GRUPOS.map(function (g) {
+        return el("td", { colspan: "2", texto: fmtN(totalGrupo(g[0], "uber") + totalGrupo(g[0], "didi")) });
+      })));
       var tabla = el("table", { clase: "rv-tabla", id: "rv-tabla" }, [el("thead", {}, [cab1, cab2]), el("tbody", {}, filas.concat([totales, acumulados]))]);
       slot.parentNode.insertBefore(el("div", { id: "rev-tablero", clase: "rv-tablero" }, [el("section", { clase: "rv-pre rv-resumen", id: "rev-pre", "aria-label": "Resumen de revisiones" }, [tabla])]), slot);
       var it = estado.actual;
