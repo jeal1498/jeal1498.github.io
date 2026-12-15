@@ -1486,17 +1486,22 @@
       var PC = estado.pre || {}, MR = estado.mrev || {};
       function ir(nivel) { return async function () { revNivel = nivel; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; await cargarCola(); await siguiente(); }; }
       var nPre = { pre_no: PC.discrepancias, pre_si: PC.revisado, pre_mu: estado.mrev ? (MR.hechas || 0) + "/" + (MR.total || 0) : undefined };
-      var tabPre = el("section", { clase: "rv-pre", id: "rev-pre", "aria-label": "Pre revisado" }, [
-        el("div", { clase: "rv-pre-tabs" }, REV_PRE.map(function (k) {
-          var nom = k[0] === "pre_no" ? "Discrepancias" : k[0] === "pre_si" ? "Revisados" : "Muestra";
-          return el("button", { type: "button", clase: "rv-tab", id: "rev-" + k[0], "aria-pressed": String(revNivel === k[0]), onclick: ir(k[0]) },
-            [el("b", { texto: nPre[k[0]] === undefined ? "·" : typeof nPre[k[0]] === "number" ? fmtN(nPre[k[0]]) : String(nPre[k[0]]) }), el("span", { texto: nom })]); }))]);
-            var det = el("details", { clase: "rv-res", id: "rv-res" }, [el("summary", { onclick: function (ev) { ev.preventDefault(); } }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "▮▮" }), el("span", { texto: "Resultados de capturas" })]),
-        el("div", { clase: "rv-res-fila", role: "group", "aria-label": "Qué revisar" }, REV_BOTONES.map(function (k) {
-          return el("button", { type: "button", clase: "rv-color" + (k[0] === "azar" ? " azar" : ""), "aria-pressed": String(revNivel === k[0]), onclick: ir(k[0]) },
-            [k[0] === "azar" ? null : (function () { var p = el("i", { "aria-hidden": "true" }); p.style.background = k[2]; return p; })(), el("span", { texto: k[1] + (k[0] === "azar" ? ":" : "") }), el("b", { texto: String(estado.pend[k[0]] || 0) })]); }))]);
-      det.open = true; // V3.5: siempre expandida, sin flecha
-      slot.parentNode.insertBefore(el("div", { id: "rev-tablero", clase: "rv-tablero" }, [tabPre, det]), slot);
+      // V3.6 (boceto de Eduardo, 15 dic): una sola tabla, color × (Discrepancias | Revisadas | Muestra) × (Uber | DiDi).
+      // Por ahora solo los totales son reales; las celdas por app salen con «—» hasta que el servidor las entregue.
+      var GRUPOS = [["pre_no", "Discrepancias", nPre.pre_no], ["pre_si", "Revisadas", nPre.pre_si], ["pre_mu", "Muestra", nPre.pre_mu]];
+      function fN(v) { return v === undefined || v === null ? "—" : typeof v === "number" ? fmtN(v) : String(v); }
+      var cab1 = el("tr", {}, [el("th", { rowspan: "2", clase: "rv-t-tipo", texto: "Tipo" })].concat(GRUPOS.map(function (g) {
+        return el("th", { colspan: "2", clase: "rv-t-g" }, [el("button", { type: "button", "aria-pressed": String(revNivel === g[0]), onclick: ir(g[0]), texto: g[1] })]); })));
+      var cab2 = el("tr", { clase: "rv-t-apps" }, [].concat.apply([], GRUPOS.map(function () { return [el("th", { texto: "Uber" }), el("th", { texto: "DiDi" })]; })));
+      var filas = REV_BOTONES.filter(function (k) { return k[0] !== "azar"; }).map(function (k) {
+        var tipo = el("button", { type: "button", clase: "rv-t-pill n-" + k[0], "aria-pressed": String(revNivel === k[0]), onclick: ir(k[0]), texto: k[1] });
+        return el("tr", {}, [el("th", { clase: "rv-t-tipo", scope: "row" }, [tipo, el("span", { clase: "rv-t-tot", texto: fN(estado.pend[k[0]] || 0) + " total" })])]
+          .concat([].concat.apply([], GRUPOS.map(function () { return [el("td", { texto: "—" }), el("td", { texto: "—" })]; })))); });
+      var pie = el("tr", { clase: "rv-t-pie" }, [el("th", { scope: "row", texto: "Total" })].concat(GRUPOS.map(function (g) {
+        return el("td", { colspan: "2" }, [el("b", { texto: "—" }), el("small", { texto: fN(g[2]) + " total" })]); })));
+      var tabla = el("table", { clase: "rv-tabla", id: "rv-tabla" }, [el("thead", {}, [cab1, cab2]), el("tbody", {}, filas.concat([pie]))]);
+      var azarB = el("button", { type: "button", clase: "rv-color azar", "aria-pressed": String(revNivel === "azar"), onclick: ir("azar") }, [el("span", { texto: "Al azar:" }), el("b", { texto: String(estado.pend.azar || 0) })]);
+      slot.parentNode.insertBefore(el("div", { id: "rev-tablero", clase: "rv-tablero" }, [el("section", { clase: "rv-pre", id: "rev-pre", "aria-label": "Pre revisado" }, [tabla, el("div", { clase: "rv-t-azar" }, [azarB])])]), slot);
       var selA = el("select", { id: "rev-app", "aria-label": "Filtrar por app", onchange: async function () { revApp = selA.value; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; await cargarCola(); await siguiente(); } }, [el("option", { value: "", texto: "App: todas" }), el("option", { value: "didi", texto: "App: DiDi" }), el("option", { value: "uber", texto: "App: Uber" })]);
       selA.value = revApp; cuerpo.appendChild(el("label", { clase: "rev-app rv-app" }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "▦" }), selA]));
       var it = estado.actual;

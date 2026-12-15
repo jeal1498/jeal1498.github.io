@@ -1549,3 +1549,23 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .pre-pill{padding:2px 5px;gap:3px;border-radius:6px}
 .pre-pc{padding:2px 4px}
 .pre-tabla th.si{color:#16A34A!important} .pre-tabla th.no{color:#DC2626!important}
+
+/* V3.6: tabla única de Revisar (boceto de Eduardo, 15 dic 2026) */
+.rv-tabla{width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(10px,3vw,13px);font-variant-numeric:tabular-nums}
+.rv-tabla th,.rv-tabla td{padding:6px 2px;text-align:center;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.rv-tabla .rv-t-tipo{width:30%;text-align:left;padding-left:4px}
+.rv-tabla thead tr:first-child .rv-t-g{border-left:1px solid var(--borde)}
+.rv-tabla .rv-t-g button{background:transparent;border:0;color:var(--texto);font:inherit;font-weight:700;padding:4px 2px;min-height:32px;border-radius:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rv-tabla .rv-t-g button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--texto)}
+.rv-tabla .rv-t-apps th{color:var(--tenue);font-weight:600;border-bottom:1px solid var(--tenue)}
+.rv-tabla tbody tr:not(.rv-t-pie) td,.rv-tabla tbody tr:not(.rv-t-pie) th{border-bottom:1px solid var(--borde)}
+.rv-tabla td:nth-child(2n+1){border-left:1px solid var(--borde)}
+.rv-t-pill{border:0;border-radius:10px;padding:5px 8px;font:inherit;font-weight:700;display:block;margin-bottom:2px}
+.rv-t-pill.n-verde{background:#d7f3df;color:#166534}.rv-t-pill.n-amarillo{background:#fbeab3;color:#8a5a00}.rv-t-pill.n-rojo{background:#fbd5d5;color:#b42318}
+.rv-t-pill[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--texto)}
+.rv-t-tot{color:var(--tenue);font-weight:500;font-size:.92em}
+.rv-t-pie th{text-align:left;font-weight:800;padding-left:4px}
+.rv-t-pie td{padding-top:8px}.rv-t-pie td b{display:block}.rv-t-pie td small{color:var(--texto);font-weight:600}
+.rv-t-azar{display:flex;justify-content:flex-end;padding-top:6px}
+.rv-t-azar .rv-color{background:transparent;border:0;color:var(--texto);display:flex;gap:6px;align-items:center;font-size:13px;border-radius:10px;padding:4px 8px;min-height:32px}
+.rv-t-azar .rv-color[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--texto)}
