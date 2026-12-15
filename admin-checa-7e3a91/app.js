@@ -1771,12 +1771,15 @@
     if (param === "capturas") return capturas(c);
     if (!usarCache) { cacheRev = { t: Date.now(), d: {} }; cuerpoRev = c; }
     var kpi = KPIS.map(function (x) { return x[0]; }).indexOf(F["f-kpi"]) >= 0 ? F["f-kpi"] : "pend";
-    var lin = LINEAS.map(function (x) { return x[0]; }).indexOf(F["f-lin"]) >= 0 ? F["f-lin"] : "", sub = lin ? (F["f-sub"] || "") : "";
+    // V3.13: la línea (color/errores) se separó en dos filtros: tipo (errores | pop-ups) y color. Los enlaces viejos con f-lin se convierten.
+    if (F["f-lin"]) { if (F["f-lin"] === "error") F["f-tipo"] = "error"; else { F["f-tipo"] = "pop"; F["f-col"] = F["f-lin"]; } F["f-lin"] = ""; }
+    var tipo = F["f-tipo"] === "error" || F["f-tipo"] === "pop" ? F["f-tipo"] : "", col = ["verde", "amarillo", "rojo"].indexOf(F["f-col"]) >= 0 ? F["f-col"] : "";
+    var lin = "", sub = "", hayF = !!(tipo || col);
     var abierto = F["f-abierto"] === "1";
     var esRevisor = !!(yo && yo.rol === "revisor"), vf = valor("f-version"), af = valor("f-app");
-    var tarj = el("div", { clase: "kp3", role: "group", "aria-label": "Qué casos ver" }); c.appendChild(tarj);
+    var tarj = el("section", { clase: "rv-pre rv-resumen", role: "group", "aria-label": "Qué casos ver" }); c.appendChild(tarj);
     if (!usarCache) skeleton(c);
-    var res = await Promise.all([pedirRev(usarCache, "admin_revisar_resumen", { p_version: vf, p_app: af }), usarCache ? Promise.resolve() : contarUrgentes(), usarCache ? Promise.resolve() : pendientesRev()]);
+    var res = await Promise.all([pedirRev(usarCache, "admin_revisar_resumen", { p_version: vf, p_app: af }), usarCache ? Promise.resolve() : contarUrgentes(), usarCache ? Promise.resolve() : pendientesRev(), pedirRev(usarCache, "admin_revisar_tabla", { p_version: vf, p_app: af })]);
     var R = res[0] && !res[0].error ? res[0] : null;
     if (!R) { var sk0 = c.querySelector(".skeleton"); if (sk0) sk0.remove(); c.appendChild(el("div", { clase: "vacio", texto: "No se pudo cargar el resumen. Intenta de nuevo." })); return; }
     var sumaPop = function (k) { return ["rojo", "amarillo", "verde"].reduce(function (t, n) { return t + Number((R.pop[n] || {})[k] || 0); }, 0); };
@@ -1785,67 +1788,43 @@
     NUM.todo = NUM.pend + NUM.rev;
     var SUB = { pend: [Number(R.err.pend), sumaPop("pend")], rev: [Number(R.err.rev), sumaPop("rev")], todo: [Number(R.err.pend) + Number(R.err.rev), sumaPop("pend") + sumaPop("rev")] };
     var b = document.getElementById("insignia-revisar"); if (b) { b.textContent = NUM.pend ? String(NUM.pend) : ""; b.hidden = !NUM.pend; }
-    KPIS.forEach(function (x) {
-      tarj.appendChild(el("button", { type: "button", id: "kp-" + x[0], clase: "kp-c" + (kpi === x[0] ? " on" : ""), "aria-pressed": String(kpi === x[0]), "aria-expanded": String(kpi === x[0] && abierto),
-        onclick: function () {
-          if (kpi === x[0]) F["f-abierto"] = abierto ? "0" : "1"; else { F["f-kpi"] = x[0]; F["f-lin"] = ""; F["f-sub"] = ""; F["f-abierto"] = "1"; }
-          pag.errores = pag.ofertas = 1; scrollErrores = 0; refrescarRev(); } },
-        [el("small", { texto: x[1] }), el("span", { clase: "kp-n", texto: NUM[x[0]].toLocaleString("en-US") }), el("span", { clase: "kp-s", texto: SUB[x[0]][0] + " errores" }), el("span", { clase: "kp-s", texto: SUB[x[0]][1] + " pop-ups" })]));
-    });
-    // La acción del día va arriba: empezar a revisar.
-    if (esRevisor && NUM.pend) {
-      var viejoTxt = R.mas_viejo ? "el más viejo, " + haceTxt(R.mas_viejo.creado) : "";
-      c.insertBefore(el("div", { clase: "rev-cta" }, [el("a", { href: "#revisar", id: "empezar", clase: "empezar-v", onclick: function (ev) { ev.preventDefault(); if (empezarAbrir) empezarAbrir(); } }, [
-        sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "ico-play" }, [sv("path", { d: "M8 5l11 7-11 7z", fill: "currentColor" })]),
-        el("span", { clase: "cta-tx" }, [el("b", { texto: NUM.pend === 1 ? "Revisar el pendiente" : "Revisar los " + NUM.pend.toLocaleString("en-US") + " pendientes" }), el("small", { texto: [viejoTxt, "hoy " + hoyN() + " de " + META_DIA].filter(Boolean).join(" · ") })])])]), tarj);
-    }
-    // Desglose del cuadro elegido
-    if (abierto) {
-      var des = el("div", { clase: "kp-d", id: "kp-desglose" });
-      var cuad = el("div", { clase: "kp-q" }); des.appendChild(cuad);
-      LINEAS.forEach(function (L) {
-        var n = nUn(R, kpi, L[0]), on = lin === L[0];
-        cuad.appendChild(el("button", { type: "button", clase: "kp-l" + (on ? " on" : ""), "data-lin": L[0], "aria-pressed": String(on), "aria-label": L[1] + ": " + n, onclick: function () { F["f-lin"] = on ? "" : L[0]; F["f-sub"] = ""; pag.errores = pag.ofertas = 1; refrescarRev(); } },
-          [el("i", { clase: "kp-dot " + L[2] }), el("b", { texto: String(n) }), el("span", { texto: L[3] })]));
-      });
-      var ss = lin ? subsDe(R, kpi, lin).filter(function (x) { return x[2] > 0 || x[0] !== "no_oferta" || sub === x[0]; }) : [];
-      if (ss.length) {
-        var LN = LINEAS.filter(function (x) { return x[0] === lin; })[0];
-        des.appendChild(el("div", { clase: "kp-st", texto: kpi === "pend" ? LN[1] + " por antigüedad" : lin === "error" ? "Errores: qué decidiste" : LN[1] + ": qué decidiste" }));
-        des.appendChild(el("div", { clase: "kp-sub" }, ss.map(function (x) {
-          var activo = sub === x[0];
-          return el("button", { type: "button", clase: "kp-sr" + (activo ? " on" : "") + (x[0] === "borrarse" && x[2] ? " warn" : "") + (x[0] === "ia" || x[0] === "correcta" ? " bien" : ""), "data-sub": x[0], "aria-pressed": String(activo), onclick: function () { F["f-sub"] = activo ? "" : x[0]; refrescarRev(); } }, [el("b", { texto: String(x[2]) }), el("span", { texto: x[3] })]);
-        })));
-      }
-      if (kpi === "pend") {
-        des.appendChild(el("div", { clase: "kp-pie" }, [el("span", { texto: "El más viejo sin revisar" }), el("b", { texto: R.mas_viejo ? haceTxt(R.mas_viejo.creado) + " · " + (R.mas_viejo.t === "error" ? "error" : "pop-up") : "nada pendiente" })]));
-        if (Number((R.err || {}).no_decidibles || 0) > 0) des.appendChild(el("div", { clase: "kp-pie" }, [el("span", { texto: "Sin captura ni huella: no se pueden decidir, no cuentan" }), el("b", { texto: String(R.err.no_decidibles) })]));
-      } else if (kpi === "rev") {
-        var ac = R.acierto || {}, nA = Number(ac.n || 0);
-        des.appendChild(el("div", { clase: "kp-pie" }, [el("span", { texto: "Acierto OCR / IA" + (nA < 30 ? " · " + nA + " casos: pocos casos para opinar" : " · " + nA + " casos") }), el("b", { texto: nA ? ac.lector + "/" + nA + " · " + ac.ia + "/" + nA : "aún no se sabe" })]));
-      } else {
-        des.appendChild(el("div", { clase: "kp-pie" }, [el("span", { texto: "Total de casos (versión " + txt(R.version_min) + " en adelante)" }), el("b", { texto: String(NUM.todo) })]));
-      }
-      c.appendChild(des);
-    }
+    // V3.13 (boceto de Eduardo, 15 dic): una sola tabla, color × (Pendientes | Hechas | Todas) × (Errores | Pop-ups); los encabezados son filtros.
+    var T = res[3] && !res[3].error ? res[3] : null;
+    function tv(n, g, t) { if (!T) return null; var o = T[n] || {}, a1 = Number(o[t + "_pend"] || 0), b1 = Number(o[t + "_rev"] || 0); return g === "pend" ? a1 : g === "rev" ? b1 : a1 + b1; }
+    function tN(v) { return v === null || v === undefined ? "—" : Number(v).toLocaleString("en-US"); }
+    function fijar(g, t, n) { return function () { F["f-kpi"] = g; F["f-tipo"] = t; F["f-col"] = n; F["f-lin"] = ""; F["f-sub"] = ""; F["f-abierto"] = "1"; pag.errores = pag.ofertas = 1; scrollErrores = 0; refrescarRev(); }; }
+    var SUBS = [["error", "Errores"], ["pop", "Pop-ups"]], COLS = [["verde", "Verdes"], ["amarillo", "Amarillos"], ["rojo", "Rojos"]];
+    var rc1 = el("tr", {}, [el("th", { rowspan: "2", clase: "rv-t-tipo" }, [el("button", { type: "button", clase: "rv-t-todo", id: "rv-todo", "aria-pressed": String(kpi === "todo" && !hayF), onclick: fijar("todo", "", ""), texto: "Todo" })])].concat(KPIS.map(function (g) {
+      return el("th", { colspan: "2", clase: "rv-t-g" }, [el("button", { type: "button", id: "kp-" + g[0], "aria-pressed": String(kpi === g[0]), onclick: fijar(g[0], tipo, col), texto: g[1] })]); })));
+    var rc2 = el("tr", { clase: "rv-t-apps" }, [].concat.apply([], KPIS.map(function (g) { return SUBS.map(function (t) {
+      return el("th", {}, [el("button", { type: "button", clase: "rv-t-app", "aria-pressed": String(kpi === g[0] && tipo === t[0]), onclick: fijar(g[0], kpi === g[0] && tipo === t[0] ? "" : t[0], col), texto: t[1] })]); }); })));
+    var rfilas = COLS.map(function (L) {
+      var pill = el("button", { type: "button", clase: "rv-t-pill n-" + L[0], "aria-pressed": String(col === L[0]), onclick: fijar(kpi, tipo, col === L[0] ? "" : L[0]), texto: L[1] });
+      return el("tr", {}, [el("th", { clase: "rv-t-tipo", scope: "row" }, [pill, el("span", { clase: "rv-t-tot", texto: T ? tN((T[L[0]] || {}).pop_pend) : "—" })])]
+        .concat([].concat.apply([], KPIS.map(function (g) { return SUBS.map(function (t) { return el("td", { clase: "rv-t-celda", onclick: fijar(g[0], t[0], L[0]), texto: tN(tv(L[0], g[0], t[0] === "error" ? "err" : "pop")) }); }); })))); });
+    function sumaT(g, t) { return T ? COLS.reduce(function (z, L) { return z + tv(L[0], g, t); }, 0) : null; }
+    var rpie = el("tr", { clase: "rv-t-pie" }, [el("th", { scope: "row", texto: "Total" })].concat(KPIS.map(function (g) {
+      var e1 = sumaT(g[0], "err"), p1 = sumaT(g[0], "pop");
+      return el("td", { colspan: "2" }, [el("span", { clase: "rv-t-sub" }, [el("b", { texto: tN(e1) }), el("b", { texto: tN(p1) })]), el("small", { texto: tN(T ? e1 + p1 : NUM[g[0]]) })]); })));
+    tarj.appendChild(el("table", { clase: "rv-tabla", id: "rv-tabla-resumen" }, [el("thead", {}, [rc1, rc2]), el("tbody", {}, rfilas.concat([rpie]))]));
     // Filtros: etiqueta del cuadro + línea + subfiltro y «Más filtros»
-    var act = filtrosActivos(), lN = LINEAS.filter(function (x) { return x[0] === lin; })[0], sN = null;
+    var act = filtrosActivos(), lN = null, sN = null;
     if (sub) { sN = subsDe(R, kpi, lin).filter(function (x) { return x[0] === sub; })[0]; }
-    var migas = [KPIS.filter(function (x) { return x[0] === kpi; })[0][1]].concat(lN ? [lN[1]] : [], sN ? [sN[1]] : []).join(" › ");
-    var quitar = function () { F["f-lin"] = ""; F["f-sub"] = ""; pag.errores = pag.ofertas = 1; refrescarRev(); };
+    var migas = [KPIS.filter(function (x) { return x[0] === kpi; })[0][1]].concat(tipo ? [tipo === "error" ? "Errores" : "Pop-ups"] : [], col ? [({ verde: "Verdes", amarillo: "Amarillos", rojo: "Rojos" })[col]] : []).join(" › ");
+    var quitar = function () { F["f-tipo"] = ""; F["f-col"] = ""; F["f-lin"] = ""; F["f-sub"] = ""; pag.errores = pag.ofertas = 1; refrescarRev(); };
     c.appendChild(el("div", { clase: "fl-v" }, [
       el("button", { type: "button", id: "btn-filtros", clase: "fb-v", onclick: function () { abrirFiltros(null); } }, [icono("ajustes"), "Más filtros", act.length ? el("b", { texto: String(act.length) }) : null]),
-      el("button", { type: "button", id: "etq-filtro", clase: "ac-v", "aria-label": lin ? "Quitar filtro " + migas : migas, onclick: lin ? quitar : null }, [migas, lin ? el("span", { clase: "ac-x", "aria-hidden": "true" }) : null])]
+      el("button", { type: "button", id: "etq-filtro", clase: "ac-v", "aria-label": hayF ? "Quitar filtro " + migas : migas, onclick: hayF ? quitar : null }, [migas, hayF ? el("span", { clase: "ac-x", "aria-hidden": "true" }) : null])]
       .concat(act.map(function (x) { return el("button", { type: "button", clase: "ac-v", "aria-label": "Quitar filtro " + x[1], onclick: function () {
         if (x[0] === "desde") { F.desde = F.hasta = null; F["f-desde"] = F["f-hasta"] = ""; } else F[x[0]] = ""; pag.errores = pag.ofertas = 1; pintar(); } }, [x[1], el("span", { clase: "ac-x", "aria-hidden": "true" })]); }))
       .concat(act.length ? [el("button", { type: "button", id: "f-limpiar", clase: "lim-v", texto: "Limpiar", onclick: function () { var k = F["f-kpi"], ab = F["f-abierto"]; F = {}; if (k) F["f-kpi"] = k; if (ab) F["f-abierto"] = ab; pag.errores = pag.ofertas = 1; pintar(); } })] : [])));
     // Lista según el cuadro, la línea y el subfiltro
     var items = [], estadoE = kpi, quien = kpi === "rev" && lin === "error" && sub ? sub : null;
     var pedir = [];
-    if (!lin || lin === "error") pedir.push(pedirRev(usarCache, "admin_errores_lista", { p_estado: estadoE, p_quien: quien, p_limite: 100, p_version: vf, p_app: af })); else pedir.push(Promise.resolve(null));
-    if (kpi !== "rev" && (!lin || lin !== "error")) pedir.push(pedirRev(usarCache, "admin_capturas_pendientes", { p_nivel: lin || null, p_limite: 50, p_version: vf, p_app: af })); else pedir.push(Promise.resolve(null));
-    if (kpi !== "pend" && (!lin || lin !== "error")) pedir.push(pedirRev(usarCache, "admin_capturas_revisadas", { p_nivel: lin || null, p_resultado: kpi === "rev" && lin && sub ? sub : null, p_limite: 100, p_version: vf, p_app: af })); else pedir.push(Promise.resolve(null));
-    var verDup = F["f-dup"] === "1" && kpi === "todo" && !lin, rg = rango();
+    if (tipo !== "pop") pedir.push(pedirRev(usarCache, "admin_errores_lista", { p_estado: estadoE, p_quien: quien, p_limite: 100, p_version: vf, p_app: af })); else pedir.push(Promise.resolve(null));
+    if (kpi !== "rev" && tipo !== "error") pedir.push(pedirRev(usarCache, "admin_capturas_pendientes", { p_nivel: col || null, p_limite: 50, p_version: vf, p_app: af })); else pedir.push(Promise.resolve(null));
+    if (kpi !== "pend" && tipo !== "error") pedir.push(pedirRev(usarCache, "admin_capturas_revisadas", { p_nivel: col || null, p_resultado: kpi === "rev" && lin && sub ? sub : null, p_limite: 100, p_version: vf, p_app: af })); else pedir.push(Promise.resolve(null));
+    var verDup = F["f-dup"] === "1" && kpi === "todo" && !hayF, rg = rango();
     pedir.push(verDup ? pedirRev(usarCache, "admin_ofertas", { desde: rg.desde, hasta: rg.hasta, app: af, version: vf, resultado: "duplicada", estado_veredicto: null, pagina: 1, por_pagina: 50 }) : Promise.resolve(null));
     var got = await Promise.all(pedir);
     if (got[0]) (got[0].filas || []).forEach(function (f) { items.push(itemError(f)); });
@@ -1854,7 +1833,7 @@
     if (got[1]) (got[1].items || []).filter(filtroApp).forEach(function (x) { items.push(itemCaptura(x)); });
     if (got[2]) (got[2].items || []).filter(filtroApp).forEach(function (x) { items.push(itemCaptura(x)); });
     items = items.filter(function (it) { return (!vf || true) && aplicaSub(it, kpi, lin, sub) && (!af || true); });
-    if (got[0]) { var ef = got[0].filas || []; items = items.filter(function (it) { if (it.tipo !== "error") return true; var f = ef.filter(function (y) { return y.id === it.id; })[0]; return f && filtroApp(f); }); }
+    if (got[0]) { var ef = got[0].filas || []; items = items.filter(function (it) { if (it.tipo !== "error") return true; var f = ef.filter(function (y) { return y.id === it.id; })[0]; return f && filtroApp(f) && (!col || f.nivel === col); }); }
     items.sort(function (x, y) { return String(y.creado).localeCompare(String(x.creado)); });
     var desdeF = F.desde ? new Date(F.desde).getTime() : null, hastaF = F.hasta ? new Date(F.hasta).getTime() + 864e5 : null;
     if (desdeF || hastaF) items = items.filter(function (it) { var t = new Date(it.creado).getTime(); return (!desdeF || t >= desdeF) && (!hastaF || t < hastaF); });
@@ -1867,13 +1846,13 @@
     if (autoEmpezar) { autoEmpezar = false; if (empezarAbrir) { empezarAbrir(); return; } }
     var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
     var corteRev = el("h2", { clase: "grupo-h" }, [el("span", { texto: items.length + (items.length === 1 ? " caso" : " casos") })]); c.appendChild(corteRev);
-    if (filtroRestaurado && (lin || sub || act.length)) { filtroRestaurado = false; c.insertBefore(el("div", { clase: "detalle", id: "nota-filtro", texto: "Este filtro quedó de tu última visita." }), corteRev); }
+    if (filtroRestaurado && (hayF || act.length)) { filtroRestaurado = false; c.insertBefore(el("div", { clase: "detalle", id: "nota-filtro", texto: "Este filtro quedó de tu última visita." }), corteRev); }
     var lista = el("div", { clase: "lista-v", id: "lista-v" }), dia = null;
     if (!items.length) {
       var ok0 = kpi === "pend";   // con Pendientes, no ver casos es buena noticia, no un fallo
-      lista.appendChild(el("div", { clase: "vacio-v" }, [el("b", { texto: ok0 ? (lN ? "Todo al día en " + lN[3].toLowerCase() : "Todo al día") : "Sin casos con estos filtros" }),
-        el("span", { texto: ok0 ? (lN || act.length ? "No hay nada pendiente con este filtro." : "Todo lo que llegó ya está revisado.") : "Prueba quitando un filtro." }),
-        ok0 && !lN && !act.length ? null : el("button", { type: "button", id: "quitar-filtros", clase: "primario", texto: ok0 ? "Ver todos los pendientes" : "Quitar filtros", onclick: function () { F = { "f-kpi": kpi }; pag.errores = pag.ofertas = 1; pintar(); } })]));
+      lista.appendChild(el("div", { clase: "vacio-v" }, [el("b", { texto: ok0 ? (hayF ? "Todo al día con este filtro" : "Todo al día") : "Sin casos con estos filtros" }),
+        el("span", { texto: ok0 ? (hayF || act.length ? "No hay nada pendiente con este filtro." : "Todo lo que llegó ya está revisado.") : "Prueba quitando un filtro." }),
+        ok0 && !hayF && !act.length ? null : el("button", { type: "button", id: "quitar-filtros", clase: "primario", texto: ok0 ? "Ver todos los pendientes" : "Quitar filtros", onclick: function () { F = { "f-kpi": kpi }; pag.errores = pag.ofertas = 1; pintar(); } })]));
     }
     items.forEach(function (it) {
       var d = etiquetaDia(it.creado);
