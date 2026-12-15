@@ -1324,7 +1324,7 @@
   var REV_BOTONES = REV_COLORES.slice().reverse().concat([["azar", "Al azar", "var(--texto)"]]);
   var REV_META = 30;
   function esPre() { return revNivel === "pre_no" || revNivel === "pre_si" || revNivel === "pre_mu"; }
-  var REV_PRE = [["pre_no", "Discrepancias", "no", "cuentan como revisión"], ["pre_si", "Revisado", "si", "la IA y el OCR coinciden"], ["pre_mu", "Muestra", "mu", "cuentan como revisión"]];
+  var REV_PRE = [["pre_no", "Discrepancias", "no", "cuentan como revisión"], ["pre_si", "Revisado", "si", "cuentan como revisión"], ["pre_mu", "Muestra", "mu", "cuentan como revisión"]];
   var PRE_MOTIVO = { tarifa: "tarifa distinta", km: "km distintos", min: "minutos distintos", no_es_oferta: "la IA no vio oferta" };
   var REV_MOTIVOS = [["no_oferta", "No era una oferta", "mapa, aviso, otra pantalla"], ["vencida", "Oferta vencida o aceptada", "ya no estaba disponible"],
                      ["otra_tarjeta", "Era otra tarjeta", "mostró los datos de otra oferta"], ["ilegible", "No se ve bien", "la captura no permite decidir"]];
@@ -1534,7 +1534,13 @@
       // V2.8: «¿Quién tuvo razón?» reemplaza a Está bien / Corregir / No es oferta. Mismos veredictos de siempre.
       var iaCompleta = hayIaV && vigS && ["tarifa", "km", "min"].every(function (k) { return SV[k] !== null && SV[k] !== undefined && SV[k] > 0; });
       var razon = null;
-      if (revNivel === "pre_si") razon = el("div", { clase: "solo-lectura", id: "rev-pre-si", texto: "La IA y el OCR leyeron lo mismo. No es una revisión humana: aquí solo se consulta." });
+      // V3: en «Revisados» (la IA y el OCR leyeron lo mismo) Eduardo confirma o corrige; las dos cuentan como revisión humana.
+      if (revNivel === "pre_si" && esRevisor) razon = el("section", { clase: "rv-razon", id: "rev-botones", "aria-label": "¿Está bien la lectura?" }, [el("h3", { texto: "¿Está bien la lectura?" }),
+        el("div", { clase: "rv-dos" }, [
+          el("button", { type: "button", id: "rev-correcta", clase: "rv-b rec", disabled: off ? "" : null, onclick: function () { guardar({ resultado: "correcta" }); } }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "✓" }), "Confirmar"]),
+          el("button", { type: "button", id: "rev-valores", clase: "rv-b", disabled: off ? "" : null, onclick: function () { hojaValores(it); } }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "✎" }), "Corregir"])]),
+        el("button", { type: "button", id: "rev-falso", clase: "rv-b rv-rojo", disabled: off ? "" : null, onclick: function () { hojaFalso(); } }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "!" }), "No es oferta"])]);
+      else if (revNivel === "pre_si") razon = el("div", { clase: "solo-lectura", id: "rev-pre-si", texto: "Tu rol es de solo lectura: no puedes revisar." });
       else if (esRevisor) razon = el("section", { clase: "rv-razon", id: "rev-botones", "aria-label": "¿Quién tuvo razón?" }, [el("h3", { texto: "¿Quién tuvo razón?" }),
         el("div", { clase: "rv-dos" }, [
           el("button", { type: "button", id: "rev-correcta", clase: "rv-b" + (recAcc === "ok" ? " rec" : ""), disabled: off ? "" : null, onclick: function () { guardar({ resultado: "correcta" }); } }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "⌗" }), "OCR"]),
@@ -1552,7 +1558,7 @@
       var avisoListo = progresoTxt();
       if (avisoListo) cuerpo.appendChild(el("div", { clase: "rev-meta-listo" + (avisoListo.indexOf("Listo") === 0 ? " ok" : ""), id: "rev-progreso-vis", texto: avisoListo }));
       fichaLado(filaP, [hMas, el("div", { clase: "ficha-lista" }, [recTxt.length ? fichaAcc("Recogida", null, recTxt.map(function (t) { return el("div", { clase: "detalle", texto: t }); }), false, "rev-recogida") : null, fichaAcc("Cómo va la revisión", hechas + " de " + tot, [el("div", { clase: "progreso-v3" }, [el("span", { clase: "medidor" }, [barra]), el("span", { texto: hechas + " de " + tot + " · 10.82" })]),
-        el("div", { clase: "detalle meta-color", texto: esPre() ? (revNivel === "pre_mu" ? "Muestra de Revisado: " + ((estado.mrev || {}).hechas || 0) + " de " + ((estado.mrev || {}).total || 0) + " revisadas · " + ((estado.mrev || {}).errores || 0) + " con error · cada una cuenta como revisión humana" : revNivel === "pre_no" ? "Discrepancias: faltan " + ((estado.pre || {}).discrepancias || 0) + " · cada una cuenta como revisión humana" : "Revisado por la IA: no cuenta como revisión humana") : revNivel === "azar" ? "Muestra al azar: " + (estado.rev.azar || 0) + " revisadas, faltan " + (estado.pend.azar || 0) : rotulo[1] + ": " + (estado.rev[revNivel] || 0) + " de " + REV_META + " para la meta de este color" }),
+        el("div", { clase: "detalle meta-color", texto: esPre() ? (revNivel === "pre_mu" ? "Muestra de Revisado: " + ((estado.mrev || {}).hechas || 0) + " de " + ((estado.mrev || {}).total || 0) + " revisadas · " + ((estado.mrev || {}).errores || 0) + " con error · cada una cuenta como revisión humana" : revNivel === "pre_no" ? "Discrepancias: faltan " + ((estado.pre || {}).discrepancias || 0) + " · cada una cuenta como revisión humana" : "Revisados: la IA y el OCR leyeron lo mismo · confirmar o corregir cuenta como revisión humana") : revNivel === "azar" ? "Muestra al azar: " + (estado.rev.azar || 0) + " revisadas, faltan " + (estado.pend.azar || 0) : rotulo[1] + ": " + (estado.rev[revNivel] || 0) + " de " + REV_META + " para la meta de este color" }),
         progresoTxt() ? el("div", { clase: "detalle", id: "rev-progreso", texto: progresoTxt() }) : null,
         muestraTxt() ? el("div", { clase: "detalle", id: "rev-muestra", texto: muestraTxt() }) : null,
         P && P.n > 0 ? el("div", { clase: "detalle", id: "rev-ia-prec", texto: "IA (DeepSeek) acertó " + P.aciertos + " de " + P.n + (P.n < (P.minimo || 30) ? " · pocos casos para opinar (menos de " + (P.minimo || 30) + ")" : " · " + Math.round(P.aciertos / P.n * 100) + " %") }) : null], false, "rev-progreso")])]);
