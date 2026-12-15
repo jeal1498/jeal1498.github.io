@@ -1491,7 +1491,7 @@
       // V3.7: las celdas salen de admin_prerevision_tabla (SQL 028); sin respuesta quedan en «—».
       function celdaTab(nivel, app, g) { var t = estado.tabla; if (!t) return "—"; var c = ((t[nivel] || {})[app]) || {}; return g === "pre_no" ? fN(c.no || 0) : g === "pre_si" ? fN(c.si || 0) : (c.mu_hechas || 0) + "/" + (c.mu || 0); }
       function sumaApp(app, g) { var t = estado.tabla; if (!t) return "—"; var a = 0, b = 0; ["verde", "amarillo", "rojo"].forEach(function (n) { var c = ((t[n] || {})[app]) || {}; a += g === "pre_no" ? (c.no || 0) : g === "pre_si" ? (c.si || 0) : (c.mu_hechas || 0); b += c.mu || 0; }); return g === "pre_mu" ? a + "/" + b : fN(a); }
-      var GRUPOS = [["pre_no", "Discrepancias", nPre.pre_no], ["pre_si", "Revisadas", nPre.pre_si], ["pre_mu", "Muestra", nPre.pre_mu]];
+      var GRUPOS = [["pre_no", "Revisar", nPre.pre_no], ["pre_si", "Revisadas", nPre.pre_si], ["pre_mu", "Muestra", nPre.pre_mu]];
       function fN(v) { return v === undefined || v === null ? "—" : typeof v === "number" ? fmtN(v) : String(v); }
       var cab1 = el("tr", {}, [el("th", { rowspan: "2", clase: "rv-t-tipo", texto: "Tipo" })].concat(GRUPOS.map(function (g) {
         return el("th", { colspan: "2", clase: "rv-t-g" }, [el("button", { type: "button", "aria-pressed": String(revNivel === g[0]), onclick: ir(g[0]), texto: g[1] })]); })));
