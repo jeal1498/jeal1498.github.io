@@ -1601,3 +1601,12 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rv-tabla .rv-t-apps th{color:var(--texto)}
 .rv-t-celda{cursor:pointer}
 @media (hover:hover){.rv-t-celda:hover{background:var(--tablero)!important}}
+/* V3.14: tabla de resumen de Revisar en una sola línea por fila */
+.rv-resumen{padding:4px 4px}
+.rv-resumen .rv-tabla{font-size:clamp(9px,2.6vw,12px)}
+.rv-resumen .rv-tabla th,.rv-resumen .rv-tabla td{white-space:nowrap;padding:2px 0}
+.rv-resumen .rv-tabla .rv-t-tipo{width:25%;padding-left:2px}
+.rv-resumen .rv-t-pill{padding:2px 5px;margin-right:2px}
+.rv-resumen .rv-t-g button,.rv-resumen .rv-t-app{padding:2px 1px;letter-spacing:-.02em;white-space:nowrap}
+.rv-resumen .rv-t-apps th{font-size:.92em}
+.rv-resumen .rv-t-pie td .rv-t-sub{gap:0}

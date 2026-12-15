@@ -1794,7 +1794,7 @@
     function tN(v) { return v === null || v === undefined ? "—" : Number(v).toLocaleString("en-US"); }
     function fijar(g, t, n) { return function () { F["f-kpi"] = g; F["f-tipo"] = t; F["f-col"] = n; F["f-lin"] = ""; F["f-sub"] = ""; F["f-abierto"] = "1"; pag.errores = pag.ofertas = 1; scrollErrores = 0; refrescarRev(); }; }
     var SUBS = [["error", "Errores"], ["pop", "Pop-ups"]], COLS = [["verde", "Verdes"], ["amarillo", "Amarillos"], ["rojo", "Rojos"]];
-    var rc1 = el("tr", {}, [el("th", { rowspan: "2", clase: "rv-t-tipo" }, [el("button", { type: "button", clase: "rv-t-todo", id: "rv-todo", "aria-pressed": String(kpi === "todo" && !hayF), onclick: fijar("todo", "", ""), texto: "Todo" })])].concat(KPIS.map(function (g) {
+    var rc1 = el("tr", {}, [el("th", { rowspan: "2", clase: "rv-t-tipo" }, [el("button", { type: "button", clase: "rv-t-todo", id: "rv-todo", "aria-pressed": String(kpi === "todo" && !hayF), onclick: function () { F = { "f-kpi": "todo", "f-abierto": "1" }; pag.errores = pag.ofertas = 1; scrollErrores = 0; refrescarRev(); }, texto: "Todo" })])].concat(KPIS.map(function (g) {
       return el("th", { colspan: "2", clase: "rv-t-g" }, [el("button", { type: "button", id: "kp-" + g[0], "aria-pressed": String(kpi === g[0]), onclick: fijar(g[0], tipo, col), texto: g[1] })]); })));
     var rc2 = el("tr", { clase: "rv-t-apps" }, [].concat.apply([], KPIS.map(function (g) { return SUBS.map(function (t) {
       return el("th", {}, [el("button", { type: "button", clase: "rv-t-app", "aria-pressed": String(kpi === g[0] && tipo === t[0]), onclick: fijar(g[0], kpi === g[0] && tipo === t[0] ? "" : t[0], col), texto: t[1] })]); }); })));
@@ -1812,12 +1812,6 @@
     if (sub) { sN = subsDe(R, kpi, lin).filter(function (x) { return x[0] === sub; })[0]; }
     var migas = [KPIS.filter(function (x) { return x[0] === kpi; })[0][1]].concat(tipo ? [tipo === "error" ? "Errores" : "Pop-ups"] : [], col ? [({ verde: "Verdes", amarillo: "Amarillos", rojo: "Rojos" })[col]] : []).join(" › ");
     var quitar = function () { F["f-tipo"] = ""; F["f-col"] = ""; F["f-lin"] = ""; F["f-sub"] = ""; pag.errores = pag.ofertas = 1; refrescarRev(); };
-    c.appendChild(el("div", { clase: "fl-v" }, [
-      el("button", { type: "button", id: "btn-filtros", clase: "fb-v", onclick: function () { abrirFiltros(null); } }, [icono("ajustes"), "Más filtros", act.length ? el("b", { texto: String(act.length) }) : null]),
-      el("button", { type: "button", id: "etq-filtro", clase: "ac-v", "aria-label": hayF ? "Quitar filtro " + migas : migas, onclick: hayF ? quitar : null }, [migas, hayF ? el("span", { clase: "ac-x", "aria-hidden": "true" }) : null])]
-      .concat(act.map(function (x) { return el("button", { type: "button", clase: "ac-v", "aria-label": "Quitar filtro " + x[1], onclick: function () {
-        if (x[0] === "desde") { F.desde = F.hasta = null; F["f-desde"] = F["f-hasta"] = ""; } else F[x[0]] = ""; pag.errores = pag.ofertas = 1; pintar(); } }, [x[1], el("span", { clase: "ac-x", "aria-hidden": "true" })]); }))
-      .concat(act.length ? [el("button", { type: "button", id: "f-limpiar", clase: "lim-v", texto: "Limpiar", onclick: function () { var k = F["f-kpi"], ab = F["f-abierto"]; F = {}; if (k) F["f-kpi"] = k; if (ab) F["f-abierto"] = ab; pag.errores = pag.ofertas = 1; pintar(); } })] : [])));
     // Lista según el cuadro, la línea y el subfiltro
     var items = [], estadoE = kpi, quien = kpi === "rev" && lin === "error" && sub ? sub : null;
     var pedir = [];
@@ -1846,7 +1840,7 @@
     if (autoEmpezar) { autoEmpezar = false; if (empezarAbrir) { empezarAbrir(); return; } }
     var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
     var corteRev = el("h2", { clase: "grupo-h" }, [el("span", { texto: items.length + (items.length === 1 ? " caso" : " casos") })]); c.appendChild(corteRev);
-    if (filtroRestaurado && (hayF || act.length)) { filtroRestaurado = false; c.insertBefore(el("div", { clase: "detalle", id: "nota-filtro", texto: "Este filtro quedó de tu última visita." }), corteRev); }
+    filtroRestaurado = false; // V3.14: sin avisos ni etiquetas de filtros sobre la lista
     var lista = el("div", { clase: "lista-v", id: "lista-v" }), dia = null;
     if (!items.length) {
       var ok0 = kpi === "pend";   // con Pendientes, no ver casos es buena noticia, no un fallo
