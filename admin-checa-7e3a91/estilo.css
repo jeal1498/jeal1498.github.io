@@ -1605,8 +1605,15 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rv-resumen{padding:4px 4px}
 .rv-resumen .rv-tabla{font-size:clamp(9px,2.6vw,12px)}
 .rv-resumen .rv-tabla th,.rv-resumen .rv-tabla td{white-space:nowrap;padding:2px 0}
-.rv-resumen .rv-tabla .rv-t-tipo{width:25%;padding-left:2px}
-.rv-resumen .rv-t-pill{padding:2px 5px;margin-right:2px}
-.rv-resumen .rv-t-g button,.rv-resumen .rv-t-app{padding:2px 1px;letter-spacing:-.02em;white-space:nowrap}
-.rv-resumen .rv-t-apps th{font-size:.92em}
-.rv-resumen .rv-t-pie td .rv-t-sub{gap:0}
+.rv-resumen .rv-tabla .rv-t-tipo{width:24%;padding-left:2px}
+.rv-resumen .rv-tabla .rv-t-g button,.rv-resumen .rv-tabla .rv-t-titulo{padding:2px 1px;letter-spacing:-.02em;white-space:nowrap;font:inherit;font-weight:700}
+.rv-resumen .rv-tabla .rv-t-apps th{font-size:.92em;color:var(--tenue)}
+.rv-resumen .rv-tabla .rv-t-pie td .rv-t-sub{gap:0}
+.rv-resumen .rv-tabla .rv-t-pie td .rv-t-sub b{flex:1;text-align:center}
+.rv-resumen .rv-tabla .rv-t-bugs th{white-space:nowrap}
+.rv-resumen .rv-t-bug{display:inline-block;font-weight:700;margin-right:3px}
+.rv-resumen .rv-tabla .rv-t-acum th,.rv-resumen .rv-tabla .rv-t-acum td{border-top:1px solid var(--borde);padding-top:4px;font-weight:800}
+.rv-resumen .rv-tabla .rv-t-acum td{font-size:1.03em}
+.rv-resumen .rv-tabla .rv-t-acum td[colspan="2"]{text-align:center}
+.rv-resumen .rv-tabla .rv-t-pie td{padding-top:5px}
+.rv-resumen .rv-tabla .rv-t-pie th{padding-top:5px}
