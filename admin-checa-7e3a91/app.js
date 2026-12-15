@@ -667,7 +667,10 @@
 
   // ---------- 02 Errores ----------
   // Versiones de la app desde la 10.82 (lista desplegable); las nuevas se agregan solas al verse en los datos.
-  var VERSIONES = ["10.92"], versionesCargadas = true; // V1.6 (Eduardo, 15 dic 2026): Admin solo trabaja con la 10.92 (la de Producción); sin consultar admin_versiones, que tardaba ~13 s
+  // V1.7 (Eduardo, 15 dic 2026): selector dinámico. Fijas arriba: 10.92 (Producción, por defecto) y 10.170 (prueba);
+  // el resto sale de admin_lista_versiones (versiones con lecturas en 14 días, < 1 s), sin esperar a admin_versiones (~13 s).
+  var FIJAS = ["10.92", "10.170"], ETIQUETA_VER = { "10.92": "Producción", "10.170": "Prueba" };
+  var VERSIONES = FIJAS.slice(), versionesCargadas = false, LECTURAS_VER = {};
   function versionNum(v) { var p = String(v).split("."); return Number(p[0]) * 1000 + Number(p[1] || 0); }
   function versionesOpc() {
     return [el("option", { value: "", texto: "Todas" })].concat(VERSIONES.map(function (v) { return el("option", { value: v, texto: v }); }));
@@ -678,11 +681,13 @@
     if (cargandoVersiones) return cargandoVersiones;
     cargandoVersiones = (async function () {
       var d = null;
-      try { var x = await cli.rpc("admin_versiones", { desde: "2026-11-01T00:00:00Z", hasta: iso(new Date(Date.now() + 864e5)) + "T06:00:00Z" }); d = x && x.data && !x.data.error ? x.data : null; } catch (e) { d = null; }
+      try { var x = await cli.rpc("admin_lista_versiones", { p_dias: 14 }); d = x && x.data && !x.data.error ? x.data : null; } catch (e) { d = null; }
+      if (!d || !d.versiones) { cargandoVersiones = null; return; } // sin respuesta: se queda con las fijas y reintenta al abrir el selector
       versionesCargadas = true;
-      if (!d || !d.versiones) return;
-      d.versiones.forEach(function (x) { var v = String(x.version || ""); if (/^\d+\.\d+$/.test(v) && versionNum(v) >= 10082 && VERSIONES.indexOf(v) < 0) VERSIONES.push(v); });
-      VERSIONES.sort(function (a, b) { return versionNum(b) - versionNum(a); });
+      var otras = [];
+      d.versiones.forEach(function (x) { var v = String(x.version || ""); if (!/^\d+\.\d+$/.test(v) || versionNum(v) < 10082) return; LECTURAS_VER[v] = x.lecturas || 0; if (FIJAS.indexOf(v) < 0) otras.push(v); });
+      otras.sort(function (a, b) { return versionNum(b) - versionNum(a); });
+      VERSIONES = FIJAS.concat(otras);
     })();
     return cargandoVersiones;
   }
@@ -2102,6 +2107,12 @@
     h.textContent = "";
     var et = verG ? "v" + verG : "Todas";
     h.appendChild(el("button", { type: "button", id: "btn-periodo", clase: "pildora", "aria-haspopup": "dialog", "aria-label": "Versión: " + et, onclick: abrirPeriodo }, [et, sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "ico-p" }, [sv("path", { d: "m7 10 5 5 5-5" })])]));
+    var otra = FIJAS.filter(function (v) { return v !== verG; })[0]; // V1.7: la otra versión fija, a un toque
+    if (otra) h.appendChild(el("button", { type: "button", clase: "pildora", "aria-label": "Cambiar a la versión " + otra, title: ETIQUETA_VER[otra] || "", onclick: function () { elegirVersion(otra); } }, ["v" + otra]));
+  }
+  function elegirVersion(v) {
+    verG = v; try { localStorage.setItem("checa-ver", v); } catch (e) { /* sin almacenamiento */ }
+    F["f-version"] = ""; pag.errores = pag.ofertas = 1; cacheRev = { t: 0, d: {} }; contarUrgentes(); pintar();
   }
   function abrirPeriodo() {
     var viejo = document.getElementById("hoja-buscar"); if (viejo) viejo.remove();
@@ -2110,9 +2121,9 @@
     function llenar() {
       lista.textContent = "";
       VERSIONES.forEach(function (v) {
-        lista.appendChild(el("button", { type: "button", clase: "op", "aria-pressed": String(verG === v), onclick: function () {
-          cerrar(); verG = v; try { localStorage.setItem("checa-ver", v); } catch (e) { /* sin almacenamiento */ }
-          F["f-version"] = ""; pag.errores = pag.ofertas = 1; cacheRev = { t: 0, d: {} }; contarUrgentes(); pintar(); } }, [el("b", { texto: v ? "Versión " + v : "Todas las versiones" }), verG === v ? el("span", { texto: "✓" }) : null]));
+        var nota = [ETIQUETA_VER[v], LECTURAS_VER[v] != null ? LECTURAS_VER[v].toLocaleString("es-MX") + " lecturas en 14 días" : (versionesCargadas ? "sin lecturas en 14 días" : "")].filter(Boolean).join(" · ");
+        lista.appendChild(el("button", { type: "button", clase: "op", "aria-pressed": String(verG === v), onclick: function () { cerrar(); elegirVersion(v); } },
+          [el("span", { clase: "op-t" }, [el("b", { texto: "Versión " + v }), nota ? el("small", { texto: nota }) : null]), verG === v ? el("span", { texto: "✓" }) : null]));
       });
     }
     llenar(); asegurarVersiones().then(llenar);
