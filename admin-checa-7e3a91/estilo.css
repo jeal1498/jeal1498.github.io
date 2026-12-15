@@ -1448,3 +1448,31 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rv-pila .ficha-colsug{display:flex;justify-content:center}
 .rv-pila .ia-btn{min-height:40px;padding:0 16px;border-radius:999px}
 .rv-pila .ia-btn{background:var(--tablero);color:var(--texto);border:1px solid var(--borde-control);font-weight:600}
+/* V2.9: Revisar más compacta (Eduardo, 15 dic) */
+.rv-tablero{gap:6px;margin:4px 0 6px}
+.rv-pre{padding:8px 10px;border-radius:14px}
+.rv-pre-cab{margin-bottom:2px}
+.rv-pre-cab h3{font-size:13px}
+.rv-pend{padding:2px 10px;font-size:12px}
+.rv-tab{min-height:44px;padding:3px 2px}
+.rv-tab b{font-size:18px;line-height:1.15}
+.rv-tab span{font-size:12px}
+.rv-res{border-radius:14px;padding:0 10px}
+.rv-res summary{min-height:38px;font-size:13px}
+.rv-res-fila{gap:2px 10px;padding:0 0 6px;font-size:13px}
+.rv-res-fila .rv-color{min-height:32px;padding:3px 6px}
+.rv-res-fila .rv-color.azar{margin-left:0}
+.rv-app{min-height:40px;border-radius:14px;margin:0 0 8px;padding:0 10px}
+.rv-app select{min-height:38px;font-size:14px}
+.rv-cmp{padding:6px 2px;border-radius:16px}
+.rv-col{padding:0 4px}
+.rv-v{min-height:44px}
+.rv-v b{font-size:18px}
+.rv-v small{font-size:11px}
+.rv-pila .ia-btn{min-height:34px;margin-top:6px;font-size:13px}
+.rv-razon{padding:8px;gap:6px;margin-top:6px;border-radius:16px}
+.rv-razon h3{font-size:15px}
+.rv-dos{gap:6px}
+.rv-b{min-height:38px;font-size:14px;gap:6px;width:100%;min-width:0;padding:0 8px;border-width:1.5px;line-height:1.1}
+.rv-b .rv-ico{font-size:15px}
+.rv-b.rv-gris,.rv-b.rv-rojo{font-size:13px;white-space:nowrap}
