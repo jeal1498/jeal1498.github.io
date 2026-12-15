@@ -1250,14 +1250,14 @@
   function duracion(ms) { var m = Math.round(ms / 60000); return m < 1 ? "menos de 1 min" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; }
   async function preEstado() {
     var d = null; try { var rr = await cli.rpc("admin_prerevision_estado"); d = rr && rr.data; } catch (e) { d = null; } // sin aviso rojo si falla
-    if (d && !d.error) { PRE.hoy = Number(d.hoy_ia || 0); PRE.tope = Number(d.tope || 800); PRE.pendientes = Number(d.pendientes || 0); }
+    if (d && !d.error) { PRE.hoy = Number(d.hoy_ia || 0); PRE.tope = Number(d.tope || 800); PRE.pendientes = Number(d.pendientes || 0); PRE.res = d.resultado || null; }
     pintarPre();
   }
   function bloquePre() {
     return PRE.nodo = el("section", { clase: "pre-hoy", id: "pre-hoy", "aria-label": "Pre-revisado" }, [
       el("div", { clase: "pre-cab" }, [el("h3", { texto: "Pre-revisado" }), el("button", { type: "button", id: "pre-boton", clase: "primario", onclick: function () { PRE.corriendo ? (PRE.detener = true) : correrPre(); } })]),
       el("div", { clase: "pre-barra", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "800" }, [el("i", { id: "pre-relleno" })]),
-      el("div", { clase: "pre-num", id: "pre-num" }), el("div", { clase: "detalle", id: "pre-info" })]);
+      el("div", { clase: "pre-num", id: "pre-num" }), el("div", { clase: "detalle", id: "pre-info" }), el("div", { clase: "pre-res", id: "pre-res" })]);
   }
   function pintarPre() {
     var N = PRE.nodo; if (!N) return; function q(id) { return N.querySelector("#" + id); }
@@ -1278,6 +1278,18 @@
     if (PRE.error) txt.push("Error: " + PRE.error);
     if (!esRev) txt.push("Solo un revisor puede iniciarla.");
     q("pre-info").textContent = txt.join(" · ");
+    // V2.4: resultado de lo que leyó la IA hoy (siempre con su denominador) y acceso a las discrepancias.
+    var R = PRE.res || {}, caja = q("pre-res"); caja.textContent = "";
+    var apps = [["didi", "DiDi"], ["uber", "Uber"]].filter(function (a) { return R[a[0]] && R[a[0]].leidas; });
+    if (!apps.length) return;
+    var tot = { leidas: 0, coinciden: 0, no_coinciden: 0, fallas: 0 };
+    apps.forEach(function (a) { Object.keys(tot).forEach(function (k) { tot[k] += Number(R[a[0]][k] || 0); }); });
+    function fila(nom, x) { return el("div", { clase: "pre-res-fila" + (nom === "Total" ? " total" : "") }, [el("span", { texto: nom }), el("span", { texto: x.coinciden + " de " + x.leidas + " coinciden" }), el("b", { texto: (x.no_coinciden + (x.fallas || 0)) + " no" })]); }
+    caja.appendChild(el("div", { clase: "pre-res-t", texto: "Resultado de hoy" }));
+    apps.forEach(function (a) { caja.appendChild(fila(a[1], R[a[0]])); });
+    caja.appendChild(fila("Total", tot));
+    caja.appendChild(el("div", { clase: "detalle", texto: "Que coincidan no significa que estén bien: solo tu revisión es la verdad." }));
+    caja.appendChild(el("a", { href: "#revisar", id: "pre-ir-disc", clase: "primario pre-ir", texto: "Revisar las " + (tot.no_coinciden + tot.fallas) + " discrepancias", onclick: function (ev) { ev.preventDefault(); revNivel = "pre_no"; ir("revisar", "capturas"); } }));
   }
   async function correrPre() {
     if (PRE.corriendo) return;
