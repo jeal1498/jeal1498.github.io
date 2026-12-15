@@ -1640,3 +1640,9 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rv-tabla.tg th,.rv-tabla.tg td{padding:2px 1px}
 .tg .tg-g{padding:0}
 .tg .tg-pill{padding:1px 5px;margin:0;vertical-align:middle}
+/* V3.18: todas las filas de la tabla de resumen con la misma altura */
+.rv-tabla.tg tr{height:24px}
+.rv-tabla.tg th,.rv-tabla.tg td{height:24px;padding-top:0;padding-bottom:0;vertical-align:middle}
+.rv-tabla.tg thead th[rowspan]{height:48px}
+.tg .tg-g{height:23px;justify-content:center;line-height:1;font-size:.92em}
+.rv-tabla.tg .tg-pie td,.rv-tabla.tg .tg-pie th{padding-top:0}
