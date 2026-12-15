@@ -491,7 +491,9 @@
     var nUrg = await pUrg;
     var rsm = await pRsm, hch = await pHch;
     rsm = rsm && !rsm.error ? rsm : null;
-    if (rsm) {
+    // V3.3 (Eduardo, 15 dic): «Tu trabajo de hoy» y «En este orden» se quitaron; las revisiones se hacen desde la Pre-revisión.
+    var TRABAJO_HOY = false;
+    if (TRABAJO_HOY && rsm) {
       var META = 100, hchOk = !!(hch && !hch.error), hechas = hchOk ? Number(hch.hechas || 0) : 0, resto = hchOk ? Math.max(0, META - hechas) : META, pend = {};
       LINEAS.forEach(function (L) { pend[L[0]] = L[0] === "error" ? Number((rsm.err || {}).pend || 0) : Number(((rsm.pop || {})[L[0]] || {}).pend || 0); });
       var hoyN = {}, tope = { verde: 1e9, amarillo: 1e9, rojo: 40, error: 1e9 };
@@ -515,7 +517,7 @@
           el("span", { clase: "orden-paso", texto: String(k + 1) }), pt, el("span", { clase: "orden-nm" }, [el("b", { texto: L[3] }), el("small", { texto: NOTA[L[0]] })]),
           hchOk ? el("span", { clase: "orden-n" }, [el("b", { texto: String(hoyN[L[0]]) }), pend[L[0]] ? el("small", { texto: "hoy de " + pend[L[0]] }) : null]) : el("span", { clase: "orden-n", texto: String(pend[L[0]]) })]); })));
       if (totalPend && !hchOk) c.appendChild(el("div", { clase: "detalle", texto: "No se pudo contar lo de hoy: se muestra el total pendiente de cada color." }));
-    } else {
+    } else if (TRABAJO_HOY) {
       c.appendChild(el("h2", { texto: "Tu trabajo de hoy" }));
       c.appendChild(el("div", { clase: "vacio fallo", role: "status" }, [el("p", { texto: "No se pudo cargar tu meta de hoy." }), el("button", { type: "button", texto: "Reintentar", onclick: function () { pintar(); } })]));
     }
