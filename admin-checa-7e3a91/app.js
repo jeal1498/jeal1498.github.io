@@ -3,7 +3,7 @@
 // (nada de innerHTML con datos). Solo recuerda, mientras la pestaña esté abierta, filtros y página (sessionStorage), y el tema. Ningún dato inventado: sin datos → gris «sin datos».
 (function () {
   "use strict";
-  var cli = null, yo = null, correo = "", falloCarga = false, filtrosAbiertos = false, colaErrores = [], dirCola = 1, scrollErrores = 0, restaurarScroll = null, ultimaClave = "", vista = "hoy", param = null, pag = { errores: 1, ofertas: 1 }, F = {}, dias = 1, verG = (function () { try { return localStorage.getItem("checa-ver") || ""; } catch (e) { return ""; } })();
+  var cli = null, yo = null, correo = "", falloCarga = false, filtrosAbiertos = false, colaErrores = [], dirCola = 1, scrollErrores = 0, restaurarScroll = null, ultimaClave = "", vista = "hoy", param = null, pag = { errores: 1, ofertas: 1 }, F = {}, dias = 1, verG = "10.92";
   var urgentes = null, capPend = 0, buscarEq = "", filtroRestaurado = false;
   function totalPend() { return (urgentes || 0) + (capPend || 0); }
   var SVG = "http://www.w3.org/2000/svg";
@@ -667,7 +667,7 @@
 
   // ---------- 02 Errores ----------
   // Versiones de la app desde la 10.82 (lista desplegable); las nuevas se agregan solas al verse en los datos.
-  var VERSIONES = ["10.84", "10.83", "10.82"], versionesCargadas = false;
+  var VERSIONES = ["10.92"], versionesCargadas = true; // V1.6 (Eduardo, 15 dic 2026): Admin solo trabaja con la 10.92 (la de Producción); sin consultar admin_versiones, que tardaba ~13 s
   function versionNum(v) { var p = String(v).split("."); return Number(p[0]) * 1000 + Number(p[1] || 0); }
   function versionesOpc() {
     return [el("option", { value: "", texto: "Todas" })].concat(VERSIONES.map(function (v) { return el("option", { value: v, texto: v }); }));
@@ -2109,7 +2109,7 @@
     var lista = el("div", { clase: "lista-op" });
     function llenar() {
       lista.textContent = "";
-      [""].concat(VERSIONES).forEach(function (v) {
+      VERSIONES.forEach(function (v) {
         lista.appendChild(el("button", { type: "button", clase: "op", "aria-pressed": String(verG === v), onclick: function () {
           cerrar(); verG = v; try { localStorage.setItem("checa-ver", v); } catch (e) { /* sin almacenamiento */ }
           F["f-version"] = ""; pag.errores = pag.ofertas = 1; cacheRev = { t: 0, d: {} }; contarUrgentes(); pintar(); } }, [el("b", { texto: v ? "Versión " + v : "Todas las versiones" }), verG === v ? el("span", { texto: "✓" }) : null]));
