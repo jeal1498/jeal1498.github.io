@@ -1249,7 +1249,7 @@
     clave_invalida: "La clave de DeepSeek no sirve: se detuvo.", detenido: "Detenido." };
   function duracion(ms) { var m = Math.round(ms / 60000); return m < 1 ? "menos de 1 min" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; }
   async function preEstado() {
-    var d = await llamar("admin_prerevision_estado");
+    var d = null; try { var rr = await cli.rpc("admin_prerevision_estado"); d = rr && rr.data; } catch (e) { d = null; } // sin aviso rojo si falla
     if (d && !d.error) { PRE.hoy = Number(d.hoy_ia || 0); PRE.tope = Number(d.tope || 800); PRE.pendientes = Number(d.pendientes || 0); }
     pintarPre();
   }
