@@ -1390,6 +1390,7 @@
     async function cargarPrecision() { var dos = await Promise.all([llamar("admin_prerevision_lista", { p_tipo: "discrepancias", p_limite: 1, p_version: verG || null }), llamar("admin_prerevision_muestra", { p_app: null, p_version: verG || null }), llamar("admin_prerevision_tabla", { p_version: verG || null })]); var pc = dos[0], pm = dos[1];
       estado.tabla = dos[2] && !dos[2].error ? dos[2] : null; // V3.7: conteo por color y app
       estado.pre = pc && pc.conteo ? pc.conteo : {}; estado.mrev = pm && pm.conteo ? pm.conteo : null;
+      var dpd = await llamarVer("admin_capturas_pendientes", { p_nivel: "rojo", p_limite: 1, p_version: verG || null, p_app: null }); if (dpd && dpd.pendientes) estado.pend = dpd.pendientes; // totales por color de la tabla
       var d = await llamar("admin_ia_precision"); estado.prec = d && !d.error ? d : null;
       var m = await llamar("admin_muestra_precision", { p_version: verG || null }); estado.muestra = Array.isArray(m) ? m : null;
       await asegurarVersiones(); var vp = verG || VERSIONES[0]; var pg = vp ? await llamar("admin_progreso_revision", { p_version: vp }) : null; estado.prog = pg && !pg.error && Array.isArray(pg.apps) ? pg : null; }
@@ -1492,6 +1493,7 @@
       ["rev-tablero"].forEach(function (id) { var v = document.getElementById(id); if (v) v.remove(); });
       var PC = estado.pre || {}, MR = estado.mrev || {};
       function recargar() { revNivel = "pre_f"; var ak = Object.keys(FT.app); revApp = ak.length === 1 ? ak[0] : ""; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; return cargarCola().then(function () { return siguiente(); }); }
+      function appEn(g, ap) { if (FT.app[ap]) { delete FT.app[ap]; } else { FT.app[ap] = true; FT.tipo[g] = true; } recargar(); }
       function alternar(eje, k) { return function () { if (FT[eje][k]) delete FT[eje][k]; else FT[eje][k] = true; recargar(); }; }
       function soloCelda(c, g, ap) { return function () { FT = { tipo: {}, color: {}, app: {} }; FT.color[c] = true; FT.tipo[g] = true; FT.app[ap] = true; recargar(); }; }
       function todo() { if (todoActivo()) FT = { tipo: { pre_no: true }, color: {}, app: {} }; else FT = { tipo: { pre_no: true, pre_si: true, pre_mu: true }, color: { verde: true, amarillo: true, rojo: true }, app: { uber: true, didi: true } }; recargar(); }
@@ -1504,7 +1506,7 @@
       function fN(v) { return v === undefined || v === null ? "—" : typeof v === "number" ? fmtN(v) : String(v); }
       var cab1 = el("tr", {}, [el("th", { rowspan: "2", clase: "rv-t-tipo" }, [el("button", { type: "button", clase: "rv-t-todo", id: "rv-todo", "aria-pressed": String(todoActivo()), onclick: todo, texto: "Todo" })])].concat(GRUPOS.map(function (g) {
         return el("th", { colspan: "2", clase: "rv-t-g" }, [el("button", { type: "button", "aria-pressed": String(!!FT.tipo[g[0]]), onclick: alternar("tipo", g[0]), texto: g[1] })]); })));
-      var cab2 = el("tr", { clase: "rv-t-apps" }, [].concat.apply([], GRUPOS.map(function () { return [el("th", {}, [el("button", { type: "button", clase: "rv-t-app", "aria-pressed": String(!!FT.app.uber), onclick: alternar("app", "uber"), texto: "Uber" })]), el("th", {}, [el("button", { type: "button", clase: "rv-t-app", "aria-pressed": String(!!FT.app.didi), onclick: alternar("app", "didi"), texto: "DiDi" })])]; })));
+      var cab2 = el("tr", { clase: "rv-t-apps" }, [].concat.apply([], GRUPOS.map(function (g) { return [el("th", {}, [el("button", { type: "button", clase: "rv-t-app", "aria-pressed": String(!!(FT.app.uber && FT.tipo[g[0]])), onclick: function () { appEn(g[0], "uber"); }, texto: "Uber" })]), el("th", {}, [el("button", { type: "button", clase: "rv-t-app", "aria-pressed": String(!!(FT.app.didi && FT.tipo[g[0]])), onclick: function () { appEn(g[0], "didi"); }, texto: "DiDi" })])]; })));
       var filas = REV_BOTONES.filter(function (k) { return k[0] !== "azar"; }).map(function (k) {
         var tipo = el("button", { type: "button", clase: "rv-t-pill n-" + k[0], "aria-pressed": String(!!FT.color[k[0]]), onclick: alternar("color", k[0]), texto: k[1] });
         return el("tr", {}, [el("th", { clase: "rv-t-tipo", scope: "row" }, [tipo, el("span", { clase: "rv-t-tot", texto: fN(estado.pend[k[0]] || 0) })])]
