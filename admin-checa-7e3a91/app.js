@@ -1502,100 +1502,19 @@
       hoja("Salió pop-up y no era oferta: ¿qué pasó?", REV_MOTIVOS.map(function (m) {
         return el("button", { type: "button", clase: "opcion-rev" + (sugerido === m[0] ? " sugerida" : ""), onclick: function () { document.getElementById("hoja-rev").remove(); guardar({ resultado: "falso_positivo", motivo: m[0] }); } }, [el("b", { texto: m[1] }), el("small", { texto: m[2] })]); }), null);
     }
-    function fmtN(n) { return Number(n || 0).toLocaleString("es-MX"); }
     function pintarRev() {
       cuerpo.textContent = ""; slot.textContent = "";
       var tot = REV_COLORES.reduce(function (t, k) { return t + (estado.pend[k[0]] || 0) + (estado.rev[k[0]] || 0); }, 0), hechas = REV_COLORES.reduce(function (t, k) { return t + (estado.rev[k[0]] || 0); }, 0);
       // V2.8 (boceto de Eduardo, 15 dic): tablero «Pre revisado», «Resultados de capturas» plegable y fila de app.
       ["rev-tablero"].forEach(function (id) { var v = document.getElementById(id); if (v) v.remove(); });
-      var PC = estado.pre || {}, MR = estado.mrev || {};
       function recargar() { revNivel = "pre_f"; var ak = Object.keys(FT.app); revApp = ak.length === 1 ? ak[0] : ""; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; return cargarCola().then(function () { return siguiente(); }); }
-      function appEn(g, ap) { if (FT.app[ap]) { delete FT.app[ap]; } else { FT.app[ap] = true; FT.tipo[g] = true; } recargar(); }
       function alternar(eje, k) { return function () { if (FT[eje][k]) delete FT[eje][k]; else FT[eje][k] = true; recargar(); }; }
       function soloCelda(c, g, ap) { return function () { FT = { tipo: {}, color: {}, app: {} }; FT.color[c] = true; FT.tipo[g] = true; FT.app[ap] = true; recargar(); }; }
       function todo() { if (todoActivo()) FT = { tipo: { pre_no: true }, color: {}, app: {} }; else FT = { tipo: { pre_no: true, pre_si: true, pre_mu: true }, color: { verde: true, amarillo: true, rojo: true }, app: { uber: true, didi: true } }; recargar(); }
-      var nPre = { pre_no: PC.discrepancias, pre_si: PC.revisado, pre_mu: estado.mrev ? (MR.hechas || 0) + "/" + (MR.total || 0) : undefined };
-      // V3.15: tres bloques: Revisar, Revisadas y Hechas.
-      function fN(v) { return v === undefined || v === null ? "—" : typeof v === "number" ? fmtN(v) : String(v); }
-      function preCelda(nivel, app, campo) {
-        var t = estado.tabla, c = t && ((t[nivel] || {})[app]);
-        return c ? fN(c[campo] || 0) : "—";
-      }
-      function datoHecho(app, nivel, campo) {
-        var t = estado.tablaHechas && estado.tablaHechas[app], c = t && t[nivel];
-        return c ? fN(c[campo] || 0) : "—";
-      }
-      function sumaPre(app, campo) {
-        var t = estado.tabla; if (!t) return "—";
-        return fN(["verde", "amarillo", "rojo"].reduce(function (n, color) {
-          var c = (t[color] || {})[app]; return n + (c ? Number(c[campo] || 0) : 0);
-        }, 0));
-      }
-      function sumaHecha(app, campo) {
-        var t = estado.tablaHechas && estado.tablaHechas[app]; if (!t) return "—";
-        return fN(["verde", "amarillo", "rojo"].reduce(function (n, color) {
-          return n + Number((t[color] || {})[campo] || 0);
-        }, 0));
-      }
-      function sumaErrores(app, campo) {
-        var t = estado.tablaHechas && estado.tablaHechas[app]; if (!t) return "—";
-        return fN(["verde", "amarillo", "rojo"].reduce(function (n, color) {
-          return n + Number((t[color] || {})[campo] || 0);
-        }, 0));
-      }
-      function totalErrores(campo) {
-        return ["uber", "didi"].reduce(function (n, app) {
-          var t = estado.tablaHechas && estado.tablaHechas[app];
-          return n + (t ? ["verde", "amarillo", "rojo"].reduce(function (s, color) { return s + Number((t[color] || {})[campo] || 0); }, 0) : 0);
-        }, 0);
-      }
-      var GRUPOS = [["pre_no", "Revisar"], ["pre_si", "Revisadas"], ["hechas", "Hechas"]];
-      var cab1 = el("tr", {}, [el("th", { rowspan: "2", clase: "rv-t-tipo" }, [
-        el("button", { type: "button", clase: "rv-t-todo", id: "rv-todo", "aria-pressed": String(todoActivo()), onclick: todo, texto: "Todo" })
-      ])].concat(GRUPOS.map(function (g) {
-        var titulo = g[0] === "hechas"
-          ? el("span", { clase: "rv-t-titulo", texto: g[1] })
-          : el("button", { type: "button", "aria-pressed": String(!!FT.tipo[g[0]]), onclick: alternar("tipo", g[0]), texto: g[1] });
-        return el("th", { colspan: "2", clase: "rv-t-g" }, [titulo]);
-      })));
-      var cab2 = el("tr", { clase: "rv-t-apps" }, [].concat.apply([], GRUPOS.map(function () {
-        return ["Uber", "DiDi"].map(function (app) { return el("th", {}, [el("span", { texto: app })]); });
-      })));
-      var filas = REV_BOTONES.filter(function (k) { return k[0] !== "azar"; }).map(function (k) {
-        var tipo = el("button", { type: "button", clase: "rv-t-pill n-" + k[0], "aria-pressed": String(!!FT.color[k[0]]), onclick: alternar("color", k[0]), texto: k[1] });
-        return el("tr", {}, [el("th", { clase: "rv-t-tipo", scope: "row" }, [tipo, el("span", { clase: "rv-t-tot", texto: fN(estado.pend[k[0]] || 0) })])]
-          .concat([
-            el("td", { clase: "rv-t-celda", onclick: soloCelda(k[0], "pre_no", "uber"), texto: preCelda(k[0], "uber", "no") }),
-            el("td", { clase: "rv-t-celda", onclick: soloCelda(k[0], "pre_no", "didi"), texto: preCelda(k[0], "didi", "no") }),
-            el("td", { clase: "rv-t-celda", onclick: soloCelda(k[0], "pre_si", "uber"), texto: preCelda(k[0], "uber", "si") }),
-            el("td", { clase: "rv-t-celda", onclick: soloCelda(k[0], "pre_si", "didi"), texto: preCelda(k[0], "didi", "si") }),
-            el("td", { clase: "rv-t-celda", texto: datoHecho("uber", k[0], "pop_rev") }),
-            el("td", { clase: "rv-t-celda", texto: datoHecho("didi", k[0], "pop_rev") })
-          ]));
-      });
-      var bugsTotal = totalErrores("err_pend");
-      filas.push(el("tr", { clase: "rv-t-bugs" }, [
-        el("th", { clase: "rv-t-tipo", scope: "row" }, [el("span", { clase: "rv-t-bug", texto: "🐞 Bugs" }), el("span", { clase: "rv-t-tot", texto: fN(bugsTotal) })]),
-        el("td", { texto: sumaErrores("uber", "err_pend") }), el("td", { texto: sumaErrores("didi", "err_pend") }),
-        el("td", { texto: "—" }), el("td", { texto: "—" }),
-        el("td", { texto: sumaErrores("uber", "err_rev") }), el("td", { texto: sumaErrores("didi", "err_rev") })
-      ]));
-      function numero(v) { return v === "—" ? 0 : Number(String(v).replace(/,/g, "")) || 0; }
-      function totalGrupo(tipo, app) {
-        if (tipo === "pre_no") return numero(sumaPre(app, "no")) + numero(sumaErrores(app, "err_pend"));
-        if (tipo === "pre_si") return numero(sumaPre(app, "si"));
-        return numero(sumaHecha(app, "pop_rev")) + numero(sumaErrores(app, "err_rev"));
-      }
-      var totales = el("tr", { clase: "rv-t-pie" }, [el("th", { scope: "row", texto: "Total" })].concat(GRUPOS.map(function (g) {
-        return el("td", { colspan: "2" }, [el("span", { clase: "rv-t-sub" }, [
-          el("b", { texto: fmtN(totalGrupo(g[0], "uber")) }), el("b", { texto: fmtN(totalGrupo(g[0], "didi")) })
-        ])]);
-      })));
-      var acumulados = el("tr", { clase: "rv-t-acum" }, [el("th", { texto: "" })].concat(GRUPOS.map(function (g) {
-        return el("td", { colspan: "2", texto: fmtN(totalGrupo(g[0], "uber") + totalGrupo(g[0], "didi")) });
-      })));
-      var tabla = el("table", { clase: "rv-tabla", id: "rv-tabla" }, [el("thead", {}, [cab1, cab2]), el("tbody", {}, filas.concat([totales, acumulados]))]);
-      slot.parentNode.insertBefore(el("div", { id: "rev-tablero", clase: "rv-tablero" }, [el("section", { clase: "rv-pre rv-resumen", id: "rev-pre", "aria-label": "Resumen de revisiones" }, [tabla])]), slot);
+      var H = estado.tablaHechas || {};
+      var tabla = tablaGeneral([estado.tabla, H.uber, H.didi], null, null, { celda: function (c, g, ap) { return soloCelda(c, g, ap); }, grupo: function (g) { return alternar("tipo", g); },
+        color: function (c) { return alternar("color", c); }, todo: todo, todoActivo: todoActivo() });
+      slot.parentNode.insertBefore(el("div", { id: "rev-tablero", clase: "rv-tablero" }, [el("section", { clase: "rv-pre tg-caja", id: "rev-pre", "aria-label": "Resumen de revisiones" }, [tabla])]), slot);
       var it = estado.actual;
       if (!it && esPre()) { cuerpo.appendChild(el("div", { clase: "vacio", id: "rev-vacio", texto: revNivel === "pre_f" ? "No hay capturas con estos filtros." : revNivel === "pre_mu" ? muestraFin() : revNivel === "pre_no" ? "No quedan discrepancias por revisar." : "No hay capturas en las que la IA y el OCR coincidan." })); return; }
       if (!it) {
@@ -1808,7 +1727,9 @@
       .then(function (r) { return r.map(function (x) { return x && !x.error ? x : null; }); });
   }
   // sel: { kpi, tipo, col, app } de la lista de Revisar; en Hoy solo va marcada la columna Revisar.
-  function tablaGeneral(D, sel, repintar) {
+  // caps: en la pantalla de capturas, Revisar, Revisadas y los colores filtran la cola sin salir.
+  function tablaGeneral(D, sel, repintar, caps) {
+    var TIPO = { pend: "pre_no", pre_si: "pre_si" };
     var pre = D[0], hechas = { uber: D[1], didi: D[2] };
     function valor1(fila, g, app) {
       var h = hechas[app];
@@ -1832,27 +1753,30 @@
     function tocar(g, fila, app) {
       if (fila === "error") return g === "pre_si" ? null : function () { irLista(g, "error", "", app); };
       if (g === "rev") return function () { irLista("rev", "pop", fila, app); };
-      return function () { irCapturas(g === "pend" ? "pre_no" : "pre_si", fila, app); };
+      return caps ? caps.celda(fila, TIPO[g], app) : function () { irCapturas(TIPO[g], fila, app); };
     }
     function todas(g) { return suma([].concat.apply([], TG_FILAS.map(function (f) { return ["uber", "didi"].map(function (a) { return valor1(f[0], g, a); }); }))); }
     function cab(id, texto, total, on, accion) {
       return el("button", { type: "button", id: id, clase: "tg-g", "aria-pressed": String(on), onclick: accion }, [el("span", { texto: texto }), total === null ? null : el("b", { texto: n(total) })]);
     }
     var activo = sel ? sel.kpi : "pend";
-    var c1 = el("tr", {}, [el("th", { rowspan: "2", clase: "tg-tipo" })].concat(TG_GRUPOS.map(function (g) {
-      return el("th", { colspan: "2", clase: "tg-sep" }, [cab("tg-" + g[0], g[1], todas(g[0]), activo === g[0], g[0] === "pre_si" ? function () { irCapturas("pre_si", "", ""); } : function () { irLista(g[0], "", "", ""); })]);
-    }), [el("th", { rowspan: "2", clase: "tg-sep tg-tot" }, [cab("tg-todo", "Total", null, activo === "todo", function () { irLista("todo", "", "", ""); })])]));
+    var c1 = el("tr", {}, [el("th", { rowspan: "2", clase: "tg-tipo tg-esq" }, [el("button", { type: "button", id: "tg-version", clase: "tg-ver", "aria-haspopup": "dialog", "aria-label": "Versión: " + (verG ? "v" + verG : "Todas"), onclick: abrirPeriodo },
+      [verG ? "v" + verG : "Todas", sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "ico-p" }, [sv("path", { d: "m7 10 5 5 5-5" })])])])].concat(TG_GRUPOS.map(function (g) {
+      return el("th", { colspan: "2", clase: "tg-sep" }, [cab("tg-" + g[0], g[1], todas(g[0]), caps ? !!FT.tipo[TIPO[g[0]]] : activo === g[0], caps && TIPO[g[0]] ? caps.grupo(TIPO[g[0]]) : g[0] === "pre_si" ? function () { irCapturas("pre_si", "", ""); } : function () { irLista(g[0], "", "", ""); })]);
+    }), [el("th", { rowspan: "2", clase: "tg-sep tg-tot" }, [cab("tg-todo", "Total", null, caps ? caps.todoActivo : activo === "todo", caps ? caps.todo : function () { irLista("todo", "", "", ""); })])]));
     var c2 = el("tr", { clase: "tg-apps" }, [].concat.apply([], TG_GRUPOS.map(function () { return [el("th", { clase: "tg-sep", texto: "Uber" }), el("th", { texto: "DiDi" })]; })));
     var filas = TG_FILAS.map(function (f) {
       var vals = [];
       var celdas = [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
         var v = valor1(f[0], g[0], app), accion = tocar(g[0], f[0], app); vals.push(v);
         var on = !!sel && sel.kpi === g[0] && sel.app === app && (f[0] === "error" ? sel.tipo === "error" : sel.tipo === "pop" && sel.col === f[0]);
+        if (caps) on = f[0] !== "error" && !!(FT.tipo[TIPO[g[0]]] && FT.color[f[0]] && FT.app[app]);
         return el("td", { clase: (k ? "" : "tg-sep") + (accion ? " tg-toca" : "") + (on ? " tg-on" : ""), "data-c": f[0] + "-" + g[0] + "-" + app, onclick: accion, texto: n(v) });
       }); }));
       var onF = !!sel && !sel.app && (f[0] === "error" ? sel.tipo === "error" : sel.col === f[0]);
+      if (caps) onF = !!FT.color[f[0]];
       return el("tr", {}, [el("th", { clase: "tg-tipo", scope: "row" }, [el("button", { type: "button", clase: "tg-pill n-" + f[0], "aria-pressed": String(onF), texto: f[1],
-        onclick: function () { irLista(activo, f[0] === "error" ? "error" : "pop", f[0] === "error" ? "" : f[0], ""); } })])].concat(celdas, [el("td", { clase: "tg-sep tg-tot", texto: n(suma(vals)) })]));
+        onclick: caps && f[0] !== "error" ? caps.color(f[0]) : function () { irLista(activo, f[0] === "error" ? "error" : "pop", f[0] === "error" ? "" : f[0], ""); } })])].concat(celdas, [el("td", { clase: "tg-sep tg-tot", texto: n(suma(vals)) })]));
     });
     var pie = el("tr", { clase: "tg-pie" }, [el("th", { clase: "tg-tipo", scope: "row", texto: "Total" })].concat(
       [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
@@ -2470,6 +2394,7 @@
     var claveVista = vista + "/" + (param || ""), yAntes = claveVista === ultimaClave ? window.scrollY : null; ultimaClave = claveVista;
     try { sessionStorage.setItem("checa-vista", JSON.stringify({ F: F, dias: dias, pag: pag })); } catch (x) { /* sin almacenamiento */ }
     document.body.classList.toggle("modo-ficha", enDetalle() || (vista === "revisar" && param === "capturas"));
+    document.body.classList.toggle("modo-capturas", vista === "revisar" && param === "capturas");
     var raiz = document.getElementById("raiz");
     raiz.textContent = "";
     herramientas();

@@ -1602,21 +1602,6 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rv-t-celda{cursor:pointer}
 @media (hover:hover){.rv-t-celda:hover{background:var(--tablero)!important}}
 /* V3.14: tabla de resumen de Revisar en una sola línea por fila */
-.rv-resumen{padding:4px 4px}
-.rv-resumen .rv-tabla{font-size:clamp(9px,2.6vw,12px)}
-.rv-resumen .rv-tabla th,.rv-resumen .rv-tabla td{white-space:nowrap;padding:2px 0}
-.rv-resumen .rv-tabla .rv-t-tipo{width:24%;padding-left:2px}
-.rv-resumen .rv-tabla .rv-t-g button,.rv-resumen .rv-tabla .rv-t-titulo{padding:2px 1px;letter-spacing:-.02em;white-space:nowrap;font:inherit;font-weight:700}
-.rv-resumen .rv-tabla .rv-t-apps th{font-size:.92em;color:var(--tenue)}
-.rv-resumen .rv-tabla .rv-t-pie td .rv-t-sub{gap:0}
-.rv-resumen .rv-tabla .rv-t-pie td .rv-t-sub b{flex:1;text-align:center}
-.rv-resumen .rv-tabla .rv-t-bugs th{white-space:nowrap}
-.rv-resumen .rv-t-bug{display:inline-block;font-weight:700;margin-right:3px}
-.rv-resumen .rv-tabla .rv-t-acum th,.rv-resumen .rv-tabla .rv-t-acum td{border-top:1px solid var(--borde);padding-top:4px;font-weight:800}
-.rv-resumen .rv-tabla .rv-t-acum td{font-size:1.03em}
-.rv-resumen .rv-tabla .rv-t-acum td[colspan="2"]{text-align:center}
-.rv-resumen .rv-tabla .rv-t-pie td{padding-top:5px}
-.rv-resumen .rv-tabla .rv-t-pie th{padding-top:5px}
 
 /* V3.16: tabla de resumen en Hoy y Revisar */
 .tg-caja{margin:4px 0 8px}
@@ -1646,3 +1631,10 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rv-tabla.tg thead th[rowspan]{height:48px}
 .tg .tg-g{height:23px;justify-content:center;line-height:1;font-size:.92em}
 .rv-tabla.tg .tg-pie td,.rv-tabla.tg .tg-pie th{padding-top:0}
+
+/* V3.19: versión en la esquina de la tabla y encabezado en capturas */
+.modo-ficha.modo-capturas header{display:flex}
+body:has(#tabla-general) header #herr{display:none}
+.rv-tabla.tg .tg-esq{text-align:center}
+.tg .tg-ver{display:inline-flex;align-items:center;justify-content:center;gap:2px;max-width:100%;min-height:36px;padding:0 6px;border:1px solid var(--hb);border-radius:999px;background:var(--panel);color:var(--texto);font:inherit;font-weight:700}
+.tg .tg-ver svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5}
