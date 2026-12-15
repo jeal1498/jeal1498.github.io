@@ -1246,6 +1246,7 @@
   // Plan de 90 días: «Al azar» es la muestra fija del 10 % (SQL 016) y la única que sirve para medir la precisión.
   var REV_BOTONES = REV_COLORES.slice().reverse().concat([["azar", "Al azar", "var(--texto)"]]);
   var REV_META = 30;
+  var PRE_MOTIVO = { tarifa: "tarifa distinta", km: "km distintos", min: "minutos distintos", no_es_oferta: "la IA no vio oferta" };
   var REV_MOTIVOS = [["no_oferta", "No era una oferta", "mapa, aviso, otra pantalla"], ["vencida", "Oferta vencida o aceptada", "ya no estaba disponible"],
                      ["otra_tarjeta", "Era otra tarjeta", "mostró los datos de otra oferta"], ["ilegible", "No se ve bien", "la captura no permite decidir"]];
   var revNivel = "azar", revApp = "", capturaObjetivo = null, capturaObjItem = null, empezarAbrir = null, autoEmpezar = false;
@@ -1268,7 +1269,7 @@
     function soltar() { if (estado.url) { URL.revokeObjectURL(estado.url); estado.url = null; } estado.blob = null; estado.sug = null; estado.pidiendo = false; }
 
     async function cargarCola() {
-      var d = await llamarVer("admin_capturas_pendientes", { p_nivel: revNivel, p_limite: capturaObjetivo ? 50 : 10, p_version: verG || null, p_app: revApp || null });
+      var d = await llamarVer("admin_capturas_pendientes", { p_nivel: revNivel, p_limite: capturaObjetivo ? 50 : 10, p_version: verG || null, p_app: revApp || null, p_primero_ia: true });
       if (!d) return false;
       estado.pend = d.pendientes || {}; estado.rev = d.revisadas || {}; estado.items = d.items || [];
       if (capturaObjItem) { var oi = capturaObjItem; capturaObjItem = null; estado.items = estado.items.filter(function (x) { return x.id !== oi.id; }); estado.items.unshift(oi); }
@@ -1387,7 +1388,10 @@
       function rec(k, u) { var a1 = L[k], b1 = I[k]; if (a1 === undefined && b1 === undefined) return null; return "recogida · OCR " + (a1 === undefined ? "—" : a1) + " " + u + (b1 === undefined ? "" : " · IA " + b1 + " " + u); }
       var punto = el("i", { "aria-hidden": "true" }); punto.style.background = rotulo[2];
       cuerpo.appendChild(el("div", { clase: "ficha-meta" }, [el("div", { clase: "ficha-id" }, [el("h1", { id: "rev-titulo", texto: "#" + it.id }), el("span", { clase: "pn" }, [punto, "Pop-up " + rotulo[1].toLowerCase()])]),
-        el("div", { clase: "ficha-sub", texto: "Captura · " + appTxt(it.app) + (it.version ? " " + it.version : "") + " · " + fechaHora(it.creado) })]));
+        el("div", { clase: "ficha-sub", texto: "Captura · " + appTxt(it.app) + (it.version ? " " + it.version : "") + " · " + fechaHora(it.creado) }),
+        // V1.9: la pre-revisión con IA solo ordena la cola (primero las que no coinciden); nunca decide ni oculta.
+        it.prerev ? el("div", { clase: "pre-ia" + (it.prerev.coincide ? "" : " pre-no"), id: "pre-ia",
+          texto: it.prerev.coincide ? "Pre-revisión IA: coincide con el OCR (sin confianza)" : "Pre-revisión IA: no coincide · " + (PRE_MOTIVO[it.prerev.motivo] || it.prerev.motivo) }) : null]));
       var marco = el("div", { clase: "marco-captura" + (estado.url ? "" : " vacio"), id: "marco-captura" });
       if (estado.url) { var img = el("img", { src: estado.url, alt: "Captura de la oferta " + it.id, clase: "captura-img" }); img.addEventListener("click", function () { abrirVisor(estado.url, it.id); }); marco.appendChild(img);
         marco.appendChild(el("button", { type: "button", clase: "marco-ampliar", "aria-label": "Ampliar captura", texto: "⤢", onclick: function () { abrirVisor(estado.url, it.id); } })); }
