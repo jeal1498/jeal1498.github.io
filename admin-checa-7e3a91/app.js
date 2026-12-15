@@ -1254,7 +1254,7 @@
   async function preEstado() {
     async function rpc(fn, a) { try { var rr = await cli.rpc(fn, a); return rr && rr.data; } catch (e) { return null; } } // sin aviso rojo si falla
     var dos = await Promise.all([rpc("admin_prerevision_estado", { p_version: verG || null }), rpc("admin_prerevision_corrida_ultima")]), d = dos[0], c = dos[1];
-    if (d && !d.error) { PRE.hoy = Number(d.hoy_ia || 0); PRE.tope = Number(d.tope || 800); PRE.pendientes = Number(d.pendientes || 0); PRE.res = d.resultado || null; }
+    if (d && !d.error) { PRE.hoy = Number(d.hoy_ia || 0); PRE.tope = Number(d.tope || 800); PRE.pendientes = Number(d.pendientes || 0); PRE.res = d.resultado || null; PRE.niv = d.por_nivel || null; }
     if (c && !c.error && c.id) {
       PRE.cor = c; PRE.corriendo = c.estado === "corriendo"; PRE.ver = c.version || null;
       if (!PRE.corriendo) { PRE.detener = false; PRE.parar = c.estado === "caida" ? "sin_respuesta" : (c.parar || null); }
@@ -1297,10 +1297,29 @@
     if (!apps.length) return;
     var tot = { leidas: 0, coinciden: 0, no_coinciden: 0, fallas: 0 };
     apps.forEach(function (a) { Object.keys(tot).forEach(function (k) { tot[k] += Number(R[a[0]][k] || 0); }); });
-    function fila(nom, x) { return el("div", { clase: "pre-res-fila" + (nom === "Total" ? " total" : "") }, [el("span", { texto: nom }), el("span", { texto: x.coinciden + " de " + x.leidas + " coinciden" }), el("b", { texto: (x.no_coinciden + (x.fallas || 0)) + " no" })]); }
+    // V3.2: tabla por color del pop-up y app (boceto de Eduardo): ✓ coinciden, ✗ no coinciden, Tot. y % de coincidencia.
     caja.appendChild(el("div", { clase: "pre-res-t", texto: "Resultado de hoy" + (verG ? " · v" + verG : "") }));
-    apps.forEach(function (a) { caja.appendChild(fila(a[1], R[a[0]])); });
-    caja.appendChild(fila("Total", tot));
+    var N = PRE.niv || {}, fmt = function (n) { return Number(n || 0).toLocaleString("en-US"); };
+    var NIV = [["verde", "Aceptar", "✓"], ["amarillo", "Considerar", "◷"], ["rojo", "Rechazar", "✕"]];
+    function c(t, cls) { return el("td", { clase: cls || "", texto: t }); }
+    function th(t, cls, extra) { var e = el("th", Object.assign({ clase: cls || "", texto: t }, extra || {})); return e; }
+    var cab1 = el("tr", {}, [th("Tipo", "tipo", { rowspan: "2" }), th("DiDi", "g", { colspan: "3" }), th("Uber", "g", { colspan: "3" }), th("Total", "g", { colspan: "2" }), th("", "", {})]);
+    var cab2 = el("tr", {}, [th("✓", "si"), th("✕", "no"), th("Tot.", "tt"), th("✓", "si g0"), th("✕", "no"), th("Tot.", "tt"), th("✓", "si g0"), th("✕", "no"), th("% Coinc.", "pc")]);
+    var S = { d: [0, 0], u: [0, 0] }, filas = [];
+    NIV.forEach(function (k) {
+      var A = N[k[0]] || {}, d = A.didi || { n: 0, si: 0 }, u = A.uber || { n: 0, si: 0 }, n = d.n + u.n, si = d.si + u.si;
+      if (!n) return;
+      S.d[0] += d.si; S.d[1] += d.n; S.u[0] += u.si; S.u[1] += u.n;
+      filas.push(el("tr", {}, [el("td", { clase: "tipo" }, [el("span", { clase: "pre-pill " + k[0] }, [el("i", { "aria-hidden": "true", texto: k[2] }), k[1]])]),
+        c(fmt(d.si)), c(fmt(d.n - d.si)), c(fmt(d.n), "tt"), c(fmt(u.si), "g0"), c(fmt(u.n - u.si)), c(fmt(u.n), "tt"), c(fmt(si), "g0"), c(fmt(n - si)),
+        el("td", { clase: "pc" }, [el("span", { clase: "pre-pc " + k[0], texto: (100 * si / n).toFixed(1) + "%" })])]));
+    });
+    if (filas.length) {
+      var tn = S.d[1] + S.u[1], ts = S.d[0] + S.u[0];
+      filas.push(el("tr", { clase: "total" }, [c("Total", "tipo"), c(fmt(S.d[0])), c(fmt(S.d[1] - S.d[0])), c(fmt(S.d[1]), "tt"), c(fmt(S.u[0]), "g0"), c(fmt(S.u[1] - S.u[0])), c(fmt(S.u[1]), "tt"),
+        c(fmt(ts), "g0"), c(fmt(tn - ts)), c((100 * ts / tn).toFixed(1) + "%", "pc")]));
+      caja.appendChild(el("div", { clase: "pre-tabla-w" }, [el("table", { clase: "pre-tabla" }, [el("thead", {}, [cab1, cab2]), el("tbody", {}, filas)])]));
+    }
     caja.appendChild(el("div", { clase: "detalle", texto: "Que coincidan no significa que estén bien: solo tu revisión es la verdad." }));
     caja.appendChild(el("a", { href: "#revisar", id: "pre-ir-disc", clase: "primario pre-ir", texto: "Revisar las " + (tot.no_coinciden + tot.fallas) + " discrepancias", onclick: function (ev) { ev.preventDefault(); revNivel = "pre_no"; ir("revisar", "capturas"); } }));
   }

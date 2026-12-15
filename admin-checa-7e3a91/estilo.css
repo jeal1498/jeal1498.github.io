@@ -1514,3 +1514,39 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rv-res-fila .rv-color{flex:0 1 auto;min-width:0}
 .rv-res-fila .rv-color span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rv-res-fila .rv-color b,.rv-res-fila .rv-color i,.rv-res-fila .rv-color.azar{flex:none}
+/* V3.2: Hoy › Pre-revisado, tabla por color y app (boceto de Eduardo) */
+.pre-hoy .pre-res{border-top:0;padding-top:4px;margin-top:8px}
+.pre-hoy .pre-res-t{font-size:14px;color:var(--texto);opacity:.8;margin-bottom:8px}
+.pre-tabla-w{max-width:100%;overflow-x:auto}
+.pre-tabla{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:clamp(10px,3.1vw,13px)}
+.pre-tabla th{font-weight:700;font-size:.92em;color:var(--texto);padding:4px 2px;text-align:center}
+.pre-tabla thead tr:last-child th{font-weight:500;color:var(--tenue);border-bottom:1px solid var(--borde);padding-bottom:8px}
+.pre-tabla th.si{color:#16A34A} .pre-tabla th.no{color:#DC2626}
+.pre-tabla th.tipo,.pre-tabla td.tipo{text-align:left;padding-left:0}
+.pre-tabla td{text-align:center;padding:10px 2px;border-bottom:1px solid var(--borde)}
+.pre-tabla .g0{border-left:1px solid var(--borde)}
+.pre-tabla th.g+th.g{border-left:1px solid var(--borde)}
+.pre-tabla tr.total td{font-weight:700;border-bottom:0;border-top:2px solid var(--borde)}
+.pre-tabla tr.total td.pc{font-size:1.15em}
+.pre-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:7px;font-weight:600;white-space:nowrap}
+.pre-pill i{font-style:normal;display:inline-grid;place-items:center;width:1.2em;height:1.2em;border-radius:50%;color:#fff;font-size:.75em}
+.pre-pill.verde{background:#DCFCE7;color:#15803D} .pre-pill.verde i{background:#16A34A}
+.pre-pill.amarillo{background:#FEF3C7;color:#A16207} .pre-pill.amarillo i{background:#EAB308}
+.pre-pill.rojo{background:#FEE2E2;color:#B91C1C} .pre-pill.rojo i{background:#DC2626}
+.pre-pc{display:inline-block;padding:3px 6px;border-radius:6px;font-weight:600}
+.pre-pc.verde{background:#DCFCE7;color:#15803D} .pre-pc.amarillo{background:#FEF3C7;color:#A16207} .pre-pc.rojo{background:#18181B;color:#fff}
+.pre-hoy .pre-res .detalle{margin-top:10px}
+.pre-tabla{display:table!important;width:100%!important}
+.pre-tabla thead{display:table-header-group!important;position:static!important;left:auto!important;width:auto!important}
+.pre-tabla tbody{display:table-row-group!important;width:auto!important}
+.pre-tabla tr{display:table-row!important;background:none!important;border:0!important;margin:0!important;padding:0!important;border-radius:0!important;width:auto!important}
+.pre-tabla td,.pre-tabla th{display:table-cell!important;width:auto!important;white-space:nowrap;word-break:normal}
+.pre-tabla td::before{content:none!important}
+.pre-tabla td{padding:10px 2px!important;text-align:center!important}
+.pre-tabla td.tipo{text-align:left!important;padding-left:0!important}
+.pre-tabla{font-size:clamp(9px,2.75vw,12.5px);table-layout:auto}
+.pre-tabla td,.pre-tabla th{padding-left:1px!important;padding-right:1px!important}
+.pre-tabla td.tipo{padding-right:3px!important}
+.pre-pill{padding:2px 5px;gap:3px;border-radius:6px}
+.pre-pc{padding:2px 4px}
+.pre-tabla th.si{color:#16A34A!important} .pre-tabla th.no{color:#DC2626!important}
