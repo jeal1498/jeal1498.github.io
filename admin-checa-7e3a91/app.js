@@ -1498,13 +1498,12 @@
       var cab2 = el("tr", { clase: "rv-t-apps" }, [].concat.apply([], GRUPOS.map(function () { return [el("th", { texto: "Uber" }), el("th", { texto: "DiDi" })]; })));
       var filas = REV_BOTONES.filter(function (k) { return k[0] !== "azar"; }).map(function (k) {
         var tipo = el("button", { type: "button", clase: "rv-t-pill n-" + k[0], "aria-pressed": String(revNivel === k[0]), onclick: ir(k[0]), texto: k[1] });
-        return el("tr", {}, [el("th", { clase: "rv-t-tipo", scope: "row" }, [tipo, el("span", { clase: "rv-t-tot", texto: fN(estado.pend[k[0]] || 0) + " total" })])]
+        return el("tr", {}, [el("th", { clase: "rv-t-tipo", scope: "row" }, [tipo, el("span", { clase: "rv-t-tot", texto: fN(estado.pend[k[0]] || 0) })])]
           .concat([].concat.apply([], GRUPOS.map(function (g) { return [el("td", { texto: celdaTab(k[0], "uber", g[0]) }), el("td", { texto: celdaTab(k[0], "didi", g[0]) })]; })))); });
       var pie = el("tr", { clase: "rv-t-pie" }, [el("th", { scope: "row", texto: "Total" })].concat(GRUPOS.map(function (g) {
-        return el("td", { colspan: "2" }, [el("span", { clase: "rv-t-sub" }, [el("b", { texto: sumaApp("uber", g[0]) }), el("b", { texto: sumaApp("didi", g[0]) })]), el("small", { texto: fN(g[2]) + " total" })]); })));
+        return el("td", { colspan: "2" }, [el("span", { clase: "rv-t-sub" }, [el("b", { texto: sumaApp("uber", g[0]) }), el("b", { texto: sumaApp("didi", g[0]) })]), el("small", { texto: fN(g[2]) })]); })));
       var tabla = el("table", { clase: "rv-tabla", id: "rv-tabla" }, [el("thead", {}, [cab1, cab2]), el("tbody", {}, filas.concat([pie]))]);
-      var azarB = el("button", { type: "button", clase: "rv-color azar", "aria-pressed": String(revNivel === "azar"), onclick: ir("azar") }, [el("span", { texto: "Al azar:" }), el("b", { texto: String(estado.pend.azar || 0) })]);
-      slot.parentNode.insertBefore(el("div", { id: "rev-tablero", clase: "rv-tablero" }, [el("section", { clase: "rv-pre", id: "rev-pre", "aria-label": "Pre revisado" }, [tabla, el("div", { clase: "rv-t-azar" }, [azarB])])]), slot);
+      slot.parentNode.insertBefore(el("div", { id: "rev-tablero", clase: "rv-tablero" }, [el("section", { clase: "rv-pre", id: "rev-pre", "aria-label": "Pre revisado" }, [tabla])]), slot);
       var selA = el("select", { id: "rev-app", "aria-label": "Filtrar por app", onchange: async function () { revApp = selA.value; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; await cargarCola(); await siguiente(); } }, [el("option", { value: "", texto: "App: todas" }), el("option", { value: "didi", texto: "App: DiDi" }), el("option", { value: "uber", texto: "App: Uber" })]);
       selA.value = revApp; cuerpo.appendChild(el("label", { clase: "rev-app rv-app" }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "▦" }), selA]));
       var it = estado.actual;

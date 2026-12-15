@@ -1582,3 +1582,15 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rv-tabla th{position:static;background:transparent;font-size:inherit}
 .rv-tabla td{text-align:center;justify-content:center}
 .rv-tabla .rv-t-tipo{text-align:left}
+
+.rv-tabla{font-size:clamp(10px,3vw,12px)}
+.rv-tabla th,.rv-tabla td{padding:2px 1px}
+.rv-tabla .rv-t-tipo{width:33%;padding-left:2px}
+.rv-tabla tbody .rv-t-tipo{display:table-cell;white-space:nowrap}
+.rv-t-pill{display:inline-block;margin:0 4px 0 0;padding:2px 7px;border-radius:8px;font-size:inherit;vertical-align:middle}
+.rv-t-tot{display:inline;vertical-align:middle;font-size:.95em}
+.rv-tabla .rv-t-g button{min-height:24px;padding:2px}
+.rv-tabla .rv-t-apps th{font-size:.95em}
+.rv-t-pie td{padding-top:3px}.rv-t-pie td small{display:block;line-height:1.1}
+.rv-pre{padding:4px 6px}
+.rv-t-pill,.rv-tabla .rv-color{min-height:0!important;height:auto}
