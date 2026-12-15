@@ -1487,17 +1487,15 @@
       function ir(nivel) { return async function () { revNivel = nivel; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; await cargarCola(); await siguiente(); }; }
       var nPre = { pre_no: PC.discrepancias, pre_si: PC.revisado, pre_mu: estado.mrev ? (MR.hechas || 0) + "/" + (MR.total || 0) : undefined };
       var tabPre = el("section", { clase: "rv-pre", id: "rev-pre", "aria-label": "Pre revisado" }, [
-        el("div", { clase: "rv-pre-cab" }, [el("h3", { texto: "Pre revisado" }), PC.discrepancias ? el("span", { clase: "rv-pend", id: "rv-pend", texto: "◷ " + fmtN(PC.discrepancias) + " pendientes" }) : null]),
         el("div", { clase: "rv-pre-tabs" }, REV_PRE.map(function (k) {
           var nom = k[0] === "pre_no" ? "Discrepancias" : k[0] === "pre_si" ? "Revisados" : "Muestra";
           return el("button", { type: "button", clase: "rv-tab", id: "rev-" + k[0], "aria-pressed": String(revNivel === k[0]), onclick: ir(k[0]) },
             [el("b", { texto: nPre[k[0]] === undefined ? "·" : typeof nPre[k[0]] === "number" ? fmtN(nPre[k[0]]) : String(nPre[k[0]]) }), el("span", { texto: nom })]); }))]);
-      var resAbierto = localStorage.getItem("checa-res") !== "0";
-      var det = el("details", { clase: "rv-res", id: "rv-res" }, [el("summary", {}, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "▮▮" }), el("span", { texto: "Resultados de capturas" })]),
+            var det = el("details", { clase: "rv-res", id: "rv-res" }, [el("summary", { onclick: function (ev) { ev.preventDefault(); } }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "▮▮" }), el("span", { texto: "Resultados de capturas" })]),
         el("div", { clase: "rv-res-fila", role: "group", "aria-label": "Qué revisar" }, REV_BOTONES.map(function (k) {
           return el("button", { type: "button", clase: "rv-color" + (k[0] === "azar" ? " azar" : ""), "aria-pressed": String(revNivel === k[0]), onclick: ir(k[0]) },
             [k[0] === "azar" ? null : (function () { var p = el("i", { "aria-hidden": "true" }); p.style.background = k[2]; return p; })(), el("span", { texto: k[1] + (k[0] === "azar" ? ":" : "") }), el("b", { texto: String(estado.pend[k[0]] || 0) })]); }))]);
-      det.open = resAbierto; det.addEventListener("toggle", function () { try { localStorage.setItem("checa-res", det.open ? "1" : "0"); } catch (e) { /* sin almacenamiento */ } });
+      det.open = true; // V3.5: siempre expandida, sin flecha
       slot.parentNode.insertBefore(el("div", { id: "rev-tablero", clase: "rv-tablero" }, [tabPre, det]), slot);
       var selA = el("select", { id: "rev-app", "aria-label": "Filtrar por app", onchange: async function () { revApp = selA.value; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; await cargarCola(); await siguiente(); } }, [el("option", { value: "", texto: "App: todas" }), el("option", { value: "didi", texto: "App: DiDi" }), el("option", { value: "uber", texto: "App: Uber" })]);
       selA.value = revApp; cuerpo.appendChild(el("label", { clase: "rev-app rv-app" }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "▦" }), selA]));
