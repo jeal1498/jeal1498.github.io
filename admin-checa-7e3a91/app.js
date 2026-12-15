@@ -3,7 +3,7 @@
 // (nada de innerHTML con datos). Solo recuerda, mientras la pestaña esté abierta, filtros y página (sessionStorage), y el tema. Ningún dato inventado: sin datos → gris «sin datos».
 (function () {
   "use strict";
-  var cli = null, yo = null, correo = "", falloCarga = false, filtrosAbiertos = false, colaErrores = [], dirCola = 1, scrollErrores = 0, restaurarScroll = null, ultimaClave = "", vista = "hoy", param = null, pag = { errores: 1, ofertas: 1 }, F = {}, dias = 1, verG = (function () { try { var v = localStorage.getItem("checa-ver"); return v && /^\d+\.\d+$/.test(v) ? v : "10.92"; } catch (e) { return "10.92"; } })();
+  var cli = null, yo = null, correo = "", falloCarga = false, filtrosAbiertos = false, colaErrores = [], dirCola = 1, scrollErrores = 0, restaurarScroll = null, ultimaClave = "", vista = "hoy", param = null, pag = { errores: 1, ofertas: 1 }, F = {}, dias = 1, verG = (function () { try { var v = localStorage.getItem("checa-ver"); return v && (v === "10.90" || v === "10.171") ? v : "10.90"; } catch (e) { return "10.90"; } })();
   var urgentes = null, capPend = 0, buscarEq = "", filtroRestaurado = false;
   function totalPend() { return (urgentes || 0) + (capPend || 0); }
   var SVG = "http://www.w3.org/2000/svg";
@@ -702,7 +702,7 @@
   // Versiones de la app desde la 10.82 (lista desplegable); las nuevas se agregan solas al verse en los datos.
   // V1.7 (Eduardo, 15 dic 2026): selector dinámico. Fijas arriba: 10.92 (Producción, por defecto) y 10.170 (prueba);
   // el resto sale de admin_lista_versiones (versiones con lecturas en 14 días, < 1 s), sin esperar a admin_versiones (~13 s).
-  var FIJAS = ["10.92", "10.170"], ETIQUETA_VER = { "10.92": "Producción", "10.170": "Prueba" };
+  var FIJAS = ["10.90", "10.171"], ETIQUETA_VER = { "10.90": "Producción", "10.171": "Prueba" }; // V3.4 (Eduardo, 15 dic 2026): el selector solo lista estas dos
   var VERSIONES = FIJAS.slice(), versionesCargadas = false, LECTURAS_VER = {};
   function versionNum(v) { var p = String(v).split("."); return Number(p[0]) * 1000 + Number(p[1] || 0); }
   function versionesOpc() {
@@ -718,7 +718,7 @@
       if (!d || !d.versiones) { cargandoVersiones = null; return; } // sin respuesta: se queda con las fijas y reintenta al abrir el selector
       versionesCargadas = true;
       var otras = [];
-      d.versiones.forEach(function (x) { var v = String(x.version || ""); if (!/^\d+\.\d+$/.test(v) || versionNum(v) < 10082) return; LECTURAS_VER[v] = x.lecturas || 0; if (FIJAS.indexOf(v) < 0) otras.push(v); });
+      d.versiones.forEach(function (x) { var v = String(x.version || ""); if (!/^\d+\.\d+$/.test(v) || versionNum(v) < 10082) return; LECTURAS_VER[v] = x.lecturas || 0; });
       otras.sort(function (a, b) { return versionNum(b) - versionNum(a); });
       VERSIONES = FIJAS.concat(otras);
     })();
