@@ -1476,3 +1476,22 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .rv-b{min-height:38px;font-size:14px;gap:6px;width:100%;min-width:0;padding:0 8px;border-width:1.5px;line-height:1.1}
 .rv-b .rv-ico{font-size:15px}
 .rv-b.rv-gris,.rv-b.rv-rojo{font-size:13px;white-space:nowrap}
+/* V2.10: aún más compacta, como el boceto (Eduardo, 15 dic) */
+@media (max-width:899px), (orientation:portrait) {
+  #rev-actual { grid-template-columns:minmax(0,4fr) minmax(0,6fr); gap:8px; margin-top:8px; }
+}
+.rv-res-fila{flex-wrap:nowrap;gap:0 8px;font-size:12px;overflow-x:auto;scrollbar-width:none}
+.rv-res-fila::-webkit-scrollbar{display:none}
+.rv-res-fila .rv-color{padding:2px 4px;min-height:30px;gap:4px;white-space:nowrap;flex:none}
+.rv-res-fila .rv-color i{width:10px;height:10px}
+.rv-res-fila .rv-color.azar{margin-left:auto;padding-left:8px}
+.rv-res summary{min-height:34px}
+.rv-pre-tabs .rv-tab{min-height:40px}
+.rv-app{min-height:36px} .rv-app select{min-height:34px}
+.rv-pila .ia-btn{min-height:28px;font-size:12px;margin-top:4px;padding:0 10px}
+.rv-razon{padding:6px;gap:5px}
+.rv-razon h3{font-size:14px}
+.rv-b{min-height:34px;font-size:13px;padding:0 6px}
+.rv-b.rv-gris,.rv-b.rv-rojo{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-v{min-height:40px}
+.ficha-h{margin-top:12px}
