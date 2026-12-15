@@ -1349,9 +1349,9 @@
 
     async function cargarCola() {
       // V1.10: Prerevisado › Discrepancias / Revisado (todas las versiones; solo ordena lo que la IA ya comparó).
-      if (revNivel === "pre_mu") { var dm = await llamar("admin_prerevision_muestra", { p_app: revApp || null });
+      if (revNivel === "pre_mu") { var dm = await llamar("admin_prerevision_muestra", { p_app: revApp || null, p_version: verG || null });
         if (!dm || dm.error) return false; estado.mrev = dm.conteo || {}; estado.items = dm.items || []; return true; }
-      if (esPre()) { var dp = await llamar("admin_prerevision_lista", { p_tipo: revNivel === "pre_no" ? "discrepancias" : "revisado", p_app: revApp || null, p_limite: 50 });
+      if (esPre()) { var dp = await llamar("admin_prerevision_lista", { p_tipo: revNivel === "pre_no" ? "discrepancias" : "revisado", p_app: revApp || null, p_limite: 50, p_version: verG || null });
         if (!dp || dp.error) return false; estado.pre = dp.conteo || {}; estado.items = dp.items || []; return true; }
       var d = await llamarVer("admin_capturas_pendientes", { p_nivel: revNivel, p_limite: capturaObjetivo ? 50 : 10, p_version: verG || null, p_app: revApp || null, p_primero_ia: true });
       if (!d) return false;
@@ -1360,7 +1360,7 @@
       if (capturaObjetivo) { var k = estado.items.map(function (x) { return x.id; }).indexOf(capturaObjetivo); if (k > 0) estado.items.unshift(estado.items.splice(k, 1)[0]); capturaObjetivo = null; }
       return true;
     }
-    async function cargarPrecision() { var dos = await Promise.all([llamar("admin_prerevision_lista", { p_tipo: "discrepancias", p_limite: 1 }), llamar("admin_prerevision_muestra", { p_app: null })]); var pc = dos[0], pm = dos[1];
+    async function cargarPrecision() { var dos = await Promise.all([llamar("admin_prerevision_lista", { p_tipo: "discrepancias", p_limite: 1, p_version: verG || null }), llamar("admin_prerevision_muestra", { p_app: null, p_version: verG || null })]); var pc = dos[0], pm = dos[1];
       estado.pre = pc && pc.conteo ? pc.conteo : {}; estado.mrev = pm && pm.conteo ? pm.conteo : null;
       var d = await llamar("admin_ia_precision"); estado.prec = d && !d.error ? d : null;
       var m = await llamar("admin_muestra_precision", { p_version: verG || null }); estado.muestra = Array.isArray(m) ? m : null;
