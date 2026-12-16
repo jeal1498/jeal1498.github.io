@@ -1589,6 +1589,21 @@
         el("button", { type: "button", id: "rev-valores", clase: "rv-b rv-gris", disabled: off ? "" : null, onclick: function () { hojaValores(it, iaCompleta ? { tarifa: SV.tarifa, km: SV.km, min: SV.min } : undefined); } }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "✎" }), "Corregir manualmente"]),
         el("button", { type: "button", id: "rev-falso", clase: "rv-b rv-rojo", disabled: off ? "" : null, onclick: function () { hojaFalso(SV && !vigS ? (SV.estado === "vencida" ? "vencida" : "no_oferta") : undefined); } }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "!" }), "No es oferta"])]);
       else razon = el("div", { clase: "solo-lectura", texto: "Tu rol es de solo lectura: no puedes revisar." });
+      // «¿Quién tuvo razón?» va dentro de la comparación: cada botón es el encabezado de su columna.
+      if (razon && razon.getAttribute("aria-label") === "¿Quién tuvo razón?") {
+        colO.shift(); colI.shift(); tablaV.querySelectorAll(".rv-h").forEach(function (h) { h.remove(); });
+        tablaV.prepend(razon.querySelector("h3"), razon.querySelector(".rv-dos")); tablaV.classList.add("con-razon"); razon.classList.add("resto");
+        tablaV.querySelectorAll(".rv-dos .rv-ico").forEach(function (i) { i.remove(); });
+        // «Corregir manualmente» vive en los números: tocar cualquiera abre la misma ventana.
+        var corregir = razon.querySelector("#rev-valores");
+        corregir.remove();
+        if (!off) tablaV.querySelectorAll(".rv-v").forEach(function (v) {
+          v.classList.add("toca"); v.setAttribute("role", "button"); v.setAttribute("tabindex", "0");
+          v.addEventListener("click", function () { hojaValores(it, iaCompleta ? { tarifa: SV.tarifa, km: SV.km, min: SV.min } : undefined); });
+          v.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); v.click(); } });
+        });
+        if (!off) tablaV.appendChild(el("p", { clase: "rv-pista", texto: "Toca un número para corregir" }));
+      }
       var filaP = fichaFila(marco, [el("div", { clase: "rv-pila" }, [tablaV, colSug, razon])], "rev-actual"); cuerpo.appendChild(filaP);
       deslizar(filaP.querySelector(".ficha-col"), estado.hist.length ? function () { saltar(-1); } : null, estado.items.length ? function () { saltar(1); } : null);
       var hMas = el("h2", { clase: "ficha-h", texto: "Más sobre esta revisión" });
