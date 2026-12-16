@@ -1709,3 +1709,10 @@ details.completo, #vista-hoy details.completo { margin-top:6px; }
 .rv-cmp.con-razon .rv-dos .rv-b{border:0;border-radius:0;background:transparent;color:var(--texto);font-weight:800}
 .rv-v.toca{cursor:pointer}
 .rv-cmp .rv-pista{grid-column:1/-1;margin:6px 0 0;text-align:center;font:500 11px "DM Sans",system-ui,sans-serif;color:var(--gris)}
+/* Captura y comparación con el mismo ancho en teléfono */
+@media (max-width:899px), (orientation:portrait) { #rev-actual { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+@media (max-width:899px), (orientation:portrait) {
+  .rv-cmp.con-razon .rv-col { padding:0 2px; }
+  .rv-cmp.con-razon .rv-v b { font-size:clamp(13px,4.1vw,18px); }
+  .rv-cmp.con-razon .rv-v.ne b::after { font-size:10px; margin-left:1px; }
+}
