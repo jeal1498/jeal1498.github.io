@@ -1676,7 +1676,7 @@ body:has(#tabla-general) header #herr{display:none}
 .fv.p1.hecha { opacity:.65; }
 
 /* V3.28: escala compacta de alturas (48 barras · 48 opciones grandes · 44 ficha · 40 botones y filas de ajustes · 36 filtros · 32 listas) */
-button, input, select, .chip, .pildora, .tabs2 button, .subtabs button, .herr .periodo button, .btn-buscar, .buscador, .buscar-form input, .rv-app, .rv-app select, .rev-app select, .paginas button, .exp-nav button, .volver, .ficha-volver, .ficha-nv, header #tema, .estado-barra button, #aviso button, #toast button, .rv-b, .kp-sr, .kp-d .kp-sr { min-height:36px !important; }
+button:not(table button), input, select, .chip, .pildora, .tabs2 button, .subtabs button, .herr .periodo button, .btn-buscar, .buscador, .buscar-form input, .rv-app, .rv-app select, .rev-app select, .paginas button, .exp-nav button, .volver, .ficha-volver, .ficha-nv, header #tema, .estado-barra button, #aviso button, #toast button, .rv-b, .kp-sr, .kp-d .kp-sr { min-height:36px !important; }
 .ficha-nv, .btn-buscar { height:36px !important; }
 .primario, #btn-entrar, .ver-captura, .visor-cierre, .dar-veredicto, .boton-enlace, .rev-ia-pedir, .empezar-v, .rev-cta .empezar-v, #vista-hoy .meta-ir, .pre-hoy .pre-cab button, .barra-acc button, #hoja-conf button, #hoja-filtros button, .alerta-acc button, .accion-alerta { min-height:40px !important; }
 .fila-cfg, .version-fila, .orden-fila, .campo-sw, .paso, .estado-v3 .paso, #vista-hoy .estado-v3 .paso, .evento-cab, #hoja .item, .lista-op .op, .fb-v, .ac-v, .lim-v,
