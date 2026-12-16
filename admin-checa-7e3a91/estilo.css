@@ -1726,3 +1726,10 @@ header .tit .ver-admin { margin:0; flex:none; }
 #cargar-mas,.cargar-mas{width:100%;margin-top:12px}
 .mas-filas{margin-top:4px}
 .lista-n{text-align:center;margin-top:10px}
+
+/* errores del OCR en la misma tabla de una línea */
+.p1-enc.er, .fv.p1.er { grid-template-columns:52px minmax(0,1fr) 44px 46px 46px 8px; }
+.p1-enc.mx, .fv.p1.mx { grid-template-columns:52px minmax(0,1fr) 60px 46px 46px 8px; }
+.fv.p1.er { border-left-color:var(--texto); }
+.p1-ia { color:var(--luz-r); }
+.p1-nota { grid-column:span 3; font-size:13px; }

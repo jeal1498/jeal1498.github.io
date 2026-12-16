@@ -1697,9 +1697,21 @@
     else dif.append(el("b", { texto: tkm(lec).join(" · ") }));
     return dif;
   }
+  // V3.31: el mismo campo que difDe, en columnas (campo, OCR, IA) y sin decimales de coma flotante.
+  function difCampos(f) {
+    var lec = f.lector_lectura || {}, ia = f.ia_lectura || {}, hu = f.referencia || null;
+    var nulo = function (v) { return v === null || v === undefined; };
+    var r = function (v) { return nulo(v) ? "—" : isNaN(Number(v)) ? String(v) : String(Math.round(Number(v) * 100) / 100); };
+    var todo = function () { var l = [nulo(lec.tarifa) ? null : "$" + r(lec.tarifa), nulo(lec.km) ? null : r(lec.km) + " km", nulo(lec.min) ? null : r(lec.min) + "'"].filter(Boolean); return l.length ? l.join(" · ") : "—"; };
+    if (ia.oferta === false) return { nota: "IA: no era oferta" };
+    var c = [["Tarifa", "tarifa", "$"], ["Km", "km", ""], ["Min", "min", ""]].filter(function (k) { var ref = hu && !nulo(hu[k[1]]) ? hu[k[1]] : ia[k[1]]; return !nulo(lec[k[1]]) && !nulo(ref) && String(lec[k[1]]) !== String(ref) || (hu && !nulo(hu[k[1]]) && !nulo(ia[k[1]]) && String(ia[k[1]]) !== String(hu[k[1]])); })[0];
+    if (!c) return { nota: todo() };
+    var v = function (x) { return nulo(x) ? "—" : c[2] + r(x); };
+    return { campo: c[0], ocr: v(lec[c[1]]), ia: v(ia[c[1]]) };
+  }
   function appTxt(a) { var x = String(a || "").toLowerCase(); return x === "didi" ? "DiDi" : x === "uber" ? "Uber" : txt(a); }
   function textoValores(t, k, m) { var n = function (v) { return v === null || v === undefined; }; return n(t) && n(k) && n(m) ? "—" : tkm({ tarifa: t, km: k, min: m }).join(" · "); }
-  function itemError(f) { return { tipo: "error", id: f.id, ok: !!f.revisado, estado: f.revisado ? "REVISADO" : "SIN REVISAR", creado: f.creado, etiqueta: "#" + f.id, texto: difDe(f), quien: f.quien, sinCaptura: !f.tiene_captura,
+  function itemError(f) { return { tipo: "error", id: f.id, ok: !!f.revisado, estado: f.revisado ? "REVISADO" : "SIN REVISAR", creado: f.creado, etiqueta: "#" + f.id, texto: difDe(f), app: appTxt(f.app), ver: txt(f.version), dif: difCampos(f), quien: f.quien, sinCaptura: !f.tiene_captura,
     meta: appTxt(f.app) + " " + txt(f.version) + " · error del OCR" + (f.tiene_captura ? "" : " · sin captura"),
     abrir: function () { ir("revisar", String(f.id)); } }; }
   function itemCaptura(x) { var p = popDeNombre(x.nombre || ""), rv = !!x.resultado; return { tipo: "captura", id: x.id, ok: rv, estado: rv ? "REVISADO" : "SIN REVISAR", creado: x.creado, etiqueta: "Pop-up " + x.id, nivel: x.nivel, app: appTxt(x.app), ver: txt(x.version), val: x.nombre ? p : null, resultado: x.resultado || null,
@@ -1740,6 +1752,17 @@
       .concat(datos, [el("span", { clase: "p1-ch", "aria-hidden": "true", texto: "›" })]));
     return el("div", { clase: "fv-w" }, [a]);
   }
+  function filaErr(it, variasApps, variasVers, mixta) {
+    var d = it.dif;
+    var datos = d.campo ? [el("span", { texto: d.campo }), el("b", { texto: d.ocr }), el("b", { clase: "p1-ia", texto: d.ia })] : [el("span", { clase: "p1-nota", texto: d.nota })];
+    var a = el("a", { href: "#revisar", clase: "fv p1 er" + (mixta ? " mx" : "") + (it.ok ? " hecha" : ""), "data-id": String(it.id), "data-tipo": it.tipo,
+      "aria-label": "Error " + it.id + ", " + it.app + " " + it.ver + ", " + it.estado + ", " + hora(it.creado) + ", " + (d.campo ? d.campo + ": OCR " + d.ocr + ", IA " + d.ia : d.nota) + (it.sinCaptura ? ", sin captura" : ""),
+      onclick: function (ev) { ev.preventDefault(); it.abrir(); } },
+      [el("span", { clase: "p1-h", texto: hora(it.creado) + (variasApps ? " " + it.app.charAt(0) : "") }),
+       el("span", { clase: "p1-id" }, [el("b", { texto: String(it.id) }), it.ok ? el("i", { texto: " ✓" }) : null, it.sinCaptura ? el("small", { texto: " sin captura" }) : null, variasVers ? el("small", { texto: " " + it.ver }) : null])]
+      .concat(datos, [el("span", { clase: "p1-ch", "aria-hidden": "true", texto: "›" })]));
+    return el("div", { clase: "fv-w" }, [a]);
+  }
   function pintarFilas(lista, items) {
     var dias = [];
     items.forEach(function (it) {
@@ -1748,17 +1771,20 @@
       g.l.push(it);
     });
     dias.forEach(function (g) {
-      var pops = g.l.filter(function (x) { return x.tipo === "captura"; }), apps = {}, vers = {};
+      var pops = g.l.filter(function (x) { return x.tipo !== "lectura"; }),
+        hayE = pops.some(function (x) { return x.tipo === "error"; }), hayP = pops.some(function (x) { return x.tipo === "captura"; }), mixta = hayE && hayP, apps = {}, vers = {};
       pops.forEach(function (x) { apps[x.app] = 1; vers[x.ver] = 1; });
       var variasApps = Object.keys(apps).length > 1, variasVers = Object.keys(vers).length > 1, tit = [pops.length ? g.d.toUpperCase() : g.d], cuenta = String(g.l.length);
       if (pops.length) {
+        if (hayE && !hayP) tit.push("Errores");
         if (!variasApps) tit.push(Object.keys(apps)[0] + (variasVers ? "" : " " + Object.keys(vers)[0]));
         else if (!variasVers) tit.push("v" + Object.keys(vers)[0]);
-        if (g.l.every(function (x) { return !x.ok && x.tipo === "captura"; })) cuenta += " sin revisar";
+        if (g.l.every(function (x) { return !x.ok && x.tipo !== "lectura"; })) cuenta += " sin revisar";
       }
       lista.appendChild(el("div", { clase: "dia-v" + (pops.length ? " p1-dia" : "") }, [el("span", { texto: tit.join(" · ") }), el("span", { clase: "dia-n", texto: cuenta })]));
-      if (pops.length) lista.appendChild(el("div", { clase: "p1-enc", "aria-hidden": "true" }, ["Hora", "ID", "Tarifa", "km", "min", ""].map(function (t) { return el("span", { texto: t }); })));
-      g.l.forEach(function (it) { lista.appendChild(it.tipo === "captura" ? filaPopup(it, variasApps, variasVers) : filaUnif(it)); });
+      if (pops.length) lista.appendChild(el("div", { clase: "p1-enc" + (mixta ? " mx" : hayE ? " er" : ""), "aria-hidden": "true" }, (mixta ? ["Hora", "ID", "Tarifa/Dato", "km/OCR", "min/IA", ""] : hayE ? ["Hora", "ID", "Campo", "OCR", "IA", ""] : ["Hora", "ID", "Tarifa", "km", "min", ""]).map(function (t) { return el("span", { texto: t }); })));
+      g.l.forEach(function (it) { var n = it.tipo === "captura" ? filaPopup(it, variasApps, variasVers) : it.tipo === "error" ? filaErr(it, variasApps, variasVers, mixta) : filaUnif(it);
+        if (mixta && it.tipo === "captura") n.firstChild.classList.add("mx"); lista.appendChild(n); });
     });
   }
   function abrirFiltros(ver) {
