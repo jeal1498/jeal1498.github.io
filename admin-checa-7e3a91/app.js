@@ -1959,17 +1959,24 @@
     var rotulo = el("span"), corteRev = el("h2", { clase: "grupo-h" }, [rotulo]); c.appendChild(corteRev);
     filtroRestaurado = false; // V3.14: sin avisos ni etiquetas de filtros sobre la lista
     var lista = el("div", { clase: "lista-v", id: "lista-v" });
-    var masBtn = el("button", { type: "button", id: "cargar-mas", clase: "primario", texto: "Cargar más", onclick: async function () {
-      masBtn.disabled = true;
-      var ok = await Promise.all(fuentes.filter(function (f) { return f.mas; }).map(function (f) { return traerPagina(f, false); }));
-      masBtn.disabled = false;
-      if (ok.indexOf(false) >= 0) toast("No se pudo cargar. Intenta de nuevo.");
-      items = armar(); colaErrores = items.filter(function (x) { return x.tipo === "error"; }).map(function (x) { return Number(x.id); }); guardarCola(); dibujar();
+    // V3.36: la lista muestra como máximo 50 filas; «Cargar 50 más» agrega las siguientes debajo (primero las ya traídas, luego pide más).
+    var PAGINA_LISTA = 50, visibles = PAGINA_LISTA;
+    var masBtn = el("button", { type: "button", id: "cargar-mas", clase: "primario", texto: "Cargar " + PAGINA_LISTA + " más", onclick: async function () {
+      visibles += PAGINA_LISTA;
+      if (items.length < visibles && fuentes.some(function (f) { return f.mas; })) {
+        masBtn.disabled = true;
+        var ok = await Promise.all(fuentes.filter(function (f) { return f.mas; }).map(function (f) { return traerPagina(f, false); }));
+        masBtn.disabled = false;
+        if (ok.indexOf(false) >= 0) toast("No se pudo cargar. Intenta de nuevo.");
+        items = armar(); colaErrores = items.filter(function (x) { return x.tipo === "error"; }).map(function (x) { return Number(x.id); }); guardarCola();
+      }
+      dibujar();
     } });
     function dibujar() {
     var total = verDup ? undefined : tabla.contar(kpi, tipo, col, af || ""), quedan = fuentes.some(function (f) { return f.mas; });
-    rotulo.textContent = (total > items.length ? items.length + " de " + total.toLocaleString("en-US") : String(items.length)) + ((total || items.length) === 1 ? " caso" : " casos");
-    masBtn.hidden = !quedan || !(total === undefined || items.length < total);
+    var vistas = items.slice(0, visibles);
+    rotulo.textContent = (total > vistas.length ? vistas.length + " de " + total.toLocaleString("en-US") : String(vistas.length)) + ((total || vistas.length) === 1 ? " caso" : " casos");
+    masBtn.hidden = !(items.length > visibles || (quedan && (total === undefined || items.length < total)));
     lista.textContent = "";
     if (!items.length) {
       var ok0 = kpi === "pend";   // con Pendientes, no ver casos es buena noticia, no un fallo
@@ -1977,7 +1984,7 @@
         el("span", { texto: ok0 ? (hayF || act.length ? "No hay nada pendiente con este filtro." : "Todo lo que llegó ya está revisado.") : "Prueba quitando un filtro." }),
         ok0 && !hayF && !act.length ? null : el("button", { type: "button", id: "quitar-filtros", clase: "primario", texto: ok0 ? "Ver todos los pendientes" : "Quitar filtros", onclick: function () { F = { "f-kpi": kpi }; pag.errores = pag.ofertas = 1; pintar(); } })]));
     }
-    pintarFilas(lista, items);
+    pintarFilas(lista, vistas);
     }
     dibujar();
     c.appendChild(lista); c.appendChild(masBtn);
