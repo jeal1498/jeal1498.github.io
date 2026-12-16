@@ -1674,3 +1674,29 @@ body:has(#tabla-general) header #herr{display:none}
 .p1-h { font-size:12px; color:var(--gm); } .p1-id { overflow:hidden; } .p1-id i { font-style:normal; color:var(--gm); } .p1-id small { font-size:11px; color:var(--gm); }
 .p1-d { font-size:15px; } .p1-ch { color:var(--gm); } .p1-borrada { grid-column:span 3; color:var(--gm); font-size:12.5px; }
 .fv.p1.hecha { opacity:.65; }
+
+/* V3.28: escala compacta de alturas (48 barras · 48 opciones grandes · 44 ficha · 40 botones y filas de ajustes · 36 filtros · 32 listas) */
+button, input, select, .chip, .pildora, .tabs2 button, .subtabs button, .herr .periodo button, .btn-buscar, .buscador, .buscar-form input, .rv-app, .rv-app select, .rev-app select, .paginas button, .exp-nav button, .volver, .ficha-volver, .ficha-nv, header #tema, .estado-barra button, #aviso button, #toast button, .rv-b, .kp-sr, .kp-d .kp-sr { min-height:36px !important; }
+.ficha-nv, .btn-buscar { height:36px !important; }
+.primario, #btn-entrar, .ver-captura, .visor-cierre, .dar-veredicto, .boton-enlace, .rev-ia-pedir, .empezar-v, .rev-cta .empezar-v, #vista-hoy .meta-ir, .pre-hoy .pre-cab button, .barra-acc button, #hoja-conf button, #hoja-filtros button, .alerta-acc button, .accion-alerta { min-height:40px !important; }
+.fila-cfg, .version-fila, .orden-fila, .campo-sw, .paso, .estado-v3 .paso, #vista-hoy .estado-v3 .paso, .evento-cab, #hoja .item, .lista-op .op, .fb-v, .ac-v, .lim-v,
+details.acc > summary, details.sub > summary, details.completo > summary, details.mas-metricas > summary, details.datos summary, details.mas-alertas > summary, details.tecnico > summary, details.def-ayuda > summary, details.filtros-hoja > summary, #vista-hoy details.completo > summary, #vista-hoy details.completo[open] > summary, #vista-hoy details.parte > summary, .ficha-acc > summary, .ficha-lista .ficha-acc > summary, .rv-res summary { min-height:40px !important; }
+.ficha-bar button, .ficha-bar button.p, .modo-ficha .ficha-bar button.p, .modo-ficha .ficha-bar button:not(.p), .barra-acc.v3 button, .ia-btn, .rv-pila .ia-btn, .vtc2 .ia-btn, .rev-ia-acciones button, .ia-sw, .modo-ficha .ficha-top { min-height:44px !important; }
+.rev-color, .rev-colores .rev-color, .rb, .opcion-rev, .atajos-v button, .vq-b, .kp-c, .kp-l, .kp-d .kp-l, .rv-tab, .rv-v, .rv-pre-tabs .rv-tab { min-height:48px !important; }
+.fv, .ci { min-height:32px !important; }
+.fv { padding-top:4px; padding-bottom:4px; }
+/* Menos relleno y separación entre tarjetas */
+.tarjeta, .kpi, .rev-prog, .rev-ia-caja, .pre-hoy { padding:8px !important; }
+.estado-v3, #vista-hoy .estado-v3, #vista-hoy .meta-hoy, #vista-hoy .caja-v3, #vista-hoy .kpi { padding:10px 12px !important; }
+.fila-cfg, .version-fila { padding-top:4px; padding-bottom:4px; }
+.grupo-t, #vista-hoy h2, #vista-revisar h2.grupo-h { margin-top:10px; margin-bottom:4px; }
+.pre-hoy { margin:6px 0 !important; }
+details.completo, #vista-hoy details.completo { margin-top:6px; }
+@media (max-width:760px) {
+  body { padding-bottom:calc(48px + env(safe-area-inset-bottom)); }
+  header { height:calc(48px + env(safe-area-inset-top)); padding-top:env(safe-area-inset-top); padding-bottom:0; }
+  nav#menu { height:calc(48px + env(safe-area-inset-bottom)); }
+  nav#menu button { min-height:0 !important; height:43px; }
+  .modo-ficha .ficha-bar, .rev-botones { bottom:calc(48px + env(safe-area-inset-bottom)); }
+  .modo-ficha .contenido { min-height:calc(100dvh - 48px - env(safe-area-inset-bottom)); }
+}
