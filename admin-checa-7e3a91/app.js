@@ -1656,7 +1656,7 @@
   function itemError(f) { return { tipo: "error", id: f.id, ok: !!f.revisado, estado: f.revisado ? "REVISADO" : "SIN REVISAR", creado: f.creado, etiqueta: "#" + f.id, texto: difDe(f), quien: f.quien, sinCaptura: !f.tiene_captura,
     meta: appTxt(f.app) + " " + txt(f.version) + " · error del OCR" + (f.tiene_captura ? "" : " · sin captura"),
     abrir: function () { ir("revisar", String(f.id)); } }; }
-  function itemCaptura(x) { var p = popDeNombre(x.nombre || ""), rv = !!x.resultado; return { tipo: "captura", id: x.id, ok: rv, estado: rv ? "REVISADO" : "SIN REVISAR", creado: x.creado, etiqueta: "Pop-up " + x.id, nivel: x.nivel, resultado: x.resultado || null,
+  function itemCaptura(x) { var p = popDeNombre(x.nombre || ""), rv = !!x.resultado; return { tipo: "captura", id: x.id, ok: rv, estado: rv ? "REVISADO" : "SIN REVISAR", creado: x.creado, etiqueta: "Pop-up " + x.id, nivel: x.nivel, app: appTxt(x.app), ver: txt(x.version), val: x.nombre ? p : null, resultado: x.resultado || null,
     texto: el("b", { texto: x.nombre ? textoValores(p.tarifa, p.km, p.min) : "Captura ya borrada" }),
     meta: appTxt(x.app) + " " + txt(x.version) + " · pop-up " + ((REV_COLORES.filter(function (k) { return k[0] === x.nivel; })[0] || [0, x.nivel])[1]).toLowerCase(),
     abrir: x.nombre ? function () { capturaObjetivo = x.id; capturaObjItem = rv ? x : null; revNivel = x.nivel; ir("revisar", "capturas"); } : function () { toast("La captura ya no existe."); } }; }
@@ -1679,6 +1679,41 @@
       el("span", { clase: "fv-tx" }, [el("span", { clase: "fv-l1" }, [el("b", { texto: it.etiqueta }), it.estado ? el("span", { clase: "fv-st" + (it.ok ? " ok" : ""), texto: it.estado }) : null, el("span", { clase: "fv-h", texto: hora(it.creado) })]), el("span", { clase: "fv-l2" }, [it.texto]), el("small", { texto: it.meta })]),
       el("span", { clase: "fv-ch", "aria-hidden": "true" })]);
     wrap.appendChild(a); return wrap;
+  }
+  // V3.26: los pop-ups van en tabla de una línea; errores y lecturas conservan su tarjeta.
+  function filaPopup(it, variasApps, variasVers) {
+    var v = it.val, n = function (x, f) { return x === null || x === undefined ? "—" : f ? f(x) : String(x); };
+    var niv = (REV_COLORES.filter(function (k) { return k[0] === it.nivel; })[0] || [0, it.nivel])[1];
+    var datos = v ? [el("b", { clase: "p1-d", texto: n(v.tarifa, function (x) { return "$" + x.toFixed(2); }) }), el("span", { texto: n(v.km) }), el("span", { texto: n(v.min) })]
+      : [el("span", { clase: "p1-borrada", texto: "Captura ya borrada" })];
+    var a = el("a", { href: "#revisar", clase: "fv p1 n-" + it.nivel + (it.ok ? " hecha" : ""), "data-id": String(it.id), "data-tipo": it.tipo,
+      "aria-label": "Pop-up " + it.id + ", " + it.app + " " + it.ver + ", " + niv + ", " + it.estado + ", " + hora(it.creado) + (v ? ", $" + v.tarifa + ", " + v.km + " km, " + v.min + " minutos" : ""),
+      onclick: function (ev) { ev.preventDefault(); it.abrir(); } },
+      [el("span", { clase: "p1-h", texto: hora(it.creado) + (variasApps ? " " + it.app.charAt(0) : "") }),
+       el("span", { clase: "p1-id" }, [el("b", { texto: String(it.id) }), it.ok ? el("i", { texto: " ✓" }) : null, variasVers ? el("small", { texto: " " + it.ver }) : null])]
+      .concat(datos, [el("span", { clase: "p1-ch", "aria-hidden": "true", texto: "›" })]));
+    return el("div", { clase: "fv-w" }, [a]);
+  }
+  function pintarFilas(lista, items) {
+    var dias = [];
+    items.forEach(function (it) {
+      var d = etiquetaDia(it.creado), g = dias[dias.length - 1];
+      if (!g || g.d !== d) dias.push(g = { d: d, l: [] });
+      g.l.push(it);
+    });
+    dias.forEach(function (g) {
+      var pops = g.l.filter(function (x) { return x.tipo === "captura"; }), apps = {}, vers = {};
+      pops.forEach(function (x) { apps[x.app] = 1; vers[x.ver] = 1; });
+      var variasApps = Object.keys(apps).length > 1, variasVers = Object.keys(vers).length > 1, tit = [pops.length ? g.d.toUpperCase() : g.d], cuenta = String(g.l.length);
+      if (pops.length) {
+        if (!variasApps) tit.push(Object.keys(apps)[0] + (variasVers ? "" : " " + Object.keys(vers)[0]));
+        else if (!variasVers) tit.push("v" + Object.keys(vers)[0]);
+        if (g.l.every(function (x) { return !x.ok && x.tipo === "captura"; })) cuenta += " sin revisar";
+      }
+      lista.appendChild(el("div", { clase: "dia-v" + (pops.length ? " p1-dia" : "") }, [el("span", { texto: tit.join(" · ") }), el("span", { clase: "dia-n", texto: cuenta })]));
+      if (pops.length) lista.appendChild(el("div", { clase: "p1-enc", "aria-hidden": "true" }, ["Hora", "ID", "Tarifa", "km", "min", ""].map(function (t) { return el("span", { texto: t }); })));
+      g.l.forEach(function (it) { lista.appendChild(it.tipo === "captura" ? filaPopup(it, variasApps, variasVers) : filaUnif(it)); });
+    });
   }
   function abrirFiltros(ver) {
     var viejo = document.getElementById("hoja-filtros"); if (viejo) viejo.remove();
@@ -1926,7 +1961,7 @@
       items = armar(); colaErrores = items.filter(function (x) { return x.tipo === "error"; }).map(function (x) { return Number(x.id); }); guardarCola(); dibujar();
     } });
     function dibujar() {
-    var dia = null, total = verDup ? undefined : tabla.contar(kpi, tipo, col, af || ""), quedan = fuentes.some(function (f) { return f.mas; });
+    var total = verDup ? undefined : tabla.contar(kpi, tipo, col, af || ""), quedan = fuentes.some(function (f) { return f.mas; });
     rotulo.textContent = (total > items.length ? items.length + " de " + total.toLocaleString("en-US") : String(items.length)) + ((total || items.length) === 1 ? " caso" : " casos");
     masBtn.hidden = !quedan || !(total === undefined || items.length < total);
     lista.textContent = "";
@@ -1936,13 +1971,7 @@
         el("span", { texto: ok0 ? (hayF || act.length ? "No hay nada pendiente con este filtro." : "Todo lo que llegó ya está revisado.") : "Prueba quitando un filtro." }),
         ok0 && !hayF && !act.length ? null : el("button", { type: "button", id: "quitar-filtros", clase: "primario", texto: ok0 ? "Ver todos los pendientes" : "Quitar filtros", onclick: function () { F = { "f-kpi": kpi }; pag.errores = pag.ofertas = 1; pintar(); } })]));
     }
-    items.forEach(function (it) {
-      var d = etiquetaDia(it.creado);
-      if (d !== dia) { dia = d; lista.appendChild(el("div", { clase: "dia-v" }, [el("span", { texto: d }), el("span", { clase: "dia-n", "data-dia": d })])); }
-      lista.appendChild(filaUnif(it));
-    });
-    var cuenta = {}; items.forEach(function (it) { var k = etiquetaDia(it.creado); cuenta[k] = (cuenta[k] || 0) + 1; });
-    lista.querySelectorAll(".dia-n").forEach(function (n) { n.textContent = String(cuenta[n.getAttribute("data-dia")] || ""); });
+    pintarFilas(lista, items);
     }
     dibujar();
     c.appendChild(lista); c.appendChild(masBtn);
