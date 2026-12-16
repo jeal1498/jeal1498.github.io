@@ -1669,7 +1669,7 @@ body:has(#tabla-general) header #herr{display:none}
 .p1-enc, .fv.p1 { display:grid; grid-template-columns:52px minmax(0,1fr) 68px 38px 28px 8px; gap:8px; align-items:center; padding:0 10px; border-left:5px solid transparent; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .p1-enc { height:26px; font-size:11px; color:var(--gm); background:var(--panel); }
 .p1-enc span:nth-child(-n+2), .p1-h, .p1-id { text-align:left; }
-.fv.p1 { min-height:44px; font-size:14px; }
+.fv.p1 { min-height:32px; font-size:14px; }
 .fv.p1.n-verde { border-left-color:var(--luz-v); } .fv.p1.n-amarillo { border-left-color:#E8A400; } .fv.p1.n-rojo { border-left-color:var(--luz-r); }
 .p1-h { font-size:12px; color:var(--gm); } .p1-id { overflow:hidden; } .p1-id i { font-style:normal; color:var(--gm); } .p1-id small { font-size:11px; color:var(--gm); }
 .p1-d { font-size:15px; } .p1-ch { color:var(--gm); } .p1-borrada { grid-column:span 3; color:var(--gm); font-size:12.5px; }
