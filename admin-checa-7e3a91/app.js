@@ -1257,7 +1257,8 @@
   var preReloj = null;
   async function preEstado() {
     async function rpc(fn, a) { try { var rr = await cli.rpc(fn, a); return rr && rr.data; } catch (e) { return null; } } // sin aviso rojo si falla
-    var dos = await Promise.all([rpc("admin_prerevision_estado", { p_version: verG || null }), rpc("admin_prerevision_corrida_ultima")]), d = dos[0], c = dos[1];
+    var dos = await Promise.all([rpc("admin_prerevision_estado", { p_version: verG || null }), rpc("admin_prerevision_corrida_ultima"), rpc("admin_prerevision_auto")]), d = dos[0], c = dos[1], au = dos[2];
+    if (au && !au.error) PRE.auto = au;
     if (d && !d.error) { PRE.hoy = Number(d.hoy_ia || 0); PRE.tope = Number(d.tope || 800); PRE.pendientes = Number(d.pendientes || 0); PRE.res = d.resultado || null; PRE.niv = d.por_nivel || null; }
     if (c && !c.error && c.id) {
       PRE.cor = c; PRE.corriendo = c.estado === "corriendo"; PRE.ver = c.version || null;
@@ -1269,7 +1270,7 @@
   }
   function bloquePre() {
     return PRE.nodo = el("section", { clase: "pre-hoy", id: "pre-hoy", "aria-label": "Pre-revisado" }, [
-      el("div", { clase: "pre-cab" }, [el("h3", { id: "pre-titulo", texto: "Pre-revisado" }), el("button", { type: "button", id: "pre-boton", clase: "primario", onclick: function () { PRE.corriendo ? detenerPre() : correrPre(); } })]),
+      el("div", { clase: "pre-cab" }, [el("h3", { id: "pre-titulo", texto: "Pre-revisado" }), el("button", { type: "button", id: "pre-boton", clase: "primario", onclick: alternarAuto })]),
       el("div", { clase: "pre-barra", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "800" }, [el("i", { id: "pre-relleno" })]),
       el("div", { clase: "pre-num", id: "pre-num" }), el("div", { clase: "detalle", id: "pre-info" }), el("div", { clase: "pre-res", id: "pre-res" })]);
   }
@@ -1277,8 +1278,10 @@
     var N = PRE.nodo; if (!N) return; function q(id) { return N.querySelector("#" + id); }
     var b = q("pre-boton");
     var esRev = !!(yo && yo.rol === "revisor"), hoy = PRE.hoy, tope = PRE.tope;
-    b.textContent = PRE.corriendo ? (PRE.detener ? "Deteniendo…" : "Detener") : "Iniciar revisión por IA";
-    b.disabled = !esRev || PRE.detener || (!PRE.corriendo && hoy !== null && hoy >= tope);
+    // V3.22: la pre-revisión corre sola en el servidor; el botón pausa o reactiva.
+    var A = PRE.auto;
+    b.textContent = !A ? "Automático…" : A.activo ? "Pausar" : "Activar";
+    b.disabled = !A || !esRev;
     var pct = hoy === null ? 0 : Math.min(100, Math.round(hoy / tope * 100));
     q("pre-relleno").style.width = pct + "%";
     N.querySelector(".pre-barra").setAttribute("aria-valuenow", String(hoy || 0));
@@ -1286,19 +1289,20 @@
     var falta = hoy === null ? null : Math.max(0, tope - hoy), restan = falta === null ? null : PRE.pendientes === null ? falta : Math.min(falta, PRE.pendientes);
     var txt = [];
     var C = PRE.cor || {};
+    if (A) txt.push(A.activo ? "Automático: activo" + (A.version ? " en v" + A.version : "") : "Automático: en pausa" + (A.pausa ? ". " + (PRE_PARAR[A.pausa] || A.pausa) : ""));
     // V3.21: con el tope alcanzado, una sola línea en lugar de botón, barra y contador.
     var lleno = !PRE.corriendo && hoy !== null && hoy >= tope;
-    b.hidden = N.querySelector(".pre-barra").hidden = q("pre-num").hidden = lleno;
+    N.querySelector(".pre-barra").hidden = q("pre-num").hidden = lleno;
     q("pre-titulo").textContent = "Pre-revisado" + (verG ? " · v" + verG : "");
     if (PRE.corriendo && C.leidas > 0 && restan !== null) txt.push("Falta ≈ " + duracion((Date.now() - Date.parse(C.creado)) / C.leidas * restan) + " para " + restan + " más");
     if (PRE.corriendo) txt.push("Sigue en el servidor aunque cierres Admin · " + (C.leidas || 0) + " leídas en esta corrida");
     else if (PRE.corriendo) txt.push("Calculando el tiempo…");
-    if (lleno) txt.push("Tope de hoy: " + hoy + "/" + tope);
+    if (lleno) txt.push("Tope de hoy alcanzado (" + tope + ")");
     if (PRE.pendientes !== null) txt.push(PRE.pendientes + (lleno ? " pendientes" : " capturas sin pre-revisar"));
     if (PRE.corriendo && PRE.ver) txt.push("Leyendo solo la v" + PRE.ver + (verG && verG !== PRE.ver ? " (no la que estás viendo)" : ""));
     if (!PRE.corriendo && PRE.parar && !(lleno && PRE.parar === "tope")) txt.push(PRE_PARAR[PRE.parar] || PRE.parar);
     if (PRE.error) txt.push("Error: " + PRE.error);
-    if (!esRev) txt.push("Solo un revisor puede iniciarla.");
+    if (!esRev) txt.push("Solo un revisor puede pausarla.");
     q("pre-info").textContent = txt.join(" · ");
     // V2.4: resultado de lo que leyó la IA hoy (siempre con su denominador) y acceso a las discrepancias.
     var R = PRE.res || {}, caja = q("pre-res"); caja.textContent = "";
@@ -1331,12 +1335,12 @@
     caja.appendChild(el("div", { clase: "detalle", texto: "Coincidir no es acertar." }));
     caja.appendChild(el("a", { href: "#revisar", id: "pre-ir-disc", clase: "primario pre-ir", texto: "Revisar las " + (tot.no_coinciden + tot.fallas) + " discrepancias", onclick: function (ev) { ev.preventDefault(); revNivel = "pre_f"; FT = { tipo: { pre_no: true }, color: {}, app: {} }; ir("revisar", "capturas"); } }));
   }
-  async function correrPre() {
-    if (PRE.corriendo) return;
-    PRE.corriendo = true; PRE.ver = verG || null; PRE.detener = false; PRE.parar = null; PRE.error = null; pintarPre();
-    var r = null; try { r = await cli.functions.invoke("admin-prerevisar", { body: { iniciar: true, version: PRE.ver } }); } catch (e) { r = { error: e }; }
-    var d = r && r.data;
-    if (!d || !d.ok) { var st = r && r.error && r.error.context && r.error.context.status; PRE.corriendo = false; PRE.error = st === 409 ? "Ya hay una revisión corriendo." : (d && d.error) || (st ? "HTTP " + st : "sin respuesta"); }
+  async function alternarAuto() {
+    if (!PRE.auto) return;
+    var activar = !PRE.auto.activo; PRE.error = null;
+    var r = null; try { r = await cli.rpc("admin_prerevision_auto", { p_activo: activar, p_version: activar ? (verG || null) : null }); } catch (e) { r = null; }
+    if (!r || r.error || !r.data || r.data.error) PRE.error = "No se pudo cambiar el automático.";
+    else { PRE.auto = r.data; if (!activar && PRE.corriendo) await detenerPre(); }
     await preEstado();
   }
   async function detenerPre() {
