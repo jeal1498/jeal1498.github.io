@@ -1805,9 +1805,9 @@
     }
     var activo = sel ? sel.kpi : "pend";
     var c1 = el("tr", {}, [el("th", { rowspan: "2", clase: "tg-tipo tg-esq" }, [el("button", { type: "button", id: "tg-version", clase: "tg-ver", "aria-haspopup": "dialog", "aria-label": "Versión: " + (verG ? "v" + verG : "Todas"), onclick: abrirPeriodo },
-      [verG ? "v" + verG : "Todas", sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "ico-p" }, [sv("path", { d: "m7 10 5 5 5-5" })])])])].concat(TG_GRUPOS.map(function (g) {
-      return el("th", { colspan: "2", clase: "tg-sep" }, [cab("tg-" + g[0], g[1], todas(g[0]), activo === g[0], function () { irLista(g[0], "", "", ""); })]);
-    }), [el("th", { rowspan: "2", clase: "tg-sep tg-tot" }, [cab("tg-todo", "Total", null, activo === "todo", function () { irLista("todo", "", "", ""); })])]));
+      [verG ? "v" + verG : "Todas"])])].concat(TG_GRUPOS.map(function (g) {
+      return el("th", { colspan: "2", clase: "tg-sep" + (activo === g[0] ? " tg-on" : "") }, [cab("tg-" + g[0], g[1], todas(g[0]), activo === g[0], function () { irLista(g[0], "", "", ""); })]);
+    }), [el("th", { rowspan: "2", clase: "tg-sep tg-tot" + (activo === "todo" ? " tg-on" : "") }, [cab("tg-todo", "Total", null, activo === "todo", function () { irLista("todo", "", "", ""); })])]));
     var c2 = el("tr", { clase: "tg-apps" }, [].concat.apply([], TG_GRUPOS.map(function () { return [el("th", { clase: "tg-sep", texto: "Uber" }), el("th", { texto: "DiDi" })]; })));
     var filas = TG_FILAS.map(function (f) {
       var vals = [];
@@ -1817,7 +1817,7 @@
         return el("td", { clase: (k ? "" : "tg-sep") + (accion ? " tg-toca" : "") + (on ? " tg-on" : ""), "data-c": f[0] + "-" + g[0] + "-" + app, onclick: accion, texto: n(v) });
       }); }));
       var onF = !!sel && !sel.app && (f[0] === "error" ? sel.tipo === "error" : sel.col === f[0]);
-      return el("tr", {}, [el("th", { clase: "tg-tipo", scope: "row" }, [el("button", { type: "button", clase: "tg-pill n-" + f[0], "aria-pressed": String(onF), texto: f[1],
+      return el("tr", {}, [el("th", { clase: "tg-tipo" + (onF ? " tg-on" : ""), scope: "row" }, [el("button", { type: "button", clase: "tg-pill n-" + f[0], "aria-pressed": String(onF), texto: f[1],
         onclick: function () { irLista(activo, f[0] === "error" ? "error" : "pop", f[0] === "error" ? "" : f[0], ""); } })])].concat(celdas, [el("td", { clase: "tg-sep tg-tot", texto: n(suma(vals)) })]));
     });
     var pie = el("tr", { clase: "tg-pie" }, [el("th", { clase: "tg-tipo", scope: "row", texto: "Total" })].concat(
