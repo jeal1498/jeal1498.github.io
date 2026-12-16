@@ -1354,7 +1354,6 @@
   // V3.11: filtros combinables de Revisar. Cada eje admite varios valores; vacío = sin restricción (tipo vacío = solo «Revisar»).
   var FT = { tipo: { pre_no: true }, color: {}, app: {} };
   function filtrosPre() { var M = { pre_no: "no", pre_si: "si", pre_mu: "mu" }; return { tipos: Object.keys(FT.tipo).map(function (k) { return M[k]; }), niveles: Object.keys(FT.color), apps: Object.keys(FT.app) }; }
-  function todoActivo() { return Object.keys(FT.tipo).length === 3 && Object.keys(FT.color).length === 3 && Object.keys(FT.app).length === 2; }
   var REV_PRE = [["pre_no", "Discrepancias", "no", "cuentan como revisión"], ["pre_si", "Revisado", "si", "cuentan como revisión"], ["pre_mu", "Muestra", "mu", "cuentan como revisión"]];
   var PRE_MOTIVO = { tarifa: "tarifa distinta", km: "km distintos", min: "minutos distintos", no_es_oferta: "la IA no vio oferta" };
   var REV_MOTIVOS = [["no_oferta", "No era una oferta", "mapa, aviso, otra pantalla"], ["vencida", "Oferta vencida o aceptada", "ya no estaba disponible"],
@@ -1381,7 +1380,9 @@
     async function cargarCola() {
       // V1.10: Prerevisado › Discrepancias / Revisado (todas las versiones; solo ordena lo que la IA ya comparó).
       if (revNivel === "pre_f") { var q = filtrosPre(), dc = await llamar("admin_prerevision_cola", { p_tipos: q.tipos, p_niveles: q.niveles, p_apps: q.apps, p_version: verG || null, p_limite: 50 });
-        if (!dc || dc.error) return false; estado.cola = dc.conteo || {}; estado.items = dc.items || []; return true; }
+        if (!dc || dc.error) return false; estado.cola = dc.conteo || {}; estado.items = dc.items || [];
+        if (capturaObjItem) { var oc = capturaObjItem; capturaObjItem = null; capturaObjetivo = null; estado.items = [oc].concat(estado.items.filter(function (x) { return x.id !== oc.id; })); }
+        return true; }
       if (revNivel === "pre_mu") { var dm = await llamar("admin_prerevision_muestra", { p_app: revApp || null, p_version: verG || null });
         if (!dm || dm.error) return false; estado.mrev = dm.conteo || {}; estado.items = dm.items || []; return true; }
       if (esPre()) { var dp = await llamar("admin_prerevision_lista", { p_tipo: revNivel === "pre_no" ? "discrepancias" : "revisado", p_app: revApp || null, p_limite: 50, p_version: verG || null });
@@ -1511,13 +1512,8 @@
       var tot = REV_COLORES.reduce(function (t, k) { return t + (estado.pend[k[0]] || 0) + (estado.rev[k[0]] || 0); }, 0), hechas = REV_COLORES.reduce(function (t, k) { return t + (estado.rev[k[0]] || 0); }, 0);
       // V2.8 (boceto de Eduardo, 15 dic): tablero «Pre revisado», «Resultados de capturas» plegable y fila de app.
       ["rev-tablero"].forEach(function (id) { var v = document.getElementById(id); if (v) v.remove(); });
-      function recargar() { revNivel = "pre_f"; var ak = Object.keys(FT.app); revApp = ak.length === 1 ? ak[0] : ""; soltar(); estado.items = []; estado.hist = []; estado.ultima = null; return cargarCola().then(function () { return siguiente(); }); }
-      function alternar(eje, k) { return function () { if (FT[eje][k]) delete FT[eje][k]; else FT[eje][k] = true; recargar(); }; }
-      function soloCelda(c, g, ap) { return function () { FT = { tipo: {}, color: {}, app: {} }; FT.color[c] = true; FT.tipo[g] = true; FT.app[ap] = true; recargar(); }; }
-      function todo() { if (todoActivo()) FT = { tipo: { pre_no: true }, color: {}, app: {} }; else FT = { tipo: { pre_no: true, pre_si: true, pre_mu: true }, color: { verde: true, amarillo: true, rojo: true }, app: { uber: true, didi: true } }; recargar(); }
       var H = estado.tablaHechas || {};
-      var tabla = tablaGeneral([estado.tabla, H.uber, H.didi], null, null, { celda: function (c, g, ap) { return soloCelda(c, g, ap); }, grupo: function (g) { return alternar("tipo", g); },
-        color: function (c) { return alternar("color", c); }, todo: todo, todoActivo: todoActivo() });
+      var tabla = tablaGeneral([estado.tabla, H.uber, H.didi], { kpi: FT.tipo.pre_si && !FT.tipo.pre_no ? "pre_si" : "pend" }, null);
       slot.parentNode.insertBefore(el("div", { id: "rev-tablero", clase: "rv-tablero" }, [el("section", { clase: "rv-pre tg-caja", id: "rev-pre", "aria-label": "Resumen de revisiones" }, [tabla])]), slot);
       var it = estado.actual;
       if (!it && esPre()) { cuerpo.appendChild(el("div", { clase: "vacio", id: "rev-vacio", texto: revNivel === "pre_f" ? "No hay capturas con estos filtros." : revNivel === "pre_mu" ? muestraFin() : revNivel === "pre_no" ? "No quedan discrepancias por revisar." : "No hay capturas en las que la IA y el OCR coincidan." })); return; }
@@ -1731,9 +1727,7 @@
       .then(function (r) { return r.map(function (x) { return x && !x.error ? x : null; }); });
   }
   // sel: { kpi, tipo, col, app } de la lista de Revisar; en Hoy solo va marcada la columna Revisar.
-  // caps: en la pantalla de capturas, Revisar, Revisadas y los colores filtran la cola sin salir.
-  function tablaGeneral(D, sel, repintar, caps) {
-    var TIPO = { pend: "pre_no", pre_si: "pre_si" };
+  function tablaGeneral(D, sel, repintar) {
     var pre = D[0], hechas = { uber: D[1], didi: D[2] };
     function valor1(fila, g, app) {
       var h = hechas[app];
@@ -1750,14 +1744,9 @@
       if (!igual) { F["f-tipo"] = tipo; F["f-col"] = col; F["f-app"] = app; }
       pag.errores = pag.ofertas = 1; scrollErrores = 0; if (repintar) repintar(); else ir("revisar");
     }
-    function irCapturas(tipo, col, app) {
-      FT = { tipo: {}, color: {}, app: {} }; FT.tipo[tipo] = true; if (col) FT.color[col] = true; if (app) FT.app[app] = true;
-      revNivel = "pre_f"; revApp = app; ir("revisar", "capturas");
-    }
     function tocar(g, fila, app) {
       if (fila === "error") return g === "pre_si" ? null : function () { irLista(g, "error", "", app); };
-      if (g === "rev") return function () { irLista("rev", "pop", fila, app); };
-      return caps ? caps.celda(fila, TIPO[g], app) : function () { irCapturas(TIPO[g], fila, app); };
+      return function () { irLista(g, "pop", fila, app); };
     }
     function todas(g) { return suma([].concat.apply([], TG_FILAS.map(function (f) { return ["uber", "didi"].map(function (a) { return valor1(f[0], g, a); }); }))); }
     function cab(id, texto, total, on, accion) {
@@ -1766,31 +1755,36 @@
     var activo = sel ? sel.kpi : "pend";
     var c1 = el("tr", {}, [el("th", { rowspan: "2", clase: "tg-tipo tg-esq" }, [el("button", { type: "button", id: "tg-version", clase: "tg-ver", "aria-haspopup": "dialog", "aria-label": "Versión: " + (verG ? "v" + verG : "Todas"), onclick: abrirPeriodo },
       [verG ? "v" + verG : "Todas", sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "ico-p" }, [sv("path", { d: "m7 10 5 5 5-5" })])])])].concat(TG_GRUPOS.map(function (g) {
-      return el("th", { colspan: "2", clase: "tg-sep" }, [cab("tg-" + g[0], g[1], todas(g[0]), caps ? !!FT.tipo[TIPO[g[0]]] : activo === g[0], caps && TIPO[g[0]] ? caps.grupo(TIPO[g[0]]) : g[0] === "pre_si" ? function () { irCapturas("pre_si", "", ""); } : function () { irLista(g[0], "", "", ""); })]);
-    }), [el("th", { rowspan: "2", clase: "tg-sep tg-tot" }, [cab("tg-todo", "Total", null, caps ? caps.todoActivo : activo === "todo", caps ? caps.todo : function () { irLista("todo", "", "", ""); })])]));
+      return el("th", { colspan: "2", clase: "tg-sep" }, [cab("tg-" + g[0], g[1], todas(g[0]), activo === g[0], function () { irLista(g[0], "", "", ""); })]);
+    }), [el("th", { rowspan: "2", clase: "tg-sep tg-tot" }, [cab("tg-todo", "Total", null, activo === "todo", function () { irLista("todo", "", "", ""); })])]));
     var c2 = el("tr", { clase: "tg-apps" }, [].concat.apply([], TG_GRUPOS.map(function () { return [el("th", { clase: "tg-sep", texto: "Uber" }), el("th", { texto: "DiDi" })]; })));
     var filas = TG_FILAS.map(function (f) {
       var vals = [];
       var celdas = [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
         var v = valor1(f[0], g[0], app), accion = tocar(g[0], f[0], app); vals.push(v);
         var on = !!sel && sel.kpi === g[0] && sel.app === app && (f[0] === "error" ? sel.tipo === "error" : sel.tipo === "pop" && sel.col === f[0]);
-        if (caps) on = f[0] !== "error" && !!(FT.tipo[TIPO[g[0]]] && FT.color[f[0]] && FT.app[app]);
         return el("td", { clase: (k ? "" : "tg-sep") + (accion ? " tg-toca" : "") + (on ? " tg-on" : ""), "data-c": f[0] + "-" + g[0] + "-" + app, onclick: accion, texto: n(v) });
       }); }));
       var onF = !!sel && !sel.app && (f[0] === "error" ? sel.tipo === "error" : sel.col === f[0]);
-      if (caps) onF = !!FT.color[f[0]];
       return el("tr", {}, [el("th", { clase: "tg-tipo", scope: "row" }, [el("button", { type: "button", clase: "tg-pill n-" + f[0], "aria-pressed": String(onF), texto: f[1],
-        onclick: caps && f[0] !== "error" ? caps.color(f[0]) : function () { irLista(activo, f[0] === "error" ? "error" : "pop", f[0] === "error" ? "" : f[0], ""); } })])].concat(celdas, [el("td", { clase: "tg-sep tg-tot", texto: n(suma(vals)) })]));
+        onclick: function () { irLista(activo, f[0] === "error" ? "error" : "pop", f[0] === "error" ? "" : f[0], ""); } })])].concat(celdas, [el("td", { clase: "tg-sep tg-tot", texto: n(suma(vals)) })]));
     });
     var pie = el("tr", { clase: "tg-pie" }, [el("th", { clase: "tg-tipo", scope: "row", texto: "Total" })].concat(
       [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
         return el("td", { clase: k ? "" : "tg-sep", texto: n(suma(TG_FILAS.map(function (f) { return valor1(f[0], g[0], app); }))) }); }); })),
       [el("td", { clase: "tg-sep tg-tot", texto: n(suma(TG_GRUPOS.map(function (g) { return todas(g[0]); }))) })]));
-    return el("table", { clase: "rv-tabla tg", id: "tabla-general" }, [el("thead", {}, [c1, c2]), el("tbody", {}, filas.concat([pie]))]);
+    var tabla = el("table", { clase: "rv-tabla tg", id: "tabla-general" }, [el("thead", {}, [c1, c2]), el("tbody", {}, filas.concat([pie]))]);
+    // Cuántos casos promete la tabla para ese filtro: es el total que anuncia la lista.
+    tabla.contar = function (kpi, tipo, col, app) {
+      var grupos = kpi === "todo" ? ["pend", "pre_si", "rev"] : [kpi];
+      var f = tipo === "error" ? ["error"] : col ? [col] : tipo === "pop" ? ["verde", "amarillo", "rojo"] : TG_FILAS.map(function (x) { return x[0]; });
+      return suma([].concat.apply([], grupos.map(function (g) { return [].concat.apply([], f.map(function (fila) { return (app ? [app] : ["uber", "didi"]).map(function (a) { return valor1(fila, g, a); }); })); })));
+    };
+    return tabla;
   }
 
   // ---------- Revisar: tres cuadros (Pendientes · Hechas · Todas), su desglose y la lista filtrada ----------
-  var KPIS = [["pend", "Pendientes"], ["rev", "Hechas"], ["todo", "Todas"]];
+  var KPIS = [["pend", "Revisar"], ["pre_si", "Revisadas"], ["rev", "Hechas"], ["todo", "Todas"]];
   // Orden de prioridad: verdes (dicen «Aceptar»), amarillos, rojos y al final los errores.
   var LINEAS = [["verde", "Pop-ups verdes", "dv", "Verdes"], ["amarillo", "Pop-ups amarillos", "da", "Amarillos"], ["rojo", "Pop-ups rojos", "dr", "Rojos"], ["error", "Errores del OCR", "dg", "Errores"]];
   var EDADES = [["hoy", "De hoy", "De hoy"], ["ayer", "De ayer", "De ayer"], ["d2_4", "De 2 a 4 días", "2 a 4 días"], ["borrarse", "Se borran pronto (5 días o más)", "Se borran pronto"]];
@@ -1859,31 +1853,56 @@
     NUM.todo = NUM.pend + NUM.rev;
     var SUB = { pend: [Number(R.err.pend), sumaPop("pend")], rev: [Number(R.err.rev), sumaPop("rev")], todo: [Number(R.err.pend) + Number(R.err.rev), sumaPop("pend") + sumaPop("rev")] };
     var b = document.getElementById("insignia-revisar"); if (b) { b.textContent = NUM.pend ? String(NUM.pend) : ""; b.hidden = !NUM.pend; }
-    tarj.appendChild(tablaGeneral(res[3], { kpi: kpi, tipo: tipo, col: col, app: af || "" }, refrescarRev));
+    var tabla = tablaGeneral(res[3], { kpi: kpi, tipo: tipo, col: col, app: af || "" }, refrescarRev); tarj.appendChild(tabla);
     // Filtros: etiqueta del cuadro + línea + subfiltro y «Más filtros»
     var act = filtrosActivos(), lN = null, sN = null;
     if (sub) { sN = subsDe(R, kpi, lin).filter(function (x) { return x[0] === sub; })[0]; }
     var migas = [KPIS.filter(function (x) { return x[0] === kpi; })[0][1]].concat(tipo ? [tipo === "error" ? "Errores" : "Pop-ups"] : [], col ? [({ verde: "Verdes", amarillo: "Amarillos", rojo: "Rojos" })[col]] : []).join(" › ");
     var quitar = function () { F["f-tipo"] = ""; F["f-col"] = ""; F["f-lin"] = ""; F["f-sub"] = ""; pag.errores = pag.ofertas = 1; refrescarRev(); };
-    // Lista según el cuadro, la línea y el subfiltro
-    var items = [], estadoE = kpi, quien = kpi === "rev" && lin === "error" && sub ? sub : null;
-    var pedir = [];
-    if (tipo !== "pop") pedir.push(pedirRev(usarCache, "admin_errores_lista", { p_estado: estadoE, p_quien: quien, p_limite: 100, p_version: vf, p_app: af })); else pedir.push(Promise.resolve(null));
-    if (kpi !== "rev" && tipo !== "error") pedir.push(pedirRev(usarCache, "admin_capturas_pendientes", { p_nivel: col || null, p_limite: 50, p_version: vf, p_app: af })); else pedir.push(Promise.resolve(null));
-    if (kpi !== "pend" && tipo !== "error") pedir.push(pedirRev(usarCache, "admin_capturas_revisadas", { p_nivel: col || null, p_resultado: kpi === "rev" && lin && sub ? sub : null, p_limite: 100, p_version: vf, p_app: af })); else pedir.push(Promise.resolve(null));
+    // Lista según lo tocado en la tabla: exactamente lo que cuenta, por páginas (errores y hechas de 100, lecturas de la IA de 50).
+    var items = [], estadoE = kpi === "pre_si" ? null : kpi, quien = kpi === "rev" && lin === "error" && sub ? sub : null;
+    var fuentes = [];
+    var fuente = function (fn, args, lim, campo) { fuentes.push({ fn: fn, args: args, lim: lim, campo: campo, filas: [], mas: true }); };
+    if (tipo !== "pop" && estadoE) fuente("admin_errores_lista", { p_estado: estadoE, p_quien: quien, p_limite: 100, p_version: vf, p_app: af }, 100, "filas");
+    if (kpi !== "rev" && tipo !== "error") fuente("admin_prerevision_cola", { p_tipos: kpi === "pend" ? ["no"] : kpi === "pre_si" ? ["si"] : ["no", "si"], p_niveles: col ? [col] : [], p_apps: af ? [af] : [], p_version: vf || null, p_limite: 50 }, 50, "items");
+    if ((kpi === "rev" || kpi === "todo") && tipo !== "error") fuente("admin_capturas_revisadas", { p_nivel: col || null, p_resultado: kpi === "rev" && lin && sub ? sub : null, p_limite: 100, p_version: vf, p_app: af }, 100, "items");
+    var traerPagina = function (f, usar) {
+      var args = Object.assign({}, f.args, f.filas.length ? { p_desde: f.filas.length } : {});
+      return pedirRev(usar, f.fn, args).then(function (r) {
+        if (!r || r.error) return false;
+        var l = r[f.campo] || []; f.filas = f.filas.concat(l); f.mas = l.length === f.lim; return true;
+      });
+    };
+    var pedir = [Promise.all(fuentes.map(function (f) { return traerPagina(f, usarCache); }))];
     var verDup = F["f-dup"] === "1" && kpi === "todo" && !hayF, rg = rango();
     pedir.push(verDup ? pedirRev(usarCache, "admin_ofertas", { desde: rg.desde, hasta: rg.hasta, app: af, version: vf, resultado: "duplicada", estado_veredicto: null, pagina: 1, por_pagina: 50 }) : Promise.resolve(null));
     var got = await Promise.all(pedir);
-    if (got[0]) (got[0].filas || []).forEach(function (f) { items.push(itemError(f)); });
-    if (got[3]) (got[3].filas || []).forEach(function (f) { items.push(itemLectura(f)); });
-    var filtroApp = function (x) { return (!vf || x.version === vf) && (!af || String(x.app).toLowerCase() === af); };
-    if (got[1]) (got[1].items || []).filter(filtroApp).forEach(function (x) { items.push(itemCaptura(x)); });
-    if (got[2]) (got[2].items || []).filter(filtroApp).forEach(function (x) { items.push(itemCaptura(x)); });
-    items = items.filter(function (it) { return (!vf || true) && aplicaSub(it, kpi, lin, sub) && (!af || true); });
-    if (got[0]) { var ef = got[0].filas || []; items = items.filter(function (it) { if (it.tipo !== "error") return true; var f = ef.filter(function (y) { return y.id === it.id; })[0]; return f && filtroApp(f) && (!col || f.nivel === col); }); }
-    items.sort(function (x, y) { return String(y.creado).localeCompare(String(x.creado)); });
+    var lecturas = got[1] ? (got[1].filas || []).map(itemLectura) : [];
+    var filtroApp = function (x) { var a = String(x.app).toLowerCase(); return (!vf || x.version === vf) && (af ? a === af : a === "uber" || a === "didi"); };
+    var filtroNivel = function (x) { return col ? x.nivel === col : ["verde", "amarillo", "rojo"].indexOf(x.nivel) >= 0; };
     var desdeF = F.desde ? new Date(F.desde).getTime() : null, hastaF = F.hasta ? new Date(F.hasta).getTime() + 864e5 : null;
-    if (desdeF || hastaF) items = items.filter(function (it) { var t = new Date(it.creado).getTime(); return (!desdeF || t >= desdeF) && (!hastaF || t < hastaF); });
+    function armar() {
+      var l = lecturas.slice(), vistos = {};
+      fuentes.forEach(function (f) {
+        f.filas.filter(filtroApp).filter(filtroNivel).forEach(function (x) {
+          var it;
+          if (f.fn === "admin_errores_lista") it = itemError(x);
+          else {
+            it = itemCaptura(x);
+            // Revisar y Revisadas: abre la calificación en ese caso y sigue con los del mismo filtro.
+            if (f.fn === "admin_prerevision_cola" && x.nombre) it.abrir = function () {
+              FT = { tipo: {}, color: {}, app: {} }; FT.tipo[x.prerev && x.prerev.coincide ? "pre_si" : "pre_no"] = true; if (col) FT.color[col] = true; if (af) FT.app[af] = true;
+              capturaObjItem = x; revNivel = "pre_f"; revApp = af || ""; ir("revisar", "capturas");
+            };
+          }
+          if (vistos[it.tipo + it.id]) return; vistos[it.tipo + it.id] = true; l.push(it);
+        });
+      });
+      l = l.filter(function (it) { return aplicaSub(it, kpi, lin, sub); });
+      if (desdeF || hastaF) l = l.filter(function (it) { var t = new Date(it.creado).getTime(); return (!desdeF || t >= desdeF) && (!hastaF || t < hastaF); });
+      return l.sort(function (x, y) { return String(y.creado).localeCompare(String(x.creado)); });
+    }
+    items = armar();
     dirCola = 1; colaErrores = items.filter(function (x) { return x.tipo === "error"; }).map(function (x) { return Number(x.id); }); guardarCola();
     // «Empezar por el más viejo»: abre el más viejo sin revisar y, al decidir, sigue hacia los más nuevos (solo errores sin revisar).
     empezarAbrir = items.length ? function () {
@@ -1892,9 +1911,21 @@
       viejo.abrir(); } : null;
     if (autoEmpezar) { autoEmpezar = false; if (empezarAbrir) { empezarAbrir(); return; } }
     var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
-    var corteRev = el("h2", { clase: "grupo-h" }, [el("span", { texto: items.length + (items.length === 1 ? " caso" : " casos") })]); c.appendChild(corteRev);
+    var rotulo = el("span"), corteRev = el("h2", { clase: "grupo-h" }, [rotulo]); c.appendChild(corteRev);
     filtroRestaurado = false; // V3.14: sin avisos ni etiquetas de filtros sobre la lista
-    var lista = el("div", { clase: "lista-v", id: "lista-v" }), dia = null;
+    var lista = el("div", { clase: "lista-v", id: "lista-v" });
+    var masBtn = el("button", { type: "button", id: "cargar-mas", clase: "primario", texto: "Cargar más", onclick: async function () {
+      masBtn.disabled = true;
+      var ok = await Promise.all(fuentes.filter(function (f) { return f.mas; }).map(function (f) { return traerPagina(f, false); }));
+      masBtn.disabled = false;
+      if (ok.indexOf(false) >= 0) toast("No se pudo cargar. Intenta de nuevo.");
+      items = armar(); colaErrores = items.filter(function (x) { return x.tipo === "error"; }).map(function (x) { return Number(x.id); }); guardarCola(); dibujar();
+    } });
+    function dibujar() {
+    var dia = null, total = verDup ? undefined : tabla.contar(kpi, tipo, col, af || ""), quedan = fuentes.some(function (f) { return f.mas; });
+    rotulo.textContent = (total > items.length ? items.length + " de " + total.toLocaleString("en-US") : String(items.length)) + ((total || items.length) === 1 ? " caso" : " casos");
+    masBtn.hidden = !quedan || !(total === undefined || items.length < total);
+    lista.textContent = "";
     if (!items.length) {
       var ok0 = kpi === "pend";   // con Pendientes, no ver casos es buena noticia, no un fallo
       lista.appendChild(el("div", { clase: "vacio-v" }, [el("b", { texto: ok0 ? (hayF ? "Todo al día con este filtro" : "Todo al día") : "Sin casos con estos filtros" }),
@@ -1908,7 +1939,9 @@
     });
     var cuenta = {}; items.forEach(function (it) { var k = etiquetaDia(it.creado); cuenta[k] = (cuenta[k] || 0) + 1; });
     lista.querySelectorAll(".dia-n").forEach(function (n) { n.textContent = String(cuenta[n.getAttribute("data-dia")] || ""); });
-    c.appendChild(lista);
+    }
+    dibujar();
+    c.appendChild(lista); c.appendChild(masBtn);
     dosCols(c, corteRev, "rev-cols");
   }
 
