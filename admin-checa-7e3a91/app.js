@@ -182,12 +182,39 @@
         var v = c[1](f); return el("td", { "data-label": c[0] }, [v instanceof Node ? v : document.createTextNode(txt(v))]); })); }))]);
     return el("div", { clase: "tabla" }, [t]);
   }
-  function paginas(clave, d) {
-    var max = Math.max(1, Math.ceil(d.total / d.por_pagina));
-    return el("div", { clase: "paginas" }, [
-      el("button", { id: "p-ant", texto: "‹ Anterior", disabled: pag[clave] <= 1 ? "" : null, onclick: function () { pag[clave]--; pintar(); } }),
-      el("span", { id: "p-info", texto: "Página " + d.pagina + " de " + max + " · " + d.total + " en total" }),
-      el("button", { id: "p-sig", texto: "Siguiente ›", disabled: pag[clave] >= max ? "" : null, onclick: function () { pag[clave]++; pintar(); } })]);
+  // V3.37: Errores y Ofertas muestran 50 filas y «Cargar 50 más» agrega las siguientes debajo (igual que Revisar).
+  // pag[clave] = páginas ya cargadas: al volver a la lista se piden de nuevo esas páginas juntas, para no perder el lugar.
+  var POR_PAG = 50;
+  async function traerPaginasLista(fn, args, clave) {
+    var rs = await Promise.all(Array.apply(null, Array(Math.max(1, pag[clave]))).map(function (x, i) { return llamar(fn, Object.assign({}, args, { pagina: i + 1, por_pagina: POR_PAG })); }));
+    var ok = []; for (var i = 0; i < rs.length && rs[i]; i++) ok.push(rs[i]);
+    if (!ok.length) return null;
+    pag[clave] = ok.length;
+    var d = Object.assign({}, ok[0]); d.filas = [].concat.apply([], ok.map(function (x) { return x.filas || []; }));
+    return d;
+  }
+  function masFilas(clave, fn, args, d, caja, hacer, alCargar) {
+    var cargadas = (d.filas || []).length;
+    var info = el("div", { clase: "detalle lista-n" });
+    var btn = el("button", { type: "button", id: "cargar-mas-" + clave, clase: "primario cargar-mas", texto: "Cargar " + POR_PAG + " más", onclick: async function () {
+      btn.disabled = true;
+      var r = await llamar(fn, Object.assign({}, args, { pagina: pag[clave] + 1, por_pagina: POR_PAG }));
+      btn.disabled = false;
+      if (!r) { toast("No se pudo cargar. Intenta de nuevo."); return; }
+      var nuevas = r.filas || [];
+      pag[clave]++; cargadas += nuevas.length;
+      d.total = nuevas.length ? (r.total === undefined || r.total === null ? d.total : r.total) : cargadas;
+      nuevas.forEach(function (f) { caja.appendChild(hacer(f)); });
+      if (alCargar) alCargar(nuevas);
+      pie();
+    } });
+    function pie() {
+      var tot = d.total, hay = tot === undefined || tot === null ? cargadas >= POR_PAG * pag[clave] : cargadas < tot;
+      btn.hidden = !hay; info.hidden = !cargadas;
+      info.textContent = "Mostrando " + cargadas.toLocaleString("en-US") + (tot > cargadas ? " de " + Number(tot).toLocaleString("en-US") : "");
+    }
+    pie();
+    return el("div", { clase: "mas-filas" }, [info, btn]);
   }
   // Gráfica de líneas simple en SVG: series [{nombre, puntos:[{x:etiqueta, y:número|null}], clase}]. Sin datos → mensaje.
   function grafica(titulo, series, unidad) {
@@ -825,16 +852,17 @@
       return el("button", { type: "button", clase: "chip", "aria-pressed": String((F["f-estado"] || "") === ch[0]), texto: ch[1], onclick: function () { F["f-estado"] = ch[0]; pag.errores = 1; scrollErrores = 0; pintar(); } }); })));
     c.appendChild(filtrosBase([opciones("f-tipo", "Tipo", ["", "diferencia", "rescate", "desacuerdo", "reporte"], TIPO_TXT), opciones("f-estado", "Estado de revisión", VEREDICTOS, VER_TXT)]));
     skeleton(c);
-    var r = rango(), d = await llamar("admin_errores", { desde: r.desde, hasta: r.hasta, app: valor("f-app"), version: valor("f-version"),
-      tipo: valor("f-tipo"), estado_veredicto: valor("f-estado"), pagina: pag.errores, por_pagina: 50 });
+    var r = rango(), argsE = { desde: r.desde, hasta: r.hasta, app: valor("f-app"), version: valor("f-version"), tipo: valor("f-tipo"), estado_veredicto: valor("f-estado") };
+    var d = await traerPaginasLista("admin_errores", argsE, "errores");
     var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
     if (!d) return;
     dirCola = 1; colaErrores = (d.filas || []).map(function (f) { return Number(f.id); });
     var chipAct = c.querySelector('.chip[aria-pressed="true"]'); if (chipAct) chipAct.textContent += " · " + d.total;
     var lista = el("div", { clase: "lista" }), lado = el("aside", { id: "lado", clase: "lado", "aria-label": "Detalle del error", hidden: "" });
     var dividido = el("div", { clase: "dividido" }, [lista, lado]); c.appendChild(dividido); var cpad = c; c = lista;
-    c.appendChild(el("div", { clase: "error-lista", id: "errores-lista" }, d.filas.length ? d.filas.map(tarjetaError) : [el("div", { clase: "vacio", texto: "Sin errores con estos filtros. Prueba quitar la versión o ampliar las fechas." })]));
-    c.appendChild(paginas("errores", d));
+    var cajaE = el("div", { clase: "error-lista", id: "errores-lista" }, d.filas.length ? d.filas.map(function (f) { return tarjetaError(f); }) : [el("div", { clase: "vacio", texto: "Sin errores con estos filtros. Prueba quitar la versión o ampliar las fechas." })]);
+    c.appendChild(cajaE);
+    c.appendChild(masFilas("errores", "admin_errores", argsE, d, cajaE, tarjetaError, function (nuevas) { colaErrores = colaErrores.concat(nuevas.map(function (f) { return Number(f.id); })); }));
     c = cpad;
   }
   var ESTADOS_SEG = ["nuevo", "pendiente_de_revision", "en_investigacion", "causa_identificada", "corregido", "verificado", "cerrado"];
@@ -1205,7 +1233,7 @@
       el("div", { clase: "barra", role: "img", "aria-label": RES_BARRA.map(function (g, k) { return g[0] + " " + Math.round(cuenta[k] / n * 100) + "%"; }).join(", ") },
         RES_BARRA.map(function (g, k) { if (!cuenta[k]) return null; var s = el("i"); s.style.width = (cuenta[k] / n * 100) + "%"; s.style.background = g[2]; return s; })),
       el("div", { clase: "leyenda" }, RES_BARRA.map(function (g, k) { var p = el("i"); p.style.background = g[2]; return el("span", {}, [p, g[0] + " " + Math.round(cuenta[k] / n * 100) + "%"]); })),
-      el("div", { clase: "detalle", texto: "Calculado con los " + n + " lecturas de esta página." + (total && total > n ? " El total del periodo no está disponible todavía." : "") })]);
+      el("div", { clase: "detalle", texto: "Calculado con las " + n + " lecturas cargadas." + (total && total > n ? " El total del periodo no está disponible todavía." : "") })]);
   }
   function metricaTarjeta(x) {
     var PROP = ["duplicadas", "abstenciones", "captura_exacta", "con_referencia_humana", "precision_humana", "falsos_positivos_humana", "mezcla_tarjetas_humana", "acuerdo_ia_lector", "banco_heredado"];
@@ -1636,16 +1664,22 @@
       return el("button", { type: "button", clase: "chip", "aria-pressed": String((F["f-resultado"] || "") === ch[0]), texto: ch[1], onclick: function () { F["f-resultado"] = ch[0]; pag.ofertas = 1; pintar(); } }); })));
     c.appendChild(filtrosBase([opciones("f-resultado", "Resultado", ["", "oferta", "duplicada", "varias", "abstencion", "no_oferta", "descartada", "timeout", "error"], RES_TXT)]));
     skeleton(c);
-    var r = rango(), d = await llamar("admin_ofertas", { desde: r.desde, hasta: r.hasta, app: valor("f-app"), version: valor("f-version"),
-      resultado: valor("f-resultado"), estado_veredicto: null, pagina: pag.ofertas, por_pagina: 50 });
+    var r = rango(), argsO = { desde: r.desde, hasta: r.hasta, app: valor("f-app"), version: valor("f-version"), resultado: valor("f-resultado"), estado_veredicto: null };
+    var d = await traerPaginasLista("admin_ofertas", argsO, "ofertas");
     var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
     if (!d) return;
     var b = barraResultados(d.filas || [], d.total); if (b) c.appendChild(b);
     c.appendChild(el("h2", { texto: "Lecturas" }));
     var lista = el("div", { clase: "lista" }), lado = el("aside", { id: "lado", clase: "lado", "aria-label": "Detalle de la lectura", hidden: "" });
     c.appendChild(el("div", { clase: "dividido" }, [lista, lado]));
-    lista.appendChild(el("div", { clase: "error-lista", id: "eventos" }, (d.filas || []).length ? d.filas.map(tarjetaEvento) : [el("div", { clase: "vacio", texto: "Sin lecturas con estos filtros." })]));
-    lista.appendChild(paginas("ofertas", d));
+    var cajaO = el("div", { clase: "error-lista", id: "eventos" }, (d.filas || []).length ? d.filas.map(function (f) { return tarjetaEvento(f); }) : [el("div", { clase: "vacio", texto: "Sin lecturas con estos filtros." })]);
+    lista.appendChild(cajaO);
+    // La barra «Qué pasó con las lecturas» se recalcula con todas las lecturas ya cargadas.
+    var todasO = (d.filas || []).slice();
+    lista.appendChild(masFilas("ofertas", "admin_ofertas", argsO, d, cajaO, tarjetaEvento, function (nuevas) {
+      todasO = todasO.concat(nuevas); var nb = barraResultados(todasO, d.total);
+      if (nb && b) { b.replaceWith(nb); b = nb; }
+    }));
   }
 
   // ---------- Revisar: todas las capturas en una sola lista, con el filtro que tú elijas ----------

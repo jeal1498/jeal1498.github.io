@@ -1722,5 +1722,7 @@ header .tit strong { flex:none; }
 header .tit em { margin-left:auto; }
 header .tit .ver-admin { margin:0; flex:none; }
 
-/* V3.36: «Cargar 50 más» a todo el ancho bajo la lista de Revisar */
-#cargar-mas{width:100%;margin-top:12px}
+/* V3.36/V3.37: «Cargar 50 más» a todo el ancho bajo las listas de Revisar, Errores y Ofertas */
+#cargar-mas,.cargar-mas{width:100%;margin-top:12px}
+.mas-filas{margin-top:4px}
+.lista-n{text-align:center;margin-top:10px}
