@@ -2392,11 +2392,9 @@
   function vistaFn() { var v = VISTAS[vista]; return typeof v === "function" ? v : v[subActual()]; }
 
   // Arriba, para toda la app: el periodo (uno solo) y la búsqueda.
+  // V3.30: la versión se elige solo desde la tabla; el encabezado ya no lleva su botón.
   function herramientas() {
-    var h = document.getElementById("herr"); if (!h) return;
-    h.textContent = "";
-    var et = verG ? "v" + verG : "Todas";
-    h.appendChild(el("button", { type: "button", id: "btn-periodo", clase: "pildora", "aria-haspopup": "dialog", "aria-label": "Versión: " + et, onclick: abrirPeriodo }, [et, sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "ico-p" }, [sv("path", { d: "m7 10 5 5 5-5" })])]));
+    var h = document.getElementById("herr"); if (h) h.textContent = "";
   }
   function elegirVersion(v) {
     verG = v; try { localStorage.setItem("checa-ver", v); } catch (e) { /* sin almacenamiento */ }
