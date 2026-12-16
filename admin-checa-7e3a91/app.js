@@ -4,8 +4,8 @@
 (function () {
   "use strict";
   var cli = null, yo = null, correo = "", falloCarga = false, filtrosAbiertos = false, colaErrores = [], dirCola = 1, scrollErrores = 0, restaurarScroll = null, ultimaClave = "", vista = "hoy", param = null, pag = { errores: 1, ofertas: 1 }, F = {}, dias = 1, verG = (function () { try { var v = localStorage.getItem("checa-ver"); return v && (v === "10.90" || v === "10.171") ? v : "10.90"; } catch (e) { return "10.90"; } })();
-  var urgentes = null, capPend = 0, buscarEq = "", filtroRestaurado = false;
-  function totalPend() { return (urgentes || 0) + (capPend || 0); }
+  var urgentes = null, buscarEq = "", filtroRestaurado = false;
+  function totalPend() { return urgentes || 0; }
   var SVG = "http://www.w3.org/2000/svg";
   // Cuatro pestañas, una pregunta cada una: ¿qué pasa? ¿qué decido? ¿qué tan bien va? ¿cómo está configurado?
   var MODULOS = [["hoy", "Hoy", "Hoy"], ["revisar", "Revisar", "Revisar"], ["calidad", "Calidad", "Calidad"], ["ajustes", "Ajustes", "Ajustes"]];
@@ -342,28 +342,25 @@
     if (comp === "ingesta" || comp === "aplicacion_android") return ["dispositivos", "Ver conductores y dispositivos"];
     return ["ofertas", "Ver el historial de lecturas"];
   }
-  // Errores sin veredicto del periodo: el único número que pinta la insignia de Revisar.
-  // Solo cuenta errores de la 10.82 en adelante: los anteriores no admiten veredicto (no se puede comprobar su captura).
-  var urgPorVersion = {};
+  // La insignia de Revisar es el número de la columna «Revisar» de la tabla: discrepancias más errores pendientes,
+  // de Uber y DiDi, de la versión elegida. No depende de la pantalla ni del filtro tocado.
+  function pintarInsignia() { var b = document.getElementById("insignia-revisar"); if (b) { b.textContent = totalPend() ? String(totalPend()) : ""; b.hidden = !totalPend(); } }
   async function contarUrgentes() {
-    var kU = "urg:" + (verG || ""), cU = swrLeer(kU);
+    var kU = "porrevisar:" + (verG || ""), cU = swrLeer(kU);
     if (cU && cU.v !== undefined) {   // al instante con lo último; se actualiza por detrás
-      urgentes = cU.v; urgPorVersion = cU.p || {}; var bU = document.getElementById("insignia-revisar"); if (bU) { bU.textContent = totalPend() ? String(totalPend()) : ""; bU.hidden = !totalPend(); }
-      contarUrgentesVivo().then(function (v) { swrGuardar(kU, { v: v, p: urgPorVersion }); });
+      urgentes = cU.v; pintarInsignia();
+      contarUrgentesVivo().then(function (v) { if (v !== null) swrGuardar(kU, { v: v }); });
       return urgentes;
     }
-    var v0 = await contarUrgentesVivo(); swrGuardar(kU, { v: v0, p: urgPorVersion }); return v0;
+    var v0 = await contarUrgentesVivo(); if (v0 !== null) swrGuardar(kU, { v: v0 }); return v0;
   }
   async function contarUrgentesVivo() {
-    var r = rango(); await asegurarVersiones();
-    var vs = VERSIONES.filter(function (x) { return versionNum(x) >= 10082 && (!verG || x === verG); });
-    var res = await Promise.all(vs.map(function (ver) {
-      return cli.rpc("admin_errores", { desde: r.desde, hasta: r.hasta, version: ver, estado_veredicto: "sin_veredicto", pagina: 1, por_pagina: 1 })
-        .then(function (x) { return x && x.data && !x.data.error ? Number(x.data.total) : null; }, function () { return null; }); }));
-    urgPorVersion = {}; vs.forEach(function (ver, i) { urgPorVersion[ver] = res[i]; });
-    var ok = res.filter(function (x) { return x !== null; });
-    urgentes = ok.length ? ok.reduce(function (a, b) { return a + b; }, 0) : null;
-    var b = document.getElementById("insignia-revisar"); if (b) { b.textContent = totalPend() ? String(totalPend()) : ""; b.hidden = !totalPend(); }
+    await asegurarVersiones();
+    var D = await datosGeneral(function (fn, args) { return cli.rpc(fn, args).then(function (x) { return x && x.data; }, function () { return null; }); });
+    if (!D[0] || !D[1] || !D[2]) return null;   // sin datos completos se deja el último número
+    urgentes = ["verde", "amarillo", "rojo"].reduce(function (t, c) {
+      return ["uber", "didi"].reduce(function (s, a, k) { return s + Number(((D[0][c] || {})[a] || {}).no || 0) + Number((D[k + 1][c] || {}).err_pend || 0); }, t); }, 0);
+    pintarInsignia();
     return urgentes;
   }
   function aclaracion(a) {
@@ -1901,12 +1898,6 @@
     var res = await Promise.all([pedirRev(usarCache, "admin_revisar_resumen", { p_version: vf, p_app: af }), usarCache ? Promise.resolve() : contarUrgentes(), usarCache ? Promise.resolve() : pendientesRev(), datosGeneral(function (fn, args) { return pedirRev(usarCache, fn, args); })]);
     var R = res[0] && !res[0].error ? res[0] : null;
     if (!R) { var sk0 = c.querySelector(".skeleton"); if (sk0) sk0.remove(); c.appendChild(el("div", { clase: "vacio", texto: "No se pudo cargar el resumen. Intenta de nuevo." })); return; }
-    var sumaPop = function (k) { return ["rojo", "amarillo", "verde"].reduce(function (t, n) { return t + Number((R.pop[n] || {})[k] || 0); }, 0); };
-    capPend = sumaPop("pend");
-    var NUM = { pend: Number(R.err.pend) + sumaPop("pend"), rev: Number(R.err.rev) + sumaPop("rev") };
-    NUM.todo = NUM.pend + NUM.rev;
-    var SUB = { pend: [Number(R.err.pend), sumaPop("pend")], rev: [Number(R.err.rev), sumaPop("rev")], todo: [Number(R.err.pend) + Number(R.err.rev), sumaPop("pend") + sumaPop("rev")] };
-    var b = document.getElementById("insignia-revisar"); if (b) { b.textContent = NUM.pend ? String(NUM.pend) : ""; b.hidden = !NUM.pend; }
     var tabla = tablaGeneral(res[3], { kpi: kpi, tipo: tipo, col: col, app: af || "" }, refrescarRev); tarj.appendChild(tabla);
     // Filtros: etiqueta del cuadro + línea + subfiltro y «Más filtros»
     var act = filtrosActivos(), lN = null, sN = null;
@@ -2484,7 +2475,7 @@
     var botones = MODULOS.map(function (m) {
       return el("button", { id: "t-" + m[0], type: "button", "aria-current": m[0] === vista ? "page" : null, "aria-label": m[1], onclick: function () { ir(m[0]); } },
         [icono(m[0]), el("span", { clase: "largo", texto: m[1] }), el("span", { clase: "corto", texto: m[2] }),
-         m[0] === "revisar" ? el("span", { id: "insignia-revisar", clase: "insignia-nav", "aria-label": "errores sin veredicto", hidden: totalPend() ? null : "", texto: totalPend() ? String(totalPend()) : "" }) : null]); });
+         m[0] === "revisar" ? el("span", { id: "insignia-revisar", clase: "insignia-nav", "aria-label": "casos por revisar", hidden: totalPend() ? null : "", texto: totalPend() ? String(totalPend()) : "" }) : null]); });
     var nav = el("nav", { id: "menu", "aria-label": "Secciones" }, [el("div", { clase: "pestanas" }, botones)]);
     var marco = el("section", { id: "vista-" + vista, clase: "contenido" });
     raiz.appendChild(nav); raiz.appendChild(marco);
