@@ -2579,7 +2579,7 @@
       if (btn) btn.onclick = function () { cli.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.href.split("#")[0] } }); };
       return;
     }
-    try { var gv = JSON.parse(sessionStorage.getItem("checa-vista") || "null"); if (gv && gv.F && typeof gv.F === "object") { F = gv.F; delete F["f-version"]; filtroRestaurado = !!(F["f-lin"] || F["f-sub"] || F["f-dup"]); if (gv.pag && gv.pag.errores > 0 && gv.pag.ofertas > 0) pag = gv.pag; } } catch (x) { /* sin almacenamiento */ }
+    try { var gv = JSON.parse(sessionStorage.getItem("checa-vista") || "null"); if (gv && gv.F && typeof gv.F === "object") { F = gv.F; delete F["f-version"]; filtroRestaurado = !!(F["f-lin"] || F["f-sub"] || F["f-dup"]); if (gv.pag && gv.pag.errores > 0 && gv.pag.ofertas > 0) pag = gv.pag; if ([1, 7, 30, 90].indexOf(gv.dias) !== -1) dias = gv.dias; } } catch (x) { /* sin almacenamiento */ }
     var h = (location.hash || "").replace(/^#/, "").split("/"), t = traducir(h[0], h[1]);
     if (VISTAS[t[0]]) { vista = t[0]; param = t[1] || null; if (t[0] !== h[0]) { try { history.replaceState(null, "", "#" + vista + (param ? "/" + param : "")); } catch (e) { /* sin historial */ } } }
     correo = (s.user && s.user.email) || ""; document.getElementById("quien").textContent = correo || "Sesión iniciada";
