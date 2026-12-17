@@ -1740,3 +1740,12 @@ header .tit .ver-admin { margin:0; flex:none; }
 .p1-enc { height:32px; }
 .fv.p1 { height:32px; }
 .fv-w + .fv-w .fv.p1 { height:31px; min-height:31px !important; }
+
+/* V3.41: resumen y lista alineados (mismo marco y esquinas) y con filas de 32px */
+.rv-pre.tg-caja, #lista-v { border:1px solid var(--borde); border-radius:18px; }
+.rv-pre.tg-caja { padding:0; overflow:hidden; }
+.rv-tabla.tg { margin:0; width:100%; }
+.rv-tabla.tg tr, .rv-tabla.tg th, .rv-tabla.tg td { height:32px; }
+.rv-tabla.tg thead th[rowspan], .rv-tabla.tg thead td[rowspan] { height:64px; }
+.tg .tg-g { height:31px; }
+.tg .tg-tot .tg-g { height:100%; }
