@@ -1775,3 +1775,27 @@ header .tit .ver-admin { margin:0; flex:none; }
 .lectura-universal [data-lectura-seccion]{min-width:0}
 .lectura-universal--error .ficha-meta,.lectura-universal--captura #rev-tablero{margin-top:0}
 @media(max-width:700px){.lectura-universal__top{gap:6px}}}
+
+/* V3.44: tabla «¿Quién tuvo razón?» con Tarifa, Recogida, Viaje y Total (diseño de Eduardo, 17 dic). */
+.rv-t3{background:var(--tablero);border:1px solid var(--borde);border-radius:20px;padding:10px 8px 8px;min-width:0}
+.rv-t3 h3{margin:0 0 4px;text-align:center;font:800 clamp(14px,3.8vw,18px) "Bricolage Grotesque",system-ui,sans-serif}
+.t3-g{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-items:stretch;min-width:0}
+.t3-g > *{min-width:0}
+.t3-esq,.t3-cab{border-bottom:1px solid var(--borde)}
+.t3-cab{display:flex;align-items:center;justify-content:center;min-height:40px;margin:0;padding:0 4px;border:0;border-bottom:1px solid var(--borde);border-radius:0;background:transparent;color:var(--texto);font:800 clamp(13px,3.6vw,17px) "DM Sans",system-ui,sans-serif;box-shadow:none}
+button.t3-cab{cursor:pointer;border-radius:10px 10px 0 0}
+button.t3-cab.rec{background:var(--ok-f);color:var(--verde)}
+button.t3-cab[disabled]{opacity:.45}
+.t3-cab + .t3-cab,.t3-v + .t3-v{border-left:1px solid var(--borde)}
+.t3-l{display:flex;align-items:center;padding:0 6px 0 2px;font:500 clamp(10px,2.9vw,14px) "DM Sans",system-ui,sans-serif;color:var(--tenue);white-space:nowrap}
+.t3-l.fuerte{font-weight:800;color:var(--texto)}
+.t3-v{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;padding:5px 2px;min-height:30px;align-content:center;text-align:center;border-left:1px solid var(--borde)}
+.t3-v b{font:800 clamp(12px,3.6vw,18px) "Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
+.t3-v small{font:600 clamp(9px,2.6vw,13px) "DM Sans",system-ui,sans-serif;white-space:pre}
+.t3-v.t b{font:700 clamp(10px,2.8vw,13px) "DM Sans",system-ui,sans-serif;white-space:normal}
+.t3-v.ok{color:var(--verde)} .t3-v.ne{color:var(--amarillo)} .t3-v.nd{color:var(--gris)}
+.t3-v.toca{cursor:pointer} .t3-v.toca:active{background:var(--panel)}
+.t3-g > .t3-l.fuerte,.t3-g > .t3-l.fuerte + .t3-v,.t3-g > .t3-l.fuerte + .t3-v + .t3-v{min-height:44px}
+.t3-l.fuerte + .t3-v b,.t3-l.fuerte + .t3-v + .t3-v b{font-size:clamp(14px,4.2vw,21px)}
+.t3-sec{grid-column:1/-1;background:var(--panel);text-align:center;padding:4px;font:700 clamp(11px,3vw,14px) "DM Sans",system-ui,sans-serif;color:var(--texto)}
+.rv-t3 .rv-pista{margin:6px 0 0;text-align:center;font:500 11px "DM Sans",system-ui,sans-serif;color:var(--gris)}

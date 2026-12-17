@@ -1100,38 +1100,48 @@
   // números que se tocan para corregir, el botón de leer con IA y «No es oferta». Cada pantalla pasa sus propios veredictos.
   // o = { ocr, ia (lectura mostrada), iaVig, decide, off, rec ("ocr"|"ia"), leer {listo, pidiendo, off, onclick}, alOcr, alIa, alCorregir, alNoOferta, bloqueo }
   function pilaRevision(o) {
-    var num = function (v) { return v !== null && v !== undefined && v !== ""; };
+    var num = function (v) { return v !== null && v !== undefined && v !== "" && !isNaN(Number(v)); };
     var SV = o.ia, vig = !!o.iaVig, ocr = o.ocr || {};
     var hayIa = !!SV && (!vig || ["tarifa", "km", "min"].some(function (k) { return num(SV[k]); }));
     var iaCompleta = hayIa && vig && ["tarifa", "km", "min"].every(function (k) { return num(SV[k]) && Number(SV[k]) > 0; });
     var noTxt = SV && !vig ? (SV.estado === "vencida" ? "oferta vencida" : SV.estado === "aceptada" ? "ya tomada" : "no es oferta") : null;
-    function celda(k, v, cls) { var u = k === "tarifa" ? null : k === "km" ? "km" : "min";
-      return el("div", { clase: "rv-v " + cls }, [el("b", { texto: !num(v) ? "—" : (k === "tarifa" ? "$" + Number(v).toFixed(2) : String(+Number(v).toFixed(2))) }), u ? el("small", { texto: u }) : null]); }
-    var colO = [], colI = [];
-    [["tarifa", 0.01], ["km", 0.15], ["min", 1]].forEach(function (m) {
-      var ov = ocr[m[0]], iv = hayIa && vig ? SV[m[0]] : undefined;
-      var cls = !hayIa ? "nd" : !vig ? "ne" : num(ov) && num(iv) && Math.abs(Number(ov) - Number(iv)) <= m[1] ? "ok" : "ne";
-      colO.push(celda(m[0], ov, cls));
-      colI.push(!hayIa ? celda(m[0], null, "nd") : !vig ? el("div", { clase: "rv-v ne" }, [el("small", { texto: noTxt })]) : celda(m[0], iv, cls));
-    });
-    var tabla = el("div", { clase: "rv-cmp", id: "comparar" });
+    // V3.44: km y min son el total del pop-up; recKm y recMin, la recogida. El viaje es total menos recogida (se calcula aquí).
+    function partes(x) {
+      x = x || {};
+      var resta = function (t, r) { if (!num(t) || !num(r)) return null; var v = +(Number(t) - Number(r)).toFixed(1); return v < 0 ? null : v; };
+      return { tarifa: x.tarifa, recKm: x.recKm, recMin: x.recMin, viaKm: resta(x.km, x.recKm), viaMin: resta(x.min, x.recMin), km: x.km, min: x.min };
+    }
+    var PO = partes(ocr), PI = hayIa && vig ? partes(SV) : {};
+    var TOL3 = { tarifa: 0.01, recKm: 0.15, viaKm: 0.15, km: 0.15, recMin: 1, viaMin: 1, min: 1 };
+    var UNI = { recKm: "km", viaKm: "km", km: "km", recMin: "min", viaMin: "min", min: "min" };
+    function celda(k, v, cls) {
+      if (!num(v)) return el("div", { clase: "t3-v nd" }, [el("b", { texto: "—" })]);
+      return el("div", { clase: "t3-v" + (cls ? " " + cls : "") }, [el("b", { texto: k === "tarifa" ? "$" + Number(v).toFixed(2) : UNI[k] === "km" ? Number(v).toFixed(1) : String(Math.round(Number(v))) }), UNI[k] ? el("small", { texto: " " + UNI[k] }) : null]);
+    }
+    var filas = [];
+    function fila(k, etiqueta, fuerte) {
+      var ov = PO[k], iv = PI[k], cls = num(ov) && num(iv) ? (Math.abs(Number(ov) - Number(iv)) <= TOL3[k] ? "ok" : "ne") : "";
+      var cIa = !hayIa ? celda(k, null) : !vig ? (k === "tarifa" ? el("div", { clase: "t3-v ne t" }, [el("b", { texto: noTxt })]) : celda(k, null)) : celda(k, iv, cls);
+      filas.push(el("span", { clase: "t3-l" + (fuerte ? " fuerte" : ""), texto: etiqueta }), celda(k, ov, !hayIa ? "" : !vig ? "ne" : cls), cIa);
+    }
+    function seccion(t) { filas.push(el("div", { clase: "t3-sec", texto: t })); }
+    fila("tarifa", "Tarifa", true);
+    seccion("Recogida"); fila("recKm", "Distancia"); fila("recMin", "Tiempo");
+    seccion("Viaje"); fila("viaKm", "Distancia"); fila("viaMin", "Tiempo");
+    seccion("Total"); fila("km", "Distancia"); fila("min", "Tiempo");
+    var off = !!o.off;
+    var cab = o.decide ? [
+      el("button", { type: "button", id: "rev-correcta", clase: "t3-cab" + (o.rec === "ocr" ? " rec" : ""), disabled: off ? "" : null, onclick: o.alOcr }, ["OCR"]),
+      el("button", { type: "button", id: "rev-ia-razon", clase: "t3-cab" + (o.rec === "ia" ? " rec" : ""), disabled: off || !hayIa || (vig && !iaCompleta) ? "" : null, title: !hayIa ? "Primero toca «Leer con IA»" : null, onclick: o.alIa }, ["IA"])]
+      : [el("span", { clase: "t3-cab", texto: "OCR" }), el("span", { clase: "t3-cab", texto: "IA" })];
+    var rejilla = el("div", { clase: "t3-g" }, [el("span", { clase: "t3-esq", "aria-hidden": "true" })].concat(cab, filas));
+    var tabla = el("div", { clase: "rv-t3" + (o.decide ? " con-razon" : ""), id: "comparar" }, [o.decide ? el("h3", { texto: "¿Quién tuvo razón?" }) : null, rejilla]);
     var leer = !o.leer ? null : el("div", { clase: "ficha-colsug" }, [o.leer.listo ? el("button", { type: "button", id: "rev-ia-listo", clase: "ia-btn ok", disabled: "" }, [icoOkV(), "Verificado"])
       : el("button", { type: "button", id: "rev-ia", clase: "ia-btn", disabled: o.leer.pidiendo || o.leer.off ? "" : null, texto: o.leer.pidiendo ? "Leyendo la imagen…" : hayIa ? "Leer otra vez con IA" : "Leer con IA", onclick: o.leer.onclick })]);
-    if (!o.decide) {
-      colO.unshift(el("div", { clase: "rv-h", texto: "OCR" })); colI.unshift(el("div", { clase: "rv-h", texto: "IA" }));
-      tabla.appendChild(el("div", { clase: "rv-col" }, colO)); tabla.appendChild(el("div", { clase: "rv-col" }, colI));
-      return el("div", { clase: "rv-pila" }, [tabla, leer, o.bloqueo || null]);
-    }
-    var off = !!o.off;
-    tabla.classList.add("con-razon");
-    tabla.appendChild(el("h3", { texto: "¿Quién tuvo razón?" }));
-    tabla.appendChild(el("div", { clase: "rv-dos" }, [
-      el("button", { type: "button", id: "rev-correcta", clase: "rv-b" + (o.rec === "ocr" ? " rec" : ""), disabled: off ? "" : null, onclick: o.alOcr }, ["OCR"]),
-      el("button", { type: "button", id: "rev-ia-razon", clase: "rv-b" + (o.rec === "ia" ? " rec" : ""), disabled: off || !hayIa || (vig && !iaCompleta) ? "" : null, title: !hayIa ? "Primero toca «Leer con IA»" : null, onclick: o.alIa }, ["IA"])]));
-    tabla.appendChild(el("div", { clase: "rv-col" }, colO)); tabla.appendChild(el("div", { clase: "rv-col" }, colI));
+    if (!o.decide) return el("div", { clase: "rv-pila" }, [tabla, leer, o.bloqueo || null]);
     // Corregir manualmente vive en los números: tocar cualquiera abre la ventana de corrección.
     if (!off) {
-      tabla.querySelectorAll(".rv-v").forEach(function (v) {
+      rejilla.querySelectorAll(".t3-v").forEach(function (v) {
         v.classList.add("toca"); v.setAttribute("role", "button"); v.setAttribute("tabindex", "0");
         v.addEventListener("click", o.alCorregir);
         v.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); v.click(); } });
@@ -1611,7 +1621,7 @@
       // V3.43: una sola pantalla para todas las lecturas (también cuando la IA y el OCR coinciden). Mismos veredictos de siempre.
       var iaCompleta = !!SV && vigS && ["tarifa", "km", "min"].every(function (k) { return SV[k] !== null && SV[k] !== undefined && SV[k] > 0; });
       var iaIgualOcr = iaCompleta && ["tarifa", "km", "min"].every(function (k) { return pop[k] !== null && pop[k] !== undefined && Number(SV[k]) === Number(pop[k]); });
-      var pila = pilaRevision({ ocr: pop, ia: SV, iaVig: vigS, decide: esRevisor, off: off, rec: recAcc === "ok" ? "ocr" : recAcc ? "ia" : null,
+      var pila = pilaRevision({ ocr: { tarifa: pop.tarifa, km: pop.km, min: pop.min, recKm: L.recKm, recMin: L.recMin }, ia: SV, iaVig: vigS, decide: esRevisor, off: off, rec: recAcc === "ok" ? "ocr" : recAcc ? "ia" : null,
         leer: { listo: !!S, pidiendo: estado.pidiendo, off: !esRevisor, onclick: pedirIA },
         alOcr: function () { guardar({ resultado: "correcta" }); },
         alIa: function () { if (!vigS) hojaFalso(SV.estado === "vencida" ? "vencida" : "no_oferta"); else if (iaIgualOcr) guardar({ resultado: "correcta" }); else guardar({ resultado: "valores_mal", tarifa: SV.tarifa, km: SV.km, min: SV.min, nota: "IA tuvo razón" }); },
@@ -1626,7 +1636,7 @@
       var recTxt = [rec("recKm", "km"), rec("recMin", "min")].filter(Boolean);
       var avisoListo = progresoTxt();
       if (avisoListo) cuerpo.appendChild(el("div", { clase: "rev-meta-listo" + (avisoListo.indexOf("Listo") === 0 ? " ok" : ""), id: "rev-progreso-vis", texto: avisoListo }));
-      fichaLado(filaP, [hMas, el("div", { clase: "ficha-lista" }, [recTxt.length ? fichaAcc("Recogida", null, recTxt.map(function (t) { return el("div", { clase: "detalle", texto: t }); }), false, "rev-recogida") : null, fichaAcc("Cómo va la revisión", hechas + " de " + tot, [el("div", { clase: "progreso-v3" }, [el("span", { clase: "medidor" }, [barra]), el("span", { texto: hechas + " de " + tot + " · 10.82" })]),
+      fichaLado(filaP, [hMas, el("div", { clase: "ficha-lista" }, [fichaAcc("Cómo va la revisión", hechas + " de " + tot, [el("div", { clase: "progreso-v3" }, [el("span", { clase: "medidor" }, [barra]), el("span", { texto: hechas + " de " + tot + " · 10.82" })]),
         el("div", { clase: "detalle meta-color", texto: esPre() ? (revNivel === "pre_f" ? "Filtros: " + (estado.cola || {}).total + " capturas · cada una cuenta como revisión humana" : revNivel === "pre_mu" ? "Muestra de Revisado: " + ((estado.mrev || {}).hechas || 0) + " de " + ((estado.mrev || {}).total || 0) + " revisadas · " + ((estado.mrev || {}).errores || 0) + " con error · cada una cuenta como revisión humana" : revNivel === "pre_no" ? "Discrepancias: faltan " + ((estado.pre || {}).discrepancias || 0) + " · cada una cuenta como revisión humana" : "Revisados: la IA y el OCR leyeron lo mismo · confirmar o corregir cuenta como revisión humana") : revNivel === "azar" ? "Muestra al azar: " + (estado.rev.azar || 0) + " revisadas, faltan " + (estado.pend.azar || 0) : rotulo[1] + ": " + (estado.rev[revNivel] || 0) + " de " + REV_META + " para la meta de este color" }),
         progresoTxt() ? el("div", { clase: "detalle", id: "rev-progreso", texto: progresoTxt() }) : null,
         muestraTxt() ? el("div", { clase: "detalle", id: "rev-muestra", texto: muestraTxt() }) : null,
