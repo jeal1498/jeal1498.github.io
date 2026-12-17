@@ -1831,7 +1831,7 @@
   function sumarHoy(k) { try { localStorage.setItem("rev-dia", JSON.stringify({ f: claveDia(), n: Math.max(0, hoyN() + k) })); } catch (x) { /* sin almacenamiento: solo no se recuerda */ } }
   // ---------- V3.16: tabla de resumen arriba de Hoy y Revisar (boceto de Eduardo) ----------
   var TG_FILAS = [["verde", "Aceptar"], ["amarillo", "Considerar"], ["rojo", "Rechazar"], ["error", "Errores"]];
-  var TG_GRUPOS = [["pend", "Revisar"], ["pre_si", "Revisadas"], ["rev", "Hechas"]];
+  var TG_GRUPOS = [["pend", "IA + OCR = ×"], ["pre_si", "IA + OCR = ✓"], ["rev", "Verificado"]];
   function datosGeneral(pide) {
     var v = verG || null;
     return Promise.all([pide("admin_prerevision_tabla", { p_version: v }), pide("admin_revisar_tabla", { p_version: v, p_app: "uber" }), pide("admin_revisar_tabla", { p_version: v, p_app: "didi" })])
@@ -1848,7 +1848,7 @@
     }
     // null = no aplica; undefined = no cargó (la suma tampoco se muestra).
     function suma(l) { return l.some(function (x) { return x === undefined; }) ? undefined : l.reduce(function (t, x) { return t + (x || 0); }, 0); }
-    function n(x) { return x === null || x === undefined ? "—" : x.toLocaleString("en-US"); }
+    function n(x) { return x === undefined ? "—" : String(x || 0); }
     function irLista(kpi, tipo, col, app) {
       var igual = sel && sel.kpi === kpi && sel.tipo === tipo && sel.col === col && sel.app === app;
       F = { "f-kpi": kpi, "f-abierto": "1" };
@@ -1864,10 +1864,10 @@
       return el("button", { type: "button", id: id, clase: "tg-g", "aria-pressed": String(on), onclick: accion }, [el("span", { texto: texto }), total === null ? null : el("b", { texto: n(total) })]);
     }
     var activo = sel ? sel.kpi : "pend";
-    var c1 = el("tr", {}, [el("th", { rowspan: "2", clase: "tg-tipo tg-esq" }, [el("button", { type: "button", id: "tg-version", clase: "tg-ver", "aria-haspopup": "dialog", "aria-label": "Versión: " + (verG ? "v" + verG : "Todas"), onclick: abrirPeriodo },
-      [verG ? "v" + verG : "Todas"])])].concat(TG_GRUPOS.map(function (g) {
-      return el("th", { colspan: "2", clase: "tg-sep" + (activo === g[0] ? " tg-on" : "") }, [cab("tg-" + g[0], g[1], todas(g[0]), activo === g[0], function () { irLista(g[0], "", "", ""); })]);
-    }), [el("th", { rowspan: "2", clase: "tg-sep tg-tot" + (activo === "todo" ? " tg-on" : "") }, [cab("tg-todo", "Total", null, activo === "todo", function () { irLista("todo", "", "", ""); })])]));
+    var c1 = el("tr", {}, [el("td", { rowspan: "2", clase: "tg-tipo" })].concat(TG_GRUPOS.map(function (g) {
+      return el("th", { colspan: "2", clase: "tg-sep" + (activo === g[0] ? " tg-on" : "") }, [cab("tg-" + g[0], g[1], null, activo === g[0], function () { irLista(g[0], "", "", ""); })]);
+    }), [el("th", { rowspan: "2", clase: "tg-sep tg-tot" }, [el("button", { type: "button", id: "tg-version", clase: "tg-ver", "aria-haspopup": "dialog", "aria-label": "Versión: " + (verG ? "v" + verG : "Todas"), onclick: abrirPeriodo },
+      [verG ? "v" + verG : "Todas"])])]));
     var c2 = el("tr", { clase: "tg-apps" }, [].concat.apply([], TG_GRUPOS.map(function () { return [el("th", { clase: "tg-sep", texto: "Uber" }), el("th", { texto: "DiDi" })]; })));
     var filas = TG_FILAS.map(function (f) {
       var vals = [];
@@ -1877,14 +1877,15 @@
         return el("td", { clase: (k ? "" : "tg-sep") + (accion ? " tg-toca" : "") + (on ? " tg-on" : ""), "data-c": f[0] + "-" + g[0] + "-" + app, onclick: accion, texto: n(v) });
       }); }));
       var onF = !!sel && !sel.app && (f[0] === "error" ? sel.tipo === "error" : sel.col === f[0]);
-      return el("tr", {}, [el("th", { clase: "tg-tipo" + (onF ? " tg-on" : ""), scope: "row" }, [el("button", { type: "button", clase: "tg-pill n-" + f[0], "aria-pressed": String(onF), texto: f[1],
+      return el("tr", {}, [el("th", { clase: "tg-tipo" + (onF ? " tg-on" : ""), scope: "row" }, [el("button", { type: "button", clase: "tg-fila", "aria-pressed": String(onF), texto: f[1],
         onclick: function () { irLista(activo, f[0] === "error" ? "error" : "pop", f[0] === "error" ? "" : f[0], ""); } })])].concat(celdas, [el("td", { clase: "tg-sep tg-tot", texto: n(suma(vals)) })]));
     });
-    var pie = el("tr", { clase: "tg-pie" }, [el("th", { clase: "tg-tipo", scope: "row", texto: "Total" })].concat(
+    var pie = el("tr", { clase: "tg-pie" }, [el("td", { rowspan: "2", clase: "tg-tipo" })].concat(
       [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
         return el("td", { clase: k ? "" : "tg-sep", texto: n(suma(TG_FILAS.map(function (f) { return valor1(f[0], g[0], app); }))) }); }); })),
-      [el("td", { clase: "tg-sep tg-tot", texto: n(suma(TG_GRUPOS.map(function (g) { return todas(g[0]); }))) })]));
-    var tabla = el("table", { clase: "rv-tabla tg", id: "tabla-general" }, [el("thead", {}, [c1, c2]), el("tbody", {}, filas.concat([pie]))]);
+      [el("td", { rowspan: "2", clase: "tg-sep tg-tot" + (activo === "todo" ? " tg-on" : "") }, [cab("tg-todo", n(suma(TG_GRUPOS.map(function (g) { return todas(g[0]); }))), null, activo === "todo", function () { irLista("todo", "", "", ""); })])]));
+    var pieGrupos = el("tr", { clase: "tg-grupos" }, TG_GRUPOS.map(function (g) { return el("td", { colspan: "2", clase: "tg-sep", texto: n(todas(g[0])) }); }));
+    var tabla = el("table", { clase: "rv-tabla tg", id: "tabla-general" }, [el("thead", {}, [c1, c2]), el("tbody", {}, filas.concat([pie, pieGrupos]))]);
     // Cuántos casos promete la tabla para ese filtro: es el total que anuncia la lista.
     tabla.contar = function (kpi, tipo, col, app) {
       var grupos = kpi === "todo" ? ["pend", "pre_si", "rev"] : [kpi];
