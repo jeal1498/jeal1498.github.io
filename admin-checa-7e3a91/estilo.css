@@ -1833,3 +1833,24 @@ h2.sec-v3{margin-top:22px;scroll-margin-top:12px}
 .proximamente b{color:var(--gris)}
 .proximamente small{color:var(--tenue);line-height:1.4}
 #mas-numeros > summary{cursor:pointer}
+/* V3.48: Calidad más compacta */
+h2.sec-v3{margin:14px 0 6px;font-size:15px}
+.caja-v3.efe,.caja-v3.filas-e{padding:10px 12px}
+.efe{gap:6px}
+.efe-l{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.efe-num{font-size:30px}
+.efe-barra{height:8px}
+.efe small{font-size:12px;line-height:1.3}
+.fila-e{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.4em;gap:8px;align-items:center;padding:3px 0}
+.fila-e span{font:600 13px "DM Sans",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila-e span small{color:var(--gris);font-weight:500}
+.fila-e .p{height:8px;border-radius:4px;background:var(--panel);overflow:hidden}
+.fila-e .p i{display:block;height:100%;background:var(--gris)}
+.fila-e.ok .p i{background:var(--verde)} .fila-e.aviso .p i{background:var(--amarillo)}
+.fila-e b{font:700 13px "JetBrains Mono",ui-monospace,monospace;text-align:right}
+.gris-1{margin:2px 0 0;font-size:12px;color:var(--gris);line-height:1.3}
+.alarma-1{display:flex;align-items:center;gap:8px;margin:0;font-size:13px}
+.alarma-1 i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--gris)}
+.alarma-1.alta i{background:var(--rojo)} .alarma-1.alta{color:var(--rojo);font-weight:600} .alarma-1.ok-v i{background:var(--verde)}
+.mas-det{margin-top:6px}
+.mas-det > summary{cursor:pointer;font-size:13px;color:var(--tenue);padding:6px 0}

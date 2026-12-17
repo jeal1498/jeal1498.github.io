@@ -696,7 +696,7 @@
     if (!filas) return versiones;
     return versiones.map(function (v) { var t = totalesCal(filas, v.version); return Object.assign({}, v, { con_referencia: t.rev, coinciden: t.ok }); });
   }
-  // ---------- V3.47: Calidad en una sola página (9 secciones) ----------
+  // ---------- V3.47: Calidad en una sola página (9 secciones). V3.48: más compacta ----------
   var SEC_CAL = { resumen: "sec-efectividad", versiones: "sec-versiones", arreglos: "arreglos", ia: "sec-ia", conductores: "sec-conductores" };
   function pctE(q) { return q === null || q === undefined ? "—" : Math.round(q * 100) + " %"; }
   function nfmt(n) { return Number(n || 0).toLocaleString("en-US"); }
@@ -709,16 +709,19 @@
       peor: conSol && pend ? num / (den + pend) : null, mejor: conSol && pend ? (num + pend) / (den + pend) : null };
   }
   function secH(n, t, id) { return el("h2", { clase: "sec-v3", id: id || null, texto: n + ". " + t }); }
-  function barraE(nombre, x, extra) {
+  // Una fila de una sola línea: nombre (verificadas) · barra · %. El detalle completo va en el título (al dejar el dedo encima).
+  function filaE(nombre, x, detalle) {
     var i = el("i"); i.style.width = (x.q === null ? 0 : x.q * 100) + "%";
-    return el("div", { clase: "vbar ancha " + claseAcierto(x.q, x.n) }, [el("span", {}, [nombre, el("small", { texto: extra || x.n + " verificadas" })]), el("div", { clase: "p" }, [i]), el("b", { texto: pctE(x.q) })]);
+    return el("div", { clase: "fila-e " + claseAcierto(x.q, x.n), title: detalle || (x.n + " verificadas") }, [el("span", {}, [nombre, el("small", { texto: " " + nfmt(x.n) })]), el("div", { clase: "p" }, [i]), el("b", { texto: pctE(x.q) })]);
   }
   function semanaCorta(f) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f || ""); return m ? Number(m[3]) + " " + MESES[Number(m[2]) - 1] : txt(f); }
+  function gris(t, id) { return el("p", { clase: "gris-1", id: id || null, texto: t }); }
+  function plegar(titulo, id) { var cu = el("div", { clase: "completo-cuerpo" }); return { d: el("details", { clase: "completo mas-det", id: id }, [el("summary", { texto: titulo }), cu]), c: cu }; }
   async function calidad(c) {
     skeleton(c);
     var e = await llamar("admin_efectividad", { p_version: verG || null }, true);
     var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
-    if (verG) c.appendChild(el("p", { clase: "detalle", texto: "Versión " + verG + " (las secciones 1 a 5 usan solo esta versión)." }));
+    if (verG) c.appendChild(gris("Versión " + verG + " (secciones 1 a 5)."));
     if (!e || !e.total) c.appendChild(el("div", { clase: "vacio", texto: "No se pudo calcular la efectividad." }));
     else {
       var t = e.total, a = aciertoSolas(t), E = efect(t, a);
@@ -726,51 +729,50 @@
       c.appendChild(secH(1, "Efectividad de lectura", "sec-efectividad"));
       var bi = el("i"); bi.style.width = (E.q === null ? 0 : E.q * 100) + "%";
       c.appendChild(el("div", { clase: "caja-v3 efe " + claseAcierto(E.q, E.n), id: "efectividad" }, [
-        el("div", { clase: "efe-num", texto: pctE(E.q) }),
-        el("div", { texto: E.q === null ? "Todavía no hay lecturas verificadas." : nfmt(E.bien) + " bien de " + nfmt(E.den) + (E.conSol ? " (verificadas y aceptadas solas)" : " verificadas por ti") }),
+        el("div", { clase: "efe-l" }, [el("b", { clase: "efe-num", texto: pctE(E.q) }), el("span", { texto: E.q === null ? "Sin lecturas verificadas" : nfmt(E.bien) + " bien de " + nfmt(E.den) + (E.conSol ? "" : " verificadas") })]),
         el("div", { clase: "efe-barra" }, [bi]),
-        el("small", { texto: E.conSol
-          ? (E.pend ? "Faltan " + nfmt(E.pend) + " por revisar; puede quedar entre " + pctE(E.peor) + " y " + pctE(E.mejor) + "." : "No falta nada por revisar.")
-          : "Las " + nfmt(E.sol) + " aceptadas solas se sumarán cuando haya 30 coincidencias revisadas (van " + nfmt(t.coinc_rev) + "). Faltan " + nfmt(E.pend) + " por revisar." }),
-        Number(t.sin_pre) ? el("small", { texto: nfmt(t.sin_pre) + " de las que faltan no han pasado por la IA, por eso no salen en Revisar." }) : null]));
+        el("small", { texto: "Faltan " + nfmt(E.pend) + " por revisar" + (Number(t.sin_pre) ? " (" + nfmt(t.sin_pre) + " sin IA, no salen en Revisar)" : "") + ". " +
+          (E.conSol ? (E.pend ? "Puede quedar entre " + pctE(E.peor) + " y " + pctE(E.mejor) + "." : "")
+            : "Las " + nfmt(E.sol) + " aceptadas solas se suman al revisar 30 coincidencias (van " + nfmt(t.coinc_rev) + ").") })]));
       // 2 · Tendencia por semana
       c.appendChild(secH(2, "Tendencia por semana"));
       var S = (e.semanas || []).slice(-8);
-      c.appendChild(el("div", { clase: "caja-v3", id: "tendencia" }, S.length ? S.map(function (w) {
-        var x = efect(w, a); return barraE("Semana del " + semanaCorta(w.semana), x, x.n ? x.n + " verificadas" + (Number(w.pend) ? " · " + nfmt(w.pend) + " sin revisar" : "") : nfmt(w.pend) + " sin revisar");
-      }).concat([el("div", { clase: "detalle nota-v", texto: S.length < 4 ? "Solo hay " + S.length + " semanas con datos; la tendencia se verá mejor con más semanas." : "En gris, semanas con menos de 30 verificadas." })]) : [el("div", { clase: "vacio", texto: "Sin semanas con datos." })]));
+      c.appendChild(el("div", { clase: "caja-v3 filas-e", id: "tendencia" }, S.length ? S.map(function (w) {
+        var x = efect(w, a); return filaE(semanaCorta(w.semana), x, x.n + " verificadas, " + nfmt(w.pend) + " sin revisar");
+      }).concat([gris("Número junto a la fecha: verificadas." + (S.length < 4 ? " Solo " + S.length + " semanas con datos." : ""))]) : [gris("Sin semanas con datos.")]));
       // 3 · Errores que cambian la decisión (próximamente)
       c.appendChild(secH(3, "Errores que cambian la decisión"));
-      c.appendChild(el("div", { clase: "caja-v3 proximamente", id: "decision" }, [el("b", { texto: "Próximamente" }),
-        el("small", { texto: "Para saber cuándo un error te hizo rechazar un viaje bueno, y cuánto dinero dejaste pasar, la app tiene que mandar tus límites de Aceptar y Rechazar con cada captura. Hoy solo están en el teléfono. Es un cambio en la app." })]));
+      c.appendChild(el("p", { clase: "gris-1", id: "decision", title: "Para saber cuándo un error te hizo rechazar un viaje bueno, y cuánto dinero dejaste pasar, la app tiene que mandar tus límites de Aceptar y Rechazar con cada captura. Hoy solo están en el teléfono.", texto: "Próximamente: necesita que la app mande tus límites de Aceptar y Rechazar." }));
       // 4 · Uber contra DiDi
       c.appendChild(secH(4, "Uber contra DiDi"));
       var ap = e.apps || {};
-      c.appendChild(el("div", { clase: "caja-v3", id: "uber-didi" }, [["Uber", ap.uber], ["DiDi", ap.didi]].map(function (x) { return barraE(x[0], efect(x[1] || {}, a)); })));
+      c.appendChild(el("div", { clase: "caja-v3 filas-e", id: "uber-didi" }, [["Uber", ap.uber], ["DiDi", ap.didi]].map(function (x) { var g = x[1] || {}, y = efect(g, a); return filaE(x[0], y, y.n + " verificadas, " + nfmt(g.pend) + " sin revisar"); })));
       // 5 · Alarma de la muestra
       c.appendChild(secH(5, "Alarma de la muestra"));
       var mn = Number(t.muestra_rev || 0), me = Number(t.muestra_mal || 0), mq = mn ? me / mn : null, mrojo = mq !== null && mq > 0.05;
-      c.appendChild(el("section", { clase: "alerta " + (mn < 30 ? "baja" : mrojo ? "alta" : "ok-v"), id: "muestra-aceptadas" }, [
-        el("b", { texto: mn < 30 ? "Aún sin datos suficientes" : mrojo ? "Las aceptadas solas fallan " + pctE(mq) + ": conviene parar y revisar" : "Fallan " + Math.round(mq * 100) + " de cada 100 aceptadas solas" }),
-        el("small", { texto: "Límite: 5 %. Llevas " + mn + (mn === 1 ? " revisada" : " revisadas") + " de la muestra al azar" + (mn ? ", " + me + " con error" : "") + "." + (mn < 30 ? " Se mide desde 30." : " Si pasa de 5 %, se pone en rojo.") })]));
+      c.appendChild(el("p", { clase: "alarma-1 " + (mn < 30 ? "baja" : mrojo ? "alta" : "ok-v"), id: "muestra-aceptadas", title: "Límite: 5 %. Si pasa de 5 %, se pone en rojo." }, [el("i", { "aria-hidden": "true" }),
+        el("span", { texto: (mn < 30 ? "Aún sin datos suficientes: " + mn + " de 30 revisadas" : mrojo ? "Fallan " + pctE(mq) + ", pasa del límite: conviene parar y revisar" : "Fallan " + Math.round(mq * 100) + " de cada 100 aceptadas solas") +
+          (mn ? " (" + me + " con error)" : "") + ". Límite 5 %." })]));
     }
-    // 6 a 9: lo que antes estaba en pestañas aparte
+    // 6 · Por versión (lo técnico, plegado)
     c.appendChild(secH(6, "Por versión", "sec-versiones"));
     if (e && e.versiones) {
       var aV = e.total ? aciertoSolas(e.total) : null;
-      c.appendChild(el("div", { clase: "caja-v3", id: "efe-versiones" }, e.versiones.map(function (v) {
-        var x = efect(v, aV); return barraE(v.version + (ETIQUETA_VER[v.version] ? " · " + ETIQUETA_VER[v.version] : ""), x, x.n + " verificadas" + (Number(v.pend) ? " · " + nfmt(v.pend) + " sin revisar" : ""));
-      }).concat([el("div", { clase: "detalle nota-v", texto: "Próximamente: separar la 10.171 antes y después de los arreglos (252 y 253). La app todavía no manda ese número." })])));
+      c.appendChild(el("div", { clase: "caja-v3 filas-e", id: "efe-versiones" }, e.versiones.map(function (v) {
+        var x = efect(v, aV); return filaE(v.version + (ETIQUETA_VER[v.version] ? " " + ETIQUETA_VER[v.version] : ""), x, x.n + " verificadas, " + nfmt(v.pend) + " sin revisar");
+      }).concat([gris("Próximamente: separar la 10.171 antes y después de los arreglos (252 y 253).")])));
     }
-    var s6 = el("div", { id: "cal-versiones" }), s7 = el("div", { id: "cal-ia" }), s8 = el("div", { id: "cal-conductores" }), s9c = el("div", { clase: "completo-cuerpo" });
-    c.appendChild(s6);
+    var p6 = plegar("Más detalles: arreglos, eficiencia y comparar versiones", "det-versiones"), s6 = el("div", { id: "cal-versiones" }); p6.c.appendChild(s6); c.appendChild(p6.d);
+    var s7 = el("div", { id: "cal-ia" });
     c.appendChild(secH(7, "La IA", "sec-ia")); c.appendChild(s7);
-    c.appendChild(secH(8, "Conductores y teléfonos", "sec-conductores")); c.appendChild(s8);
+    c.appendChild(secH(8, "Conductores y teléfonos", "sec-conductores"));
+    var p8 = plegar("Más detalles: conductores y teléfonos", "det-conductores"), s8 = el("div", { id: "cal-conductores" }); p8.c.appendChild(s8); c.appendChild(p8.d);
+    if (buscarEq.trim()) p8.d.open = true;
     c.appendChild(secH(9, "Números técnicos"));
-    var s9 = el("details", { clase: "completo", id: "mas-numeros" }, [el("summary", { texto: "Tiempos, reintentos, velocidad de la IA y fallas" }), s9c]); c.appendChild(s9);
-    await Promise.all([versiones(s6), ia(s7), dispositivos(s8), tecnicos(s9c)].map(function (p) { return p.catch(function (x) { if (window.console) console.error(x); }); }));
+    var p9 = plegar("Tiempos, reintentos, velocidad de la IA y fallas", "mas-numeros"); c.appendChild(p9.d);
+    await Promise.all([versiones(s6), ia(s7), dispositivos(s8), tecnicos(p9.c)].map(function (p) { return p.catch(function (x) { if (window.console) console.error(x); }); }));
     var ir0 = SEC_CAL[param], destino = ir0 && document.getElementById(ir0);
-    if (destino && destino.scrollIntoView) destino.scrollIntoView();
+    if (destino) { var dt = destino.closest ? destino.closest("details") : null; if (dt) dt.open = true; if (param === "versiones") p6.d.open = true; if (param === "conductores") p8.d.open = true; if (destino.scrollIntoView) destino.scrollIntoView(); }
   }
   async function tecnicos(c) {
     skeleton(c);
