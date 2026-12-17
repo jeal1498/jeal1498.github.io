@@ -1109,18 +1109,28 @@
     };
     await commitirPendiente(); programarVeredicto(e.id, enviar); avanzarError(e.id);
   }
+  // Contenedor único para cualquier lectura. Los renderizadores conservan sus datos y acciones específicas.
+  function encabezadoLectura(c, tipo, etiqueta, slot) {
+    c.classList.add("lectura-universal");
+    c.classList.add("lectura-universal--" + tipo);
+    c.setAttribute("data-tipo-lectura", tipo);
+    var cab = el("div", { clase: "ficha-top lectura-universal__top", "data-lectura-seccion": "encabezado" }, [
+      el("button", { type: "button", clase: "ficha-volver", "aria-label": "Volver a Revisar", onclick: function () { ir("revisar"); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" }), "Revisar"]),
+      el("span", { clase: "lectura-universal__tipo", texto: etiqueta }),
+      slot || null
+    ]);
+    c.appendChild(cab);
+    return cab;
+  }
   async function expediente(c, id) {
-    c.classList.add("lectura-universal", "lectura-universal--error");
-    c.setAttribute("data-tipo-lectura", "error-ocr");
     var enLado = c.id === "lado";
     await asegurarCola(id);
     var iCola = colaErrores.indexOf(Number(id));
     var antE = vecinoError(id, -1), sigE = vecinoError(id, 1);
-    c.appendChild(el("div", { clase: "ficha-top" }, [
-      el("button", { id: "volver", type: "button", clase: "ficha-volver", "aria-label": "Volver a la lista", onclick: function () { ir("revisar"); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" }), "Revisar"]),
-      iCola >= 0 ? el("span", { clase: "ficha-pos", id: "exp-pos", texto: (dirCola === 1 ? iCola + 1 : colaErrores.length - iCola) + " de " + colaErrores.length }) : null,
-      iCola >= 0 ? el("button", { type: "button", id: "err-anterior", clase: "ficha-nv", "aria-label": "Error anterior", disabled: antE ? null : "", onclick: function () { ir("errores", String(antE)); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" })]) : null,
-      iCola >= 0 ? el("button", { type: "button", id: "err-siguiente", clase: "ficha-nv sig", "aria-label": "Error siguiente", disabled: sigE ? null : "", onclick: function () { ir("errores", String(sigE)); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" })]) : null]));
+    var cabLectura = encabezadoLectura(c, "error", "Error OCR");
+    cabLectura.appendChild(iCola >= 0 ? el("span", { clase: "ficha-pos", id: "exp-pos", texto: (dirCola === 1 ? iCola + 1 : colaErrores.length - iCola) + " de " + colaErrores.length }) : null);
+    cabLectura.appendChild(iCola >= 0 ? el("button", { type: "button", id: "err-anterior", clase: "ficha-nv", "aria-label": "Error anterior", disabled: antE ? null : "", onclick: function () { ir("errores", String(antE)); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" })]) : null);
+    cabLectura.appendChild(iCola >= 0 ? el("button", { type: "button", id: "err-siguiente", clase: "ficha-nv sig", "aria-label": "Error siguiente", disabled: sigE ? null : "", onclick: function () { ir("errores", String(sigE)); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" })]) : null);
     var e = await llamar("admin_error", { id: id });
     if (!e) return;
     var lec = e.lector || {}, ia = e.ia || {}, hu = e.veredicto_humano || {};
@@ -1400,12 +1410,8 @@
     if (abierto) d.open = true; return d;
   }
   async function capturas(c) {
-    c.classList.add("lectura-universal", "lectura-universal--captura");
-    c.setAttribute("data-tipo-lectura", "captura");
     var slot = el("span", { clase: "ficha-slot" });
-    c.appendChild(el("div", { clase: "ficha-top lectura-universal__top" }, [
-      el("button", { type: "button", clase: "ficha-volver", "aria-label": "Volver a Revisar", onclick: function () { ir("revisar"); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" }), "Revisar"]),
-      slot]));
+    encabezadoLectura(c, "captura", "Revisión de captura", slot);
     var esRevisor = !!(yo && yo.rol === "revisor");
     var cuerpo = el("div", { id: "rev-cuerpo" }); c.appendChild(cuerpo);
     var estado = { items: [], hist: [], pend: {}, rev: {}, actual: null, url: null, blob: null, ultima: null, ocupado: false, sug: null, pidiendo: false, prec: null, prog: null };
