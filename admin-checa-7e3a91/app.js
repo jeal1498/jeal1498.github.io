@@ -1110,6 +1110,8 @@
     await commitirPendiente(); programarVeredicto(e.id, enviar); avanzarError(e.id);
   }
   async function expediente(c, id) {
+    c.classList.add("lectura-universal", "lectura-universal--error");
+    c.setAttribute("data-tipo-lectura", "error-ocr");
     var enLado = c.id === "lado";
     await asegurarCola(id);
     var iCola = colaErrores.indexOf(Number(id));
@@ -1398,8 +1400,11 @@
     if (abierto) d.open = true; return d;
   }
   async function capturas(c) {
+    c.classList.add("lectura-universal", "lectura-universal--captura");
+    c.setAttribute("data-tipo-lectura", "captura");
     var slot = el("span", { clase: "ficha-slot" });
-    c.appendChild(el("div", { clase: "ficha-top" }, [
+    c.appendChild(el("div", { clase: "ficha-top lectura-universal__top" }, [
+      el("button", { type: "button", clase: "ficha-volver", "aria-label": "Volver a Revisar", onclick: function () { ir("revisar"); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" }), "Revisar"]),
       slot]));
     var esRevisor = !!(yo && yo.rol === "revisor");
     var cuerpo = el("div", { id: "rev-cuerpo" }); c.appendChild(cuerpo);
