@@ -1749,3 +1749,6 @@ header .tit .ver-admin { margin:0; flex:none; }
 .rv-tabla.tg thead th[rowspan], .rv-tabla.tg thead td[rowspan] { height:64px; }
 .tg .tg-g { height:31px; }
 .tg .tg-tot .tg-g { height:100%; }
+
+/* V3.42: en dos columnas el resumen y la lista arrancan a la misma altura */
+@media (orientation:landscape) and (min-width:900px) and (min-height:560px) { .rev-cols > .col-a > .tg-caja, .rev-cols > .col-b > #lista-v { margin-top:0; } }
