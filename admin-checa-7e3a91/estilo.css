@@ -1771,3 +1771,13 @@ header .tit .ver-admin { margin:0; flex:none; }
 @media (min-width:701px) and (max-width:999px) {
   .lectura-universal .ficha-fila { grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr); }
 }
+
+
+/* Lecturas: un único encabezado y marco para errores OCR y capturas; el contenido interno conserva sus acciones propias. */
+.lectura-universal{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lectura-universal__top{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.lectura-universal__tipo{font-weight:800;font-size:14px;letter-spacing:.01em;color:var(--texto);white-space:nowrap}
+.lectura-universal__top .ficha-slot{margin-left:auto;min-width:0}
+.lectura-universal [data-lectura-seccion]{min-width:0}
+.lectura-universal--error .ficha-meta,.lectura-universal--captura #rev-tablero{margin-top:0}
+@media(max-width:700px){.lectura-universal__top{gap:6px}.lectura-universal__tipo{font-size:13px}.lectura-universal .ficha-fila{grid-template-columns:minmax(0,1fr)}}
