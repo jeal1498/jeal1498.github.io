@@ -1752,3 +1752,22 @@ header .tit .ver-admin { margin:0; flex:none; }
 
 /* V3.42: en dos columnas el resumen y la lista arrancan a la misma altura */
 @media (orientation:landscape) and (min-width:900px) and (min-height:560px) { .rev-cols > .col-a > .tg-caja, .rev-cols > .col-b > #lista-v { margin-top:0; } }
+
+
+/* ===== Pantalla universal de lecturas: estructura común para OCR y revisión de capturas ===== */
+.lectura-universal { --lectura-gap:14px; min-width:0; }
+.lectura-universal .ficha-top { display:flex; align-items:center; gap:8px; min-height:48px; }
+.lectura-universal .ficha-fila { margin-top:var(--lectura-gap); }
+.lectura-universal .ficha-cap,
+.lectura-universal .ficha-col,
+.lectura-universal .ficha-lado { min-width:0; }
+.lectura-universal .ficha-lista { margin-top:var(--lectura-gap); }
+.lectura-universal [data-lectura-seccion] { min-width:0; }
+.lectura-universal__top .ficha-slot { margin-left:auto; min-width:0; }
+@media (max-width:700px) {
+  .lectura-universal .ficha-fila { grid-template-columns:minmax(0,1fr); }
+  .lectura-universal .ficha-cap { aspect-ratio: 9 / 14; max-height:62vh; }
+}
+@media (min-width:701px) and (max-width:999px) {
+  .lectura-universal .ficha-fila { grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr); }
+}
