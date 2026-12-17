@@ -11,7 +11,7 @@
   var MODULOS = [["hoy", "Hoy", "Hoy"], ["revisar", "Revisar", "Revisar"], ["calidad", "Calidad", "Calidad"], ["ajustes", "Ajustes", "Ajustes"]];
   // Subpestañas: [id, nombre]. La primera es la que se abre por omisión.
   var SUB_PREGUNTA = { resumen: "¿La app está leyendo bien las ofertas?", versiones: "¿La versión nueva lee mejor que la anterior?", ia: "¿La IA ayuda a revisar o solo gasta?", conductores: "¿A quién le falla más la lectura?" };
-  var SUBS = { calidad: [["resumen", "Resumen"], ["versiones", "Versiones"], ["ia", "IA"], ["conductores", "Conductores"]] };
+  var SUBS = {}; // V3.47: Calidad ya no tiene subpestañas; #calidad/versiones, /ia, /conductores bajan a su sección.
   // Rutas de antes (#errores, #ofertas…) → [pestaña, subpestaña]. Mantienen vivos los enlaces guardados.
   var ANTIGUAS = { inicio: ["hoy", null], errores: ["revisar", null], ofertas: ["revisar", "historial"], versiones: ["calidad", "versiones"],
                    dispositivos: ["calidad", "conductores"], ia: ["calidad", "ia"], config: ["ajustes", null] };
@@ -437,7 +437,7 @@
       caja.appendChild(el("div", { clase: "flujo-fila" }, [el("small", { texto: "Problema en curso" }), el("b", { id: "flujo-curso", texto: j.en_curso && j.en_curso.problema ? j.en_curso.problema : "Ninguno por ahora" })]));
       caja.appendChild(el("div", { clase: "flujo-fila" }, [el("small", { texto: "Próximo informe" }), el("b", { id: "flujo-informe", texto: pi ? pi.texto : "—" })]));
       if (ult) caja.appendChild(el("div", { clase: "flujo-fila" }, [el("small", { texto: "Último arreglo" }), el("span", { texto: ult.app + " · " + ult.titulo + " (" + ult.arregladas + " arregladas, " + ult.rotas + " rotas)" })]));
-      caja.appendChild(el("div", { clase: "detalle" }, [enlace("Ver todos los arreglos ›", "calidad", "versiones")]));
+      caja.appendChild(el("div", { clase: "detalle" }, [enlace("Ver todos los arreglos ›", "calidad", "arreglos")]));
     });
     return caja;
   }
@@ -696,51 +696,94 @@
     if (!filas) return versiones;
     return versiones.map(function (v) { var t = totalesCal(filas, v.version); return Object.assign({}, v, { con_referencia: t.rev, coinciden: t.ok }); });
   }
-  async function resumen(c) {
+  // ---------- V3.47: Calidad en una sola página (9 secciones) ----------
+  var SEC_CAL = { resumen: "sec-efectividad", versiones: "sec-versiones", arreglos: "arreglos", ia: "sec-ia", conductores: "sec-conductores" };
+  function pctE(q) { return q === null || q === undefined ? "—" : Math.round(q * 100) + " %"; }
+  function nfmt(n) { return Number(n || 0).toLocaleString("en-US"); }
+  // Acierto de las aceptadas solas: el de las coincidencias que una persona revisó (desde 30 casos).
+  function aciertoSolas(t) { var n = Number(t.coinc_rev || 0); return n >= 30 ? Number(t.coinc_bien || 0) / n : null; }
+  function efect(g, a) {
+    var bien = Number(g.bien || 0), mal = Number(g.mal || 0), sol = Number(g.solas || 0), pend = Number(g.pend || 0), ver = bien + mal;
+    var conSol = a !== null && sol > 0, num = bien + (conSol ? sol * a : 0), den = ver + (conSol ? sol : 0);
+    return { q: den ? num / den : null, n: ver, bien: Math.round(num), den: den, conSol: conSol, sol: sol, pend: pend,
+      peor: conSol && pend ? num / (den + pend) : null, mejor: conSol && pend ? (num + pend) / (den + pend) : null };
+  }
+  function secH(n, t, id) { return el("h2", { clase: "sec-v3", id: id || null, texto: n + ". " + t }); }
+  function barraE(nombre, x, extra) {
+    var i = el("i"); i.style.width = (x.q === null ? 0 : x.q * 100) + "%";
+    return el("div", { clase: "vbar ancha " + claseAcierto(x.q, x.n) }, [el("span", {}, [nombre, el("small", { texto: extra || x.n + " verificadas" })]), el("div", { clase: "p" }, [i]), el("b", { texto: pctE(x.q) })]);
+  }
+  function semanaCorta(f) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f || ""); return m ? Number(m[3]) + " " + MESES[Number(m[2]) - 1] : txt(f); }
+  async function calidad(c) {
+    skeleton(c);
+    var e = await llamar("admin_efectividad", { p_version: verG || null }, true);
+    var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
+    if (verG) c.appendChild(el("p", { clase: "detalle", texto: "Versión " + verG + " (las secciones 1 a 5 usan solo esta versión)." }));
+    if (!e || !e.total) c.appendChild(el("div", { clase: "vacio", texto: "No se pudo calcular la efectividad." }));
+    else {
+      var t = e.total, a = aciertoSolas(t), E = efect(t, a);
+      // 1 · Efectividad de lectura
+      c.appendChild(secH(1, "Efectividad de lectura", "sec-efectividad"));
+      var bi = el("i"); bi.style.width = (E.q === null ? 0 : E.q * 100) + "%";
+      c.appendChild(el("div", { clase: "caja-v3 efe " + claseAcierto(E.q, E.n), id: "efectividad" }, [
+        el("div", { clase: "efe-num", texto: pctE(E.q) }),
+        el("div", { texto: E.q === null ? "Todavía no hay lecturas verificadas." : nfmt(E.bien) + " bien de " + nfmt(E.den) + (E.conSol ? " (verificadas y aceptadas solas)" : " verificadas por ti") }),
+        el("div", { clase: "efe-barra" }, [bi]),
+        el("small", { texto: E.conSol
+          ? (E.pend ? "Faltan " + nfmt(E.pend) + " por revisar; puede quedar entre " + pctE(E.peor) + " y " + pctE(E.mejor) + "." : "No falta nada por revisar.")
+          : "Las " + nfmt(E.sol) + " aceptadas solas se sumarán cuando haya 30 coincidencias revisadas (van " + nfmt(t.coinc_rev) + "). Faltan " + nfmt(E.pend) + " por revisar." }),
+        Number(t.sin_pre) ? el("small", { texto: nfmt(t.sin_pre) + " de las que faltan no han pasado por la IA, por eso no salen en Revisar." }) : null]));
+      // 2 · Tendencia por semana
+      c.appendChild(secH(2, "Tendencia por semana"));
+      var S = (e.semanas || []).slice(-8);
+      c.appendChild(el("div", { clase: "caja-v3", id: "tendencia" }, S.length ? S.map(function (w) {
+        var x = efect(w, a); return barraE("Semana del " + semanaCorta(w.semana), x, x.n ? x.n + " verificadas" + (Number(w.pend) ? " · " + nfmt(w.pend) + " sin revisar" : "") : nfmt(w.pend) + " sin revisar");
+      }).concat([el("div", { clase: "detalle nota-v", texto: S.length < 4 ? "Solo hay " + S.length + " semanas con datos; la tendencia se verá mejor con más semanas." : "En gris, semanas con menos de 30 verificadas." })]) : [el("div", { clase: "vacio", texto: "Sin semanas con datos." })]));
+      // 3 · Errores que cambian la decisión (próximamente)
+      c.appendChild(secH(3, "Errores que cambian la decisión"));
+      c.appendChild(el("div", { clase: "caja-v3 proximamente", id: "decision" }, [el("b", { texto: "Próximamente" }),
+        el("small", { texto: "Para saber cuándo un error te hizo rechazar un viaje bueno, y cuánto dinero dejaste pasar, la app tiene que mandar tus límites de Aceptar y Rechazar con cada captura. Hoy solo están en el teléfono. Es un cambio en la app." })]));
+      // 4 · Uber contra DiDi
+      c.appendChild(secH(4, "Uber contra DiDi"));
+      var ap = e.apps || {};
+      c.appendChild(el("div", { clase: "caja-v3", id: "uber-didi" }, [["Uber", ap.uber], ["DiDi", ap.didi]].map(function (x) { return barraE(x[0], efect(x[1] || {}, a)); })));
+      // 5 · Alarma de la muestra
+      c.appendChild(secH(5, "Alarma de la muestra"));
+      var mn = Number(t.muestra_rev || 0), me = Number(t.muestra_mal || 0), mq = mn ? me / mn : null, mrojo = mq !== null && mq > 0.05;
+      c.appendChild(el("section", { clase: "alerta " + (mn < 30 ? "baja" : mrojo ? "alta" : "ok-v"), id: "muestra-aceptadas" }, [
+        el("b", { texto: mn < 30 ? "Aún sin datos suficientes" : mrojo ? "Las aceptadas solas fallan " + pctE(mq) + ": conviene parar y revisar" : "Fallan " + Math.round(mq * 100) + " de cada 100 aceptadas solas" }),
+        el("small", { texto: "Límite: 5 %. Llevas " + mn + (mn === 1 ? " revisada" : " revisadas") + " de la muestra al azar" + (mn ? ", " + me + " con error" : "") + "." + (mn < 30 ? " Se mide desde 30." : " Si pasa de 5 %, se pone en rojo.") })]));
+    }
+    // 6 a 9: lo que antes estaba en pestañas aparte
+    c.appendChild(secH(6, "Por versión", "sec-versiones"));
+    if (e && e.versiones) {
+      var aV = e.total ? aciertoSolas(e.total) : null;
+      c.appendChild(el("div", { clase: "caja-v3", id: "efe-versiones" }, e.versiones.map(function (v) {
+        var x = efect(v, aV); return barraE(v.version + (ETIQUETA_VER[v.version] ? " · " + ETIQUETA_VER[v.version] : ""), x, x.n + " verificadas" + (Number(v.pend) ? " · " + nfmt(v.pend) + " sin revisar" : ""));
+      }).concat([el("div", { clase: "detalle nota-v", texto: "Próximamente: separar la 10.171 antes y después de los arreglos (252 y 253). La app todavía no manda ese número." })])));
+    }
+    var s6 = el("div", { id: "cal-versiones" }), s7 = el("div", { id: "cal-ia" }), s8 = el("div", { id: "cal-conductores" }), s9c = el("div", { clase: "completo-cuerpo" });
+    c.appendChild(s6);
+    c.appendChild(secH(7, "La IA", "sec-ia")); c.appendChild(s7);
+    c.appendChild(secH(8, "Conductores y teléfonos", "sec-conductores")); c.appendChild(s8);
+    c.appendChild(secH(9, "Números técnicos"));
+    var s9 = el("details", { clase: "completo", id: "mas-numeros" }, [el("summary", { texto: "Tiempos, reintentos, velocidad de la IA y fallas" }), s9c]); c.appendChild(s9);
+    await Promise.all([versiones(s6), ia(s7), dispositivos(s8), tecnicos(s9c)].map(function (p) { return p.catch(function (x) { if (window.console) console.error(x); }); }));
+    var ir0 = SEC_CAL[param], destino = ir0 && document.getElementById(ir0);
+    if (destino && destino.scrollIntoView) destino.scrollIntoView();
+  }
+  async function tecnicos(c) {
     skeleton(c);
     var r = rango();
-    var res = await Promise.all([llamar("admin_metricas", { desde: r.desde, hasta: r.hasta, app: null, version: verG || null }, true), llamar("admin_salud", { desde: r.desde, hasta: r.hasta }, true),
-      llamar("admin_versiones", { desde: r.desde, hasta: r.hasta }, true), llamar("admin_ia", { desde: r.desde, hasta: r.hasta }, true), cargarCalidad(r), llamar("admin_prerevision_muestra", { p_app: null, p_version: verG || null }, true)]);
-    var m = res[0], d = res[1], dv = res[2], di = res[3], cal = res[4], T = cal ? totalesCal(cal, verG) : null;
-    if (dv && verG) dv = Object.assign({}, dv, { versiones: (dv.versiones || []).filter(function (x) { return x.version === verG; }) });
-    if (dv && cal) dv = Object.assign({}, dv, { versiones: conCalidad(dv.versiones || [], cal) });
+    var res = await Promise.all([llamar("admin_metricas", { desde: r.desde, hasta: r.hasta, app: null, version: verG || null }, true), llamar("admin_salud", { desde: r.desde, hasta: r.hasta }, true)]);
+    var m = res[0], d = res[1];
     var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
-    // 1 · Acierto contra una persona, en grande
-    var ms = m ? (m.metricas || []) : [], ph = ms.filter(function (x) { return x.clave === "precision_humana"; })[0];
-    var pv = T && T.rev ? T.ok / T.rev : ph ? (ph.valor !== null && ph.valor !== undefined ? Number(ph.valor) : ph.n ? ph.k / ph.n : null) : null;
-    if (T && T.rev) ph = { n: T.rev, k: T.ok };
-    var rg = T && T.rev ? rangoWilson(T.ok, T.rev) : null;
-    var ind = {}; (d ? d.indicadores : []).forEach(function (i) { ind[i.clave] = i; });
-    var te = ind.tasa_errores, lecI = ind.lecturas, p50 = d && d.procesamiento ? d.procesamiento.ms_lectura_p50 : null;
+    if (!d) { c.appendChild(el("div", { clase: "vacio", texto: "No se pudieron cargar los números técnicos." })); return; }
+    var ind = {}; (d.indicadores || []).forEach(function (i) { ind[i.clave] = i; });
+    var te = ind.tasa_errores, lecI = ind.lecturas, p50 = d.procesamiento ? d.procesamiento.ms_lectura_p50 : null;
     var teV = te ? (te.valor !== null && te.valor !== undefined ? Number(te.valor) : te.n ? te.k / te.n : null) : null;
-    c.appendChild(el("div", { clase: "caja-v3", id: "calidad" }, [
-      el("div", { clase: "aro-caja" }, [aro(pv, claseAcierto(pv, ph ? ph.n : 0)), el("div", { clase: "aro-tx" }, [
-        el("b", { texto: pv === null ? "Aún no se puede medir" : "La app acierta " + (pv * 100).toFixed(1).replace(".0", "") + " de cada 100" }),
-        el("small", { texto: ph && ph.n ? "Solo avisos: " + ph.n + " revisados por una persona" + (rg ? ". Lo más probable: entre " + rg[0] + " y " + rg[1] + " de cada 100" : "") + (ph.n < 30 ? ". Son pocos casos para opinar. Meta: 93 de cada 100 o más." : ". " + (pv >= META_LECTURA ? "Cumple la meta de 93 de cada 100." : "Aún no llega a la meta de 93 de cada 100.")) : "Falta que una persona revise avisos." })])]),
-      el("div", { clase: "trio" }, [["Fallas al procesar", teV === null ? "—" : pct(teV)], ["Tarda en leer", p50 ? (p50 / 1000).toFixed(1) + " s" : "—"], ["Lecturas", lecI && lecI.valor !== undefined && lecI.valor !== null ? Number(lecI.valor).toLocaleString("en-US") : "—"]].map(function (x) {
-        return el("div", {}, [el("small", { texto: x[0] }), el("b", { texto: x[1] })]); }))]));
-    var bM = bloqueMuestra(res[5]); if (bM) c.appendChild(bM);
-    // 2 · Por versión
-    var vs = dv ? (dv.versiones || []).slice().sort(function (x, y) { return String(y.primera || "").localeCompare(String(x.primera || "")); }).slice(0, 4) : [];
-    if (vs.length > 1) {
-      c.appendChild(el("div", { clase: "h-fila sec-v3" }, [el("h2", { texto: "Por versión" }), enlace("Comparar ›", "calidad", "versiones")]));
-      c.appendChild(el("div", { clase: "caja-v3" }, vs.map(function (v) {
-        var q = v.con_referencia ? v.coinciden / v.con_referencia : null, i = el("i"); i.style.width = (q === null ? 0 : q * 100) + "%";
-        return el("div", { clase: "vbar " + claseAcierto(q, v.con_referencia) }, [el("span", {}, [v.version, el("small", { texto: "n=" + v.con_referencia })]), el("div", { clase: "p" }, [i]),
-          el("b", { texto: q === null ? "—" : pct(q) })]); }).concat([el("div", { clase: "detalle nota-v", texto: "Acierto contra una persona. Verde: meta de 93 % o más. En gris, versiones con menos de 30 casos revisados." })])));
-    }
-    // 3 · La IA contra una persona
-    var comps = T && T.rev ? compsCal(T) : di ? (di.componentes || []) : [];
-    if (comps.length) {
-      c.appendChild(el("div", { clase: "h-fila sec-v3" }, [el("h2", { texto: "Quién acierta contra una persona" }), enlace("Detalle ›", "calidad", "ia")]));
-      c.appendChild(el("div", { clase: "caja-v3" }, comps.map(function (x) {
-        var q = x.n ? x.coinciden / x.n : null, i = el("i"); i.style.width = (q === null ? 0 : q * 100) + "%";
-        return el("div", { clase: "vbar ancha " + claseAcierto(q, x.n) }, [el("span", {}, [({ lector: "Lector", revision_ia: "IA de revisión", vision: "IA con imagen", texto: "IA de texto" })[x.componente] || legible(x.componente), el("small", { texto: "n=" + x.n })]), el("div", { clase: "p" }, [i]), el("b", { texto: q === null ? "—" : pct(q) })]); }).concat([el("div", { clase: "detalle nota-v", texto: "Estas barras cuentan también los errores que decidiste; por eso difieren del círculo, que solo cuenta avisos revisados." })])));
-    }
-    if (!d) return;
-    // Todo lo demás, plegado
-    var masN = el("details", { clase: "completo", id: "mas-numeros" }, [el("summary", { texto: "Más números · lecturas por día, tiempos y calidad" })]);
-    var cuerpoN = el("div", { clase: "completo-cuerpo" }); masN.appendChild(cuerpoN); c.appendChild(masN); dosCols(c, masN); c = cuerpoN;
+    c.appendChild(el("div", { clase: "trio" }, [["Fallas al procesar", teV === null ? "—" : pct(teV)], ["Tarda en leer", p50 ? (p50 / 1000).toFixed(1) + " s" : "—"], ["Lecturas", lecI && lecI.valor !== undefined && lecI.valor !== null ? Number(lecI.valor).toLocaleString("en-US") : "—"]].map(function (x) {
+      return el("div", {}, [el("small", { texto: x[0] }), el("b", { texto: x[1] })]); })));
     c.appendChild(el("h2", { texto: "Lecturas por día" })); c.appendChild(el("div", { clase: "caja-v3" }, [barrasDia(d.historia || [])]));
     c.appendChild(el("h2", { texto: "Los números" }));
     c.appendChild(el("div", { clase: "tarjetas", id: "inicio" }, d.indicadores.map(function (i) {
@@ -2514,7 +2557,7 @@
 
   // Cada pestaña es una vista, o un grupo de subvistas.
   var VISTAS = { hoy: inicio, revisar: revisarTodo,
-                 calidad: { resumen: resumen, versiones: versiones, ia: ia, conductores: dispositivos }, ajustes: config };
+                 calidad: calidad, ajustes: config };
   function subActual() {
     if (!SUBS[vista]) return null;
     if (vista === "revisar" && esId(param)) return "errores";

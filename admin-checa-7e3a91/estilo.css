@@ -1820,3 +1820,16 @@ button.t3-cab[disabled]{opacity:.45}
 .arreglo-n .mal b{color:var(--rojo)}
 #arreglos{margin-bottom:16px}
 .p1-id small.p1-mu{color:var(--luz-a);font-weight:600}
+/* V3.47: Calidad en una sola página */
+h2.sec-v3{margin-top:22px;scroll-margin-top:12px}
+.efe{display:flex;flex-direction:column;gap:8px}
+.efe-num{font:800 52px/1 "DM Sans",system-ui,sans-serif;color:var(--texto)}
+.efe.ok .efe-num{color:var(--verde)} .efe.aviso .efe-num{color:var(--amarillo)} .efe.poca .efe-num{color:var(--gris)}
+.efe-barra{height:12px;border-radius:6px;background:var(--panel);overflow:hidden}
+.efe-barra i{display:block;height:100%;border-radius:6px;background:var(--gris)}
+.efe.ok .efe-barra i{background:var(--verde)} .efe.aviso .efe-barra i{background:var(--amarillo)}
+.efe small{color:var(--tenue)}
+.proximamente{display:flex;flex-direction:column;gap:6px;border-style:dashed}
+.proximamente b{color:var(--gris)}
+.proximamente small{color:var(--tenue);line-height:1.4}
+#mas-numeros > summary{cursor:pointer}
