@@ -1,0 +1,9 @@
+{
+  "nota": "Lo actualiza Claude cada vez que se aprueba un arreglo o se elige un problema nuevo. Examen: capturas verificadas por Eduardo + banco de 316.",
+  "en_curso": null,
+  "informe": { "dia_semana": 1, "hora": "07:54", "utc_offset": -5, "primero": "2026-12-21" },
+  "arreglos": [
+    { "fecha": "2026-12-17", "app": "Uber", "titulo": "Kilómetros sin punto", "antes": 154, "despues": 163, "total": 185, "arregladas": 9, "rotas": 0, "apk": "10.171", "version_code": 253 },
+    { "fecha": "2026-12-17", "app": "DiDi", "titulo": "Precio de la tarjeta", "antes": 406, "despues": 411, "total": 468, "arregladas": 5, "rotas": 0, "apk": "10.171", "version_code": 253 }
+  ]
+}

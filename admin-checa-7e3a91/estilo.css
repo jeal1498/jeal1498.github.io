@@ -1799,3 +1799,24 @@ button.t3-cab[disabled]{opacity:.45}
 .t3-l.fuerte + .t3-v b,.t3-l.fuerte + .t3-v + .t3-v b{font-size:clamp(14px,4.2vw,21px)}
 .t3-sec{grid-column:1/-1;background:var(--panel);text-align:center;padding:4px;font:700 clamp(11px,3vw,14px) "DM Sans",system-ui,sans-serif;color:var(--texto)}
 .rv-t3 .rv-pista{margin:6px 0 0;text-align:center;font:500 11px "DM Sans",system-ui,sans-serif;color:var(--gris)}
+
+/* V3.46: nuevo flujo con Claude: muestra al azar, aceptadas solas, arreglos y próximo informe */
+.pre-ia.pre-mu{color:var(--texto);font-weight:600}
+.pre-ia.pre-mu::before{content:"◎ ";color:var(--luz-a)}
+.alerta.ok-v{--c:var(--verde)}
+#muestra-aceptadas{margin:12px 0}
+.flujo-v3{display:flex;flex-direction:column;gap:8px}
+.flujo-fila{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.flujo-fila small{color:var(--tenue)}
+.flujo-fila b{text-align:right}
+.arreglo{background:var(--tablero);border:1px solid var(--borde);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.arreglo.roto{border-color:var(--rojo)}
+.arreglo-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.arreglo-t small{color:var(--tenue)}
+.arreglo-n{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.arreglo-n div{display:flex;flex-direction:column}
+.arreglo-n small{color:var(--tenue);font-size:12px}
+.arreglo-n b{font:700 15px "JetBrains Mono",ui-monospace,monospace}
+.arreglo-n .mal b{color:var(--rojo)}
+#arreglos{margin-bottom:16px}
+.p1-id small.p1-mu{color:var(--luz-a);font-weight:600}

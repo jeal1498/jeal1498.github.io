@@ -415,6 +415,57 @@
     return el("span", { clase: "punto-ic " + cls, "aria-hidden": "true" }, [sv("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "3.4", "stroke-linecap": "round", "stroke-linejoin": "round" }, [sv("path", { d: d })])]);
   }
   // Hoy se arma fuera de pantalla y se muestra completo de una vez (sin que aparezcan partes después).
+  // V3.46: el flujo con Claude (arreglos con su examen, problema en curso, próximo informe) vive en arreglos.json, junto a esta página.
+  var flujoP = null;
+  function cargarFlujo() { if (!flujoP) flujoP = fetch("arreglos.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); return flujoP; }
+  var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"], DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  // Próximo informe: el día y la hora de Cancún (UTC−5, sin horario de verano), nunca antes del primero.
+  function proximoInforme(inf, ahora) {
+    if (!inf) return null;
+    var off = Number(inf.utc_offset || -5), hm = String(inf.hora || "07:54").split(":"), dia = Number(inf.dia_semana === undefined ? 1 : inf.dia_semana);
+    var t0 = Math.max((ahora || new Date()).getTime(), inf.primero ? Date.parse(inf.primero + "T00:00:00Z") - off * 36e5 : 0);
+    var loc = new Date(t0 + off * 36e5), c = Date.UTC(loc.getUTCFullYear(), loc.getUTCMonth(), loc.getUTCDate(), Number(hm[0]), Number(hm[1] || 0));
+    c += ((dia - loc.getUTCDay() + 7) % 7) * 864e5; if (c - off * 36e5 < t0) c += 7 * 864e5;
+    var f = new Date(c); return { ms: c - off * 36e5, texto: DIAS[f.getUTCDay()] + " " + f.getUTCDate() + " " + MESES[f.getUTCMonth()] + " a las " + inf.hora };
+  }
+  function tarjetaFlujo() {
+    var caja = el("section", { clase: "caja-v3 flujo-v3", id: "flujo", "aria-label": "Mejoras en curso" }, [el("div", { clase: "detalle", texto: "Cargando…" })]);
+    cargarFlujo().then(function (j) {
+      caja.textContent = "";
+      if (!j) { caja.appendChild(el("div", { clase: "detalle", texto: "No se pudo cargar el plan de mejoras." })); return; }
+      var pi = proximoInforme(j.informe), ult = (j.arreglos || [])[(j.arreglos || []).length - 1];
+      caja.appendChild(el("div", { clase: "flujo-fila" }, [el("small", { texto: "Problema en curso" }), el("b", { id: "flujo-curso", texto: j.en_curso && j.en_curso.problema ? j.en_curso.problema : "Ninguno por ahora" })]));
+      caja.appendChild(el("div", { clase: "flujo-fila" }, [el("small", { texto: "Próximo informe" }), el("b", { id: "flujo-informe", texto: pi ? pi.texto : "—" })]));
+      if (ult) caja.appendChild(el("div", { clase: "flujo-fila" }, [el("small", { texto: "Último arreglo" }), el("span", { texto: ult.app + " · " + ult.titulo + " (" + ult.arregladas + " arregladas, " + ult.rotas + " rotas)" })]));
+      caja.appendChild(el("div", { clase: "detalle" }, [enlace("Ver todos los arreglos ›", "calidad", "versiones")]));
+    });
+    return caja;
+  }
+  function bloqueArreglos() {
+    var caja = el("section", { id: "arreglos", "aria-label": "Arreglos y su examen" }, [el("h2", { texto: "Arreglos y su examen" })]), lista = el("div", { clase: "error-lista" }); caja.appendChild(lista);
+    cargarFlujo().then(function (j) {
+      var A = j && j.arreglos ? j.arreglos.slice().reverse() : null;
+      if (!A) { lista.appendChild(el("div", { clase: "vacio", texto: "No se pudo cargar el historial de arreglos." })); return; }
+      if (!A.length) { lista.appendChild(el("div", { clase: "vacio", texto: "Todavía no hay arreglos." })); return; }
+      A.forEach(function (a) {
+        lista.appendChild(el("div", { clase: "arreglo" + (a.rotas ? " roto" : "") }, [
+          el("div", { clase: "arreglo-t" }, [el("b", { texto: a.app + " · " + a.titulo }), el("small", { texto: fechaCorta(a.fecha) + (a.apk ? " · APK " + a.apk : "") })]),
+          el("div", { clase: "arreglo-n" }, [["Antes", a.antes + " de " + a.total], ["Después", a.despues + " de " + a.total], ["Arregladas", a.arregladas], ["Rotas", a.rotas]].map(function (x) {
+            return el("div", { clase: x[0] === "Rotas" && x[1] ? "mal" : "" }, [el("small", { texto: x[0] }), el("b", { texto: String(x[1]) })]); }))]));
+      });
+    });
+    return caja;
+  }
+  function fechaCorta(f) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f || ""); return m ? Number(m[3]) + " " + MESES[Number(m[2]) - 1] + " " + m[1] : txt(f); }
+  // V3.46: qué tanto fallan las aceptadas solas, según lo que se revisó de la muestra al azar.
+  function bloqueMuestra(mu) {
+    var k = mu && mu.conteo ? mu.conteo : null; if (!k) return null;
+    var n = Number(k.hechas || 0), e = Number(k.errores || 0), q = n ? e / n : null, rojo = q !== null && q > 0.05;
+    return el("section", { clase: "alerta " + (q === null ? "baja" : rojo ? "alta" : "ok-v"), id: "muestra-aceptadas" }, [
+      el("b", { texto: q === null ? "Aceptadas solas: aún sin muestra revisada" : "Aceptadas solas: fallan " + (q * 100).toFixed(1).replace(".0", "") + " de cada 100" }),
+      el("small", { texto: (n ? e + " con error de " + n + " revisadas de la muestra al azar (últimos 7 días, mientras hay imagen). " : "Revisa la muestra al azar en Revisar para medirlo. ") +
+        (rojo ? "Pasa del 5 %: conviene parar y revisar." : n && n < 30 ? "Son pocos casos para opinar." : "Límite: 5 %.") })]);
+  }
   async function inicio(real) {
     skeleton(real);
     var tmp = el("div", { clase: "hoy-tmp" });
@@ -428,6 +479,7 @@
     var d = await llamar("admin_salud", { desde: r.desde, hasta: r.hasta }, true);
     c.textContent = "";
     c.appendChild(el("section", { clase: "rv-pre tg-caja", "aria-label": "Resumen de revisiones" }, [tablaGeneral(await pTab, null, null)]));
+    c.appendChild(el("h2", { texto: "Mejoras" })); c.appendChild(tarjetaFlujo());
     if (!d) { c.appendChild(el("div", { clase: "vacio fallo", role: "status" }, [el("p", { texto: "No se pudo cargar el estado del sistema." }), el("button", { type: "button", texto: "Reintentar", onclick: function () { pintar(); } })])); return; }
     var inc = d.atencion.length, n = d.componentes.length;
     var comprobados = d.componentes.filter(function (x) { return ["operativo", "degradado", "fuera_de_servicio"].indexOf(x.estado) >= 0; }).length;
@@ -648,7 +700,7 @@
     skeleton(c);
     var r = rango();
     var res = await Promise.all([llamar("admin_metricas", { desde: r.desde, hasta: r.hasta, app: null, version: verG || null }, true), llamar("admin_salud", { desde: r.desde, hasta: r.hasta }, true),
-      llamar("admin_versiones", { desde: r.desde, hasta: r.hasta }, true), llamar("admin_ia", { desde: r.desde, hasta: r.hasta }, true), cargarCalidad(r)]);
+      llamar("admin_versiones", { desde: r.desde, hasta: r.hasta }, true), llamar("admin_ia", { desde: r.desde, hasta: r.hasta }, true), cargarCalidad(r), llamar("admin_prerevision_muestra", { p_app: null, p_version: verG || null }, true)]);
     var m = res[0], d = res[1], dv = res[2], di = res[3], cal = res[4], T = cal ? totalesCal(cal, verG) : null;
     if (dv && verG) dv = Object.assign({}, dv, { versiones: (dv.versiones || []).filter(function (x) { return x.version === verG; }) });
     if (dv && cal) dv = Object.assign({}, dv, { versiones: conCalidad(dv.versiones || [], cal) });
@@ -667,6 +719,7 @@
         el("small", { texto: ph && ph.n ? "Solo avisos: " + ph.n + " revisados por una persona" + (rg ? ". Lo más probable: entre " + rg[0] + " y " + rg[1] + " de cada 100" : "") + (ph.n < 30 ? ". Son pocos casos para opinar. Meta: 93 de cada 100 o más." : ". " + (pv >= META_LECTURA ? "Cumple la meta de 93 de cada 100." : "Aún no llega a la meta de 93 de cada 100.")) : "Falta que una persona revise avisos." })])]),
       el("div", { clase: "trio" }, [["Fallas al procesar", teV === null ? "—" : pct(teV)], ["Tarda en leer", p50 ? (p50 / 1000).toFixed(1) + " s" : "—"], ["Lecturas", lecI && lecI.valor !== undefined && lecI.valor !== null ? Number(lecI.valor).toLocaleString("en-US") : "—"]].map(function (x) {
         return el("div", {}, [el("small", { texto: x[0] }), el("b", { texto: x[1] })]); }))]));
+    var bM = bloqueMuestra(res[5]); if (bM) c.appendChild(bM);
     // 2 · Por versión
     var vs = dv ? (dv.versiones || []).slice().sort(function (x, y) { return String(y.primera || "").localeCompare(String(x.primera || "")); }).slice(0, 4) : [];
     if (vs.length > 1) {
@@ -1594,6 +1647,7 @@
       cuerpo.appendChild(el("div", { clase: "ficha-meta" }, [el("div", { clase: "ficha-id" }, [el("h1", { id: "rev-titulo", texto: "#" + it.id }), el("span", { clase: "pn" }, [punto, "Pop-up " + rotulo[1].toLowerCase()])]),
         el("div", { clase: "ficha-sub", texto: "Captura · " + appTxt(it.app) + (it.version ? " " + it.version : "") + " · " + fechaHora(it.creado) }),
         // V1.9: la pre-revisión con IA solo ordena la cola (primero las que no coinciden); nunca decide ni oculta.
+        it.muestra ? el("div", { clase: "pre-ia pre-mu", id: "pre-mu", texto: "Muestra al azar: la IA y el OCR coincidían. La revisas para vigilar las aceptadas solas." }) : null,
         it.prerev ? el("div", { clase: "pre-ia" + (it.prerev.coincide ? "" : " pre-no"), id: "pre-ia",
           texto: it.prerev.coincide ? "Pre-revisión IA: coincide con el OCR" + (it.prerev.fuente === "deepseek" ? "" : " (sin confianza)") : "Pre-revisión IA: no coincide · " + (PRE_MOTIVO[it.prerev.motivo] || it.prerev.motivo) }) : null]));
       var marco = el("div", { clase: "marco-captura" + (estado.url ? "" : " vacio"), id: "marco-captura" });
@@ -1713,7 +1767,7 @@
   function itemError(f) { return { tipo: "error", id: f.id, ok: !!f.revisado, estado: f.revisado ? "REVISADO" : "SIN REVISAR", creado: f.creado, etiqueta: "#" + f.id, texto: difDe(f), app: appTxt(f.app), ver: txt(f.version), dif: difCampos(f), quien: f.quien, sinCaptura: !f.tiene_captura,
     meta: appTxt(f.app) + " " + txt(f.version) + " · error del OCR" + (f.tiene_captura ? "" : " · sin captura"),
     abrir: function () { ir("revisar", String(f.id)); } }; }
-  function itemCaptura(x) { var p = popDeNombre(x.nombre || ""), rv = !!x.resultado; return { tipo: "captura", id: x.id, ok: rv, estado: rv ? "REVISADO" : "SIN REVISAR", creado: x.creado, etiqueta: "Pop-up " + x.id, nivel: x.nivel, app: appTxt(x.app), ver: txt(x.version), val: x.nombre ? p : null, resultado: x.resultado || null,
+  function itemCaptura(x) { var p = popDeNombre(x.nombre || ""), rv = !!x.resultado; return { tipo: "captura", id: x.id, ok: rv, estado: rv ? "REVISADO" : x.muestra ? "MUESTRA AL AZAR" : "SIN REVISAR", muestra: !rv && !!x.muestra, creado: x.creado, etiqueta: "Pop-up " + x.id, nivel: x.nivel, app: appTxt(x.app), ver: txt(x.version), val: x.nombre ? p : null, resultado: x.resultado || null,
     texto: el("b", { texto: x.nombre ? textoValores(p.tarifa, p.km, p.min) : "Captura ya borrada" }),
     meta: appTxt(x.app) + " " + txt(x.version) + " · pop-up " + ((REV_COLORES.filter(function (k) { return k[0] === x.nivel; })[0] || [0, x.nivel])[1]).toLowerCase(),
     abrir: x.nombre ? function () { capturaObjetivo = x.id; capturaObjItem = rv ? x : null; revNivel = x.nivel; ir("revisar", "capturas"); } : function () { toast("La captura ya no existe."); } }; }
@@ -1747,7 +1801,7 @@
       "aria-label": "Pop-up " + it.id + ", " + it.app + " " + it.ver + ", " + niv + ", " + it.estado + ", " + hora(it.creado) + (v ? ", $" + v.tarifa + ", " + v.km + " km, " + v.min + " minutos" : ""),
       onclick: function (ev) { ev.preventDefault(); it.abrir(); } },
       [el("span", { clase: "p1-h", texto: hora(it.creado) + (variasApps ? " " + it.app.charAt(0) : "") }),
-       el("span", { clase: "p1-id" }, [el("b", { texto: String(it.id) }), it.ok ? el("i", { texto: " ✓" }) : null, variasVers ? el("small", { texto: " " + it.ver }) : null])]
+       el("span", { clase: "p1-id" }, [el("b", { texto: String(it.id) }), it.ok ? el("i", { texto: " ✓" }) : null, it.muestra ? el("small", { clase: "p1-mu", title: "Muestra al azar", texto: " ◎ azar" }) : null, variasVers ? el("small", { texto: " " + it.ver }) : null])]
       .concat(datos, [el("span", { clase: "p1-ch", "aria-hidden": "true", texto: "›" })]));
     return el("div", { clase: "fv-w" }, [a]);
   }
@@ -2095,6 +2149,7 @@
       el("span", { clase: "der mono" + (q === null || v.con_referencia < 30 ? " gris" : ""), texto: q === null ? "—" : pct(q) })]);
   }
   async function versiones(c) {
+    c.appendChild(bloqueArreglos());
     var hueco = el("div", { id: "hueco-eficiencia" }); c.appendChild(hueco); // V1.8: no espera a admin_versiones
     var r0 = rango(); llamar("admin_resumen_hora", { desde: r0.desde, hasta: r0.hasta }, true).then(function (x) { var b = x && !x.error ? bloqueEficiencia(x) : null; if (b) hueco.appendChild(b); }).catch(function () { /* sin bloque */ });
     skeleton(c);
