@@ -1003,7 +1003,6 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
 .lim-v { margin-left:auto; min-height:44px; padding:0 4px; border:0; background:transparent; color:var(--gm); font:600 14px "DM Sans", system-ui, sans-serif; text-decoration:underline; text-underline-offset:3px; }
 .empezar-v { display:flex; align-items:center; justify-content:center; gap:10px; min-height:56px; margin:12px 0 0; border-radius:999px; background:var(--texto); color:var(--fondo); font:700 16px "DM Sans", system-ui, sans-serif; text-decoration:none; }
 .ico-play { width:16px; height:16px; }
-#vista-revisar h2.grupo-h { display:flex; justify-content:space-between; font:700 12px "JetBrains Mono", ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--gm); margin:20px 4px 8px; }
 .lista-v { background:var(--tablero); border:1px solid var(--hb); border-radius:26px; overflow:hidden; }
 .dia-v { display:flex; justify-content:space-between; padding:10px 16px 4px; background:var(--panel); font:700 12px "JetBrains Mono", ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--gm); }
 .fv-w + .fv-w { border-top:1px solid var(--hb); }
@@ -1270,7 +1269,6 @@ header .tit { flex:1; margin-left:2px; } header .tit strong { font:800 18px/1.1 
   .dos-cols.rev-cols { grid-template-columns:minmax(300px, 0.85fr) minmax(0, 1.15fr); }
   .rev-cols > .col-a { position:sticky; top:12px; }
   .rev-cols .kp3 { grid-template-columns:repeat(3, minmax(0, 1fr)); }
-  .rev-cols > .col-b > .grupo-h:first-child { margin-top:4px; }
   .col-b .kpis, .col-a .kpis { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 }
 
@@ -1689,7 +1687,7 @@ details.acc > summary, details.sub > summary, details.completo > summary, detail
 .tarjeta, .kpi, .rev-prog, .rev-ia-caja, .pre-hoy { padding:8px !important; }
 .estado-v3, #vista-hoy .estado-v3, #vista-hoy .meta-hoy, #vista-hoy .caja-v3, #vista-hoy .kpi { padding:10px 12px !important; }
 .fila-cfg, .version-fila { padding-top:4px; padding-bottom:4px; }
-.grupo-t, #vista-hoy h2, #vista-revisar h2.grupo-h { margin-top:10px; margin-bottom:4px; }
+.grupo-t, #vista-hoy h2 { margin-top:10px; margin-bottom:4px; }
 .pre-hoy { margin:6px 0 !important; }
 details.completo, #vista-hoy details.completo { margin-top:6px; }
 @media (max-width:760px) {
@@ -1735,3 +1733,10 @@ header .tit .ver-admin { margin:0; flex:none; }
 .fv.p1.er { border-left-color:var(--texto); }
 .p1-ia { color:var(--luz-r); }
 .p1-nota { grid-column:span 3; font-size:13px; }
+
+/* V3.40: lista de Revisar sin contador; día, encabezado y filas miden 32px (la fila cuenta su línea divisoria) */
+#lista-v { margin-top:10px; }
+.dia-v.p1-dia { height:32px; padding-top:0; padding-bottom:0; align-items:center; }
+.p1-enc { height:32px; }
+.fv.p1 { height:32px; }
+.fv-w + .fv-w .fv.p1 { height:31px; min-height:31px !important; }

@@ -2017,7 +2017,6 @@
       viejo.abrir(); } : null;
     if (autoEmpezar) { autoEmpezar = false; if (empezarAbrir) { empezarAbrir(); return; } }
     var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
-    var rotulo = el("span"), corteRev = el("h2", { clase: "grupo-h" }, [rotulo]); c.appendChild(corteRev);
     filtroRestaurado = false; // V3.14: sin avisos ni etiquetas de filtros sobre la lista
     var lista = el("div", { clase: "lista-v", id: "lista-v" });
     // V3.36: la lista muestra como máximo 50 filas; «Cargar 50 más» agrega las siguientes debajo (primero las ya traídas, luego pide más).
@@ -2036,7 +2035,6 @@
     function dibujar() {
     var total = verDup ? undefined : tabla.contar(kpi, tipo, col, af || ""), quedan = fuentes.some(function (f) { return f.mas; });
     var vistas = items.slice(0, visibles);
-    rotulo.textContent = (total > vistas.length ? vistas.length + " de " + total.toLocaleString("en-US") : String(vistas.length)) + ((total || vistas.length) === 1 ? " caso" : " casos");
     masBtn.hidden = !(items.length > visibles || (quedan && (total === undefined || items.length < total)));
     lista.textContent = "";
     if (!items.length) {
@@ -2049,7 +2047,7 @@
     }
     dibujar();
     c.appendChild(lista); c.appendChild(masBtn);
-    dosCols(c, corteRev, "rev-cols");
+    dosCols(c, lista, "rev-cols");
   }
 
   // ---------- 04 Versiones ----------
