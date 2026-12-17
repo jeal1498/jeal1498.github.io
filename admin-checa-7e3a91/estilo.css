@@ -1764,13 +1764,7 @@ header .tit .ver-admin { margin:0; flex:none; }
 .lectura-universal .ficha-lista { margin-top:var(--lectura-gap); }
 .lectura-universal [data-lectura-seccion] { min-width:0; }
 .lectura-universal__top .ficha-slot { margin-left:auto; min-width:0; }
-@media (max-width:700px) {
-  .lectura-universal .ficha-fila { grid-template-columns:minmax(0,1fr); }
-  .lectura-universal .ficha-cap { aspect-ratio: 9 / 14; max-height:62vh; }
-}
-@media (min-width:701px) and (max-width:999px) {
-  .lectura-universal .ficha-fila { grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr); }
-}
+/* V3.43: la fila de lectura usa la distribución de #rev-actual (la de la revisión de capturas) en todos los tamaños. */
 
 
 /* Lecturas: un único encabezado y marco para errores OCR y capturas; el contenido interno conserva sus acciones propias. */
@@ -1780,4 +1774,4 @@ header .tit .ver-admin { margin:0; flex:none; }
 .lectura-universal__top .ficha-slot{margin-left:auto;min-width:0}
 .lectura-universal [data-lectura-seccion]{min-width:0}
 .lectura-universal--error .ficha-meta,.lectura-universal--captura #rev-tablero{margin-top:0}
-@media(max-width:700px){.lectura-universal__top{gap:6px}.lectura-universal__tipo{font-size:13px}.lectura-universal .ficha-fila{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.lectura-universal__top{gap:6px}}}
