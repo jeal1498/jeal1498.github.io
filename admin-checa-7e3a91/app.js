@@ -691,7 +691,15 @@
     return [{ componente: "lector", n: nL, coinciden: T.ok + T.eLector }, { componente: "vision", n: nI, coinciden: T.iaOk + T.eIa }];
   }
   // Calidad cuenta todo lo revisado de la versión, sin importar el rango de fechas (V1.5, tope del servidor: 92 días).
-  async function cargarCalidad(r) { var x = await llamar("admin_calidad", { desde: iso(new Date(Date.now() - 90 * 864e5)) + "T06:00:00Z", hasta: iso(new Date(Date.now() + 864e5)) + "T06:00:00Z" }, true); return x && !x.error ? x.filas || [] : null; }
+  // V3.50: la IA y Versiones piden lo mismo; se reutiliza la respuesta 60 s para no repetir la consulta.
+  var cacheCal = null;
+  function cargarCalidad(r) {
+    if (cacheCal && Date.now() - cacheCal.t < 60000) return cacheCal.p;
+    var p = cargarCalidad0(r); cacheCal = { t: Date.now(), p: p };
+    p.then(function (x) { if (!x && cacheCal && cacheCal.p === p) cacheCal = null; });
+    return p;
+  }
+  async function cargarCalidad0(r) { var x = await llamar("admin_calidad", { desde: iso(new Date(Date.now() - 90 * 864e5)) + "T06:00:00Z", hasta: iso(new Date(Date.now() + 864e5)) + "T06:00:00Z" }, true); return x && !x.error ? x.filas || [] : null; }
   function conCalidad(versiones, filas) {
     if (!filas) return versiones;
     return versiones.map(function (v) { var t = totalesCal(filas, v.version); return Object.assign({}, v, { con_referencia: t.rev, coinciden: t.ok }); });
@@ -716,6 +724,13 @@
   }
   function semanaCorta(f) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f || ""); return m ? Number(m[3]) + " " + MESES[Number(m[2]) - 1] : txt(f); }
   function gris(t, id) { return el("p", { clase: "gris-1", id: id || null, texto: t }); }
+  // Pide el contenido de un plegable la primera vez que se abre (y no otra vez).
+  function alAbrir(d, fn) {
+    var pr = null;
+    function carga() { if (!pr) pr = Promise.resolve().then(fn).catch(function (x) { if (window.console) console.error(x); }); return pr; }
+    d.addEventListener("toggle", function () { if (d.open) carga(); });
+    return carga;
+  }
   function plegar(titulo, id) { var cu = el("div", { clase: "completo-cuerpo" }); return { d: el("details", { clase: "completo mas-det", id: id }, [el("summary", { texto: titulo }), cu]), c: cu }; }
   async function calidad(c) {
     skeleton(c);
@@ -750,9 +765,10 @@
       // 5 · Alarma de la muestra
       c.appendChild(secH(5, "Alarma de la muestra"));
       var mn = Number(t.muestra_rev || 0), me = Number(t.muestra_mal || 0), mq = mn ? me / mn : null, mrojo = mq !== null && mq > 0.05;
-      c.appendChild(el("p", { clase: "alarma-1 " + (mn < 30 ? "baja" : mrojo ? "alta" : "ok-v"), id: "muestra-aceptadas", title: "Límite: 5 %. Si pasa de 5 %, se pone en rojo." }, [el("i", { "aria-hidden": "true" }),
-        el("span", { texto: (mn < 30 ? "Aún sin datos suficientes: " + mn + " de 30 revisadas" : mrojo ? "Fallan " + pctE(mq) + ", pasa del límite: conviene parar y revisar" : "Fallan " + Math.round(mq * 100) + " de cada 100 aceptadas solas") +
-          (mn ? " (" + me + " con error)" : "") + ". Límite 5 %." })]));
+      // V3.50: dentro de una caja, texto corto y con "…" si no cabe; el texto completo va en el título.
+      var alTx = mn < 30 ? "Pocos datos: " + mn + " de 30 revisadas" + (mn ? ", " + me + " con error" : "") : mrojo ? "Fallan " + pctE(mq) + ": pasa del 5 %, conviene revisar" : "Fallan " + Math.round(mq * 100) + " de cada 100 (límite 5 %)";
+      c.appendChild(el("div", { clase: "caja-v3 filas-e caja-alarma" }, [el("p", { clase: "alarma-1 " + (mn < 30 ? "baja" : mrojo ? "alta" : "ok-v"), id: "muestra-aceptadas",
+        title: alTx + ". Muestra al azar de las aceptadas solas. Límite 5 %: si pasa, se pone en rojo." }, [el("i", { "aria-hidden": "true" }), el("span", { texto: alTx })])]));
     }
     // 6 · Por versión (lo técnico, plegado)
     c.appendChild(secH(6, "Por versión", "sec-versiones"));
@@ -767,12 +783,16 @@
     c.appendChild(secH(7, "La IA", "sec-ia")); c.appendChild(s7);
     c.appendChild(secH(8, "Conductores y teléfonos", "sec-conductores"));
     var p8 = plegar("Más detalles: conductores y teléfonos", "det-conductores"), s8 = el("div", { id: "cal-conductores" }); p8.c.appendChild(s8); c.appendChild(p8.d);
-    if (buscarEq.trim()) p8.d.open = true;
     c.appendChild(secH(9, "Números técnicos"));
     var p9 = plegar("Tiempos, reintentos, velocidad de la IA y fallas", "mas-numeros"); c.appendChild(p9.d);
-    await Promise.all([versiones(s6), ia(s7), dispositivos(s8), tecnicos(p9.c)].map(function (p) { return p.catch(function (x) { if (window.console) console.error(x); }); }));
+    // V3.50: antes se pedían ~10 consultas a la vez y la base cancelaba algunas por tiempo.
+    // Ahora: la IA (a la vista) primero; lo plegado se pide solo al abrirlo, una vez.
+    var c6 = alAbrir(p6.d, function () { return versiones(s6); }), c8 = alAbrir(p8.d, function () { return dispositivos(s8); }), c9 = alAbrir(p9.d, function () { return tecnicos(p9.c); });
+    await ia(s7).catch(function (x) { if (window.console) console.error(x); });
+    if (param === "versiones" || param === "arreglos") { p6.d.open = true; await c6(); }
+    if (param === "conductores" || buscarEq.trim()) { p8.d.open = true; await c8(); }
     var ir0 = SEC_CAL[param], destino = ir0 && document.getElementById(ir0);
-    if (destino) { var dt = destino.closest ? destino.closest("details") : null; if (dt) dt.open = true; if (param === "versiones") p6.d.open = true; if (param === "conductores") p8.d.open = true; if (destino.scrollIntoView) destino.scrollIntoView(); }
+    if (destino) { var dt = destino.closest ? destino.closest("details") : null; if (dt) dt.open = true; if (destino.scrollIntoView) destino.scrollIntoView(); }
   }
   async function tecnicos(c) {
     skeleton(c);

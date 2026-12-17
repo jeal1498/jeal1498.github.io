@@ -1876,3 +1876,6 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 .arreglo-f .ar-n { color:var(--tenue); }
 .arreglo-f .ok-n { color:var(--verde); } .arreglo-f small { color:var(--tenue); } .arreglo-f small.mal { color:var(--rojo); font-weight:700; }
 #arreglos .error-lista { border:1px solid var(--borde); border-radius:12px; overflow:hidden; gap:0; }
+/* V3.50: la alarma de la muestra va en su caja y el texto se corta con "…" si no cabe */
+#vista-calidad .caja-alarma { padding-top:0; padding-bottom:0; }
+#vista-calidad .alarma-1 span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
