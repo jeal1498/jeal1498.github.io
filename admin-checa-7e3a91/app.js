@@ -2585,7 +2585,7 @@
     correo = (s.user && s.user.email) || ""; document.getElementById("quien").textContent = correo || "Sesión iniciada";
     var salir = document.getElementById("salir");
     salir.hidden = false;
-    salir.onclick = async function () { await cli.auth.signOut(); location.reload(); };
+    salir.onclick = async function () { try { var clavesSWR = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("checa-swr:") === 0) clavesSWR.push(k); } clavesSWR.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* sin almacenamiento */ } await cli.auth.signOut(); location.reload(); };
     var g = await llamar("admin_config");
     if (g) yo = g.yo;
     var herr = el("div", { id: "herr", clase: "herr" }); document.getElementById("quien").after(herr);
