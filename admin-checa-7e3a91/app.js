@@ -447,11 +447,11 @@
       var A = j && j.arreglos ? j.arreglos.slice().reverse() : null;
       if (!A) { lista.appendChild(el("div", { clase: "vacio", texto: "No se pudo cargar el historial de arreglos." })); return; }
       if (!A.length) { lista.appendChild(el("div", { clase: "vacio", texto: "Todavía no hay arreglos." })); return; }
-      A.forEach(function (a) {
-        lista.appendChild(el("div", { clase: "arreglo" + (a.rotas ? " roto" : "") }, [
-          el("div", { clase: "arreglo-t" }, [el("b", { texto: a.app + " · " + a.titulo }), el("small", { texto: fechaCorta(a.fecha) + (a.apk ? " · APK " + a.apk : "") })]),
-          el("div", { clase: "arreglo-n" }, [["Antes", a.antes + " de " + a.total], ["Después", a.despues + " de " + a.total], ["Arregladas", a.arregladas], ["Rotas", a.rotas]].map(function (x) {
-            return el("div", { clase: x[0] === "Rotas" && x[1] ? "mal" : "" }, [el("small", { texto: x[0] }), el("b", { texto: String(x[1]) })]); }))]));
+      A.forEach(function (a) { // V3.49: una fila de 32 px; fecha y APK al dejar el dedo encima
+        lista.appendChild(el("div", { clase: "arreglo-f" + (a.rotas ? " roto" : ""), title: fechaCorta(a.fecha) + (a.apk ? " · APK " + a.apk : "") + " · antes " + a.antes + ", después " + a.despues + " de " + a.total }, [
+          el("span", { clase: "ar-t" }, [el("b", { texto: a.app }), " · " + a.titulo]),
+          el("span", { clase: "ar-n mono", texto: a.antes + "→" + a.despues + "/" + a.total }),
+          el("span", { clase: "ar-r" }, [el("b", { clase: "ok-n", texto: "+" + a.arregladas }), el("small", { clase: a.rotas ? "mal" : "", texto: " " + a.rotas + " rotas" })])]));
       });
     });
     return caja;
@@ -2161,11 +2161,11 @@
   function tasa(x, y) { return y ? x / y : null; }
   function calidadV(v) { return tasa(v.coinciden, v.con_referencia); }
   var FILAS_CMP = [
-    ["Calidad según una persona", function (v) { return calidadV(v); }, function (v) { return v.con_referencia >= 30; }, "mayor", function (v) { return v.con_referencia ? pct(calidadV(v)) : "sin referencia"; }, function (v) { return "n=" + v.con_referencia; }],
+    ["Acierto (persona)", function (v) { return calidadV(v); }, function (v) { return v.con_referencia >= 30; }, "mayor", function (v) { return v.con_referencia ? pct(calidadV(v)) : "sin ref."; }, function (v) { return "n=" + v.con_referencia; }],
     ["Falla al procesar", function (v) { return tasa(v.errores_proceso, v.lecturas); }, function (v) { return v.lecturas >= 30; }, "menor", function (v) { return pct(tasa(v.errores_proceso, v.lecturas)); }, null],
     ["Falla del lector", function (v) { return tasa(v.errores_lector, v.lecturas); }, function (v) { return v.lecturas >= 30; }, "menor", function (v) { return pct(tasa(v.errores_lector, v.lecturas)); }, null],
-    ["Tiempo del pop-up (típico, ms)", function (v) { return v.ms_popup_p50; }, null, null, function (v) { return txt(v.ms_popup_p50); }, null],
-    ["Casos revisados por una persona", function (v) { return v.con_referencia; }, null, null, function (v) { return txt(v.con_referencia); }, null]];
+    ["Pop-up típico (ms)", function (v) { return v.ms_popup_p50; }, null, null, function (v) { return txt(v.ms_popup_p50); }, null],
+    ["Revisados por persona", function (v) { return v.con_referencia; }, null, null, function (v) { return txt(v.con_referencia); }, null]];
   // Tabla lado a lado. Solo se resalta la mejor y la peor si todas las versiones tienen muestra suficiente (n ≥ 30).
   function tablaComparar(sel) {
     var cab = [el("div", { clase: "vc-h" })].concat(sel.map(function (v) { return el("div", { clase: "vc-h", texto: v.version }); }));

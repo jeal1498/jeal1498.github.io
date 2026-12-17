@@ -1854,3 +1854,25 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 .alarma-1.alta i{background:var(--rojo)} .alarma-1.alta{color:var(--rojo);font-weight:600} .alarma-1.ok-v i{background:var(--verde)}
 .mas-det{margin-top:6px}
 .mas-det > summary{cursor:pointer;font-size:13px;color:var(--tenue);padding:6px 0}
+/* V3.49: en Calidad todas las filas miden 32 px, como en Revisar */
+#vista-calidad .fila-e, #vista-calidad .alarma-1, #vista-calidad .ef-fila, #vista-calidad .ef-cab, #vista-calidad .vbar, #vista-calidad .fila-cfg, #vista-calidad .version-fila,
+#vista-calidad .eq-fila, #vista-calidad .arreglo-f, #vista-calidad .vcomp > div {
+  box-sizing:border-box; height:32px; min-height:32px; padding-top:0; padding-bottom:0; align-items:center; white-space:nowrap; overflow:hidden; }
+#vista-calidad .ef-fila { align-items:center; }
+#vista-calidad .vbar { grid-template-columns:96px minmax(0,1fr) 56px; }
+#vista-calidad .vbar span small, #vista-calidad .fila-e span small { display:inline; margin:0 0 0 4px; }
+#vista-calidad .fila-cfg, #vista-calidad .version-fila, #vista-calidad .eq-fila { gap:8px; padding-left:12px; padding-right:12px; }
+#vista-calidad .acc-t, #vista-calidad .caso-tx { flex-direction:row; align-items:baseline; gap:6px; min-width:0; overflow:hidden; }
+#vista-calidad .acc-t b, #vista-calidad .caso-tx b { flex:none; font-size:14px; }
+#vista-calidad .acc-t small, #vista-calidad .caso-tx small { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+#vista-calidad .version-fila .cb { width:18px; height:18px; }
+#vista-calidad .eq-fila .mini-b { flex:none; width:36px; align-self:center; }
+#vista-calidad .eq-tasa { display:flex; align-items:baseline; gap:4px; flex:none; }
+#vista-calidad .vcomp > div { flex-direction:row; justify-content:flex-start; gap:4px; text-overflow:ellipsis; }
+#vista-calidad .vcomp > div small { overflow:hidden; text-overflow:ellipsis; }
+.arreglo-f { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:10px; padding:0 12px; background:var(--tablero); font-size:13px; }
+.arreglo-f + .arreglo-f { border-top:1px solid var(--borde); }
+.arreglo-f .ar-t { overflow:hidden; text-overflow:ellipsis; }
+.arreglo-f .ar-n { color:var(--tenue); }
+.arreglo-f .ok-n { color:var(--verde); } .arreglo-f small { color:var(--tenue); } .arreglo-f small.mal { color:var(--rojo); font-weight:700; }
+#arreglos .error-lista { border:1px solid var(--borde); border-radius:12px; overflow:hidden; gap:0; }
