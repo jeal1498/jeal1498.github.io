@@ -22,6 +22,7 @@
   }
   function esId(p) { return p !== null && p !== undefined && /^\d+$/.test(String(p)); }
   function enDetalle() { return vista === "revisar" && esId(param); }
+  function enLectura() { return vista === "revisar" && (esId(param) || param === "capturas"); }
   function enListaErrores() { return vista === "revisar" && !esId(param) && param !== "capturas"; }
   var ESTADO = { operativo: "ok", degradado: "aviso", fuera_de_servicio: "mal", sin_comprobar: "nd", sin_datos: "nd", no_aplicable: "nd",
                  verde: "ok", amarillo: "aviso", amarillo_parcial: "aviso", rojo: "mal", gris: "nd" };
@@ -828,7 +829,7 @@
       if (!(window.matchMedia && matchMedia("(min-width:1000px) and (orientation:landscape)").matches)) { ir("errores", String(f.id)); return; }
       var l = document.getElementById("lado"); if (!l) return; l.textContent = ""; l.hidden = false;
       document.querySelectorAll(".error-tarjeta.sel").forEach(function (x) { x.classList.remove("sel"); }); fila.classList.add("sel");
-      expediente(l, f.id); l.scrollTop = 0;
+      lecturaUniversal(l, "error", f.id); l.scrollTop = 0;
     }
     var fila = el("a", { href: "#revisar/" + f.id, clase: "error-tarjeta caso-fila", "data-id": String(f.id), onclick: abrir }, [
       el("span", { clase: "plat " + (app === "didi" ? "d" : app === "uber" ? "u" : "x"), "aria-hidden": "true", texto: app === "didi" ? "D" : app === "uber" ? "U" : "?" }),
@@ -845,7 +846,7 @@
       ESTADOS_SEG.map(function (s, i) { return el("i", { clase: i <= k ? "hecho" : "" }); }));
   }
   async function errores(c) {
-    if (esId(param)) return expediente(c, Number(param));
+    if (esId(param)) return lecturaUniversal(c, "error", Number(param));
     // La cola abre en «Sin revisar»: primero lo que espera una decisión.
     if (F["f-estado"] === undefined) F["f-estado"] = "sin_veredicto";
     c.appendChild(el("div", { clase: "chips", role: "group", "aria-label": "Veredicto" }, CHIPS.map(function (ch) {
@@ -1953,10 +1954,14 @@
     var nuevo = el("div", { clase: "vista-cuerpo", id: c.id });
     revisarTodo(nuevo, true).then(function () { if (c.isConnected) { c.replaceWith(nuevo); cuerpoRev = nuevo; window.scrollTo(0, y); } });
   }
+  async function lecturaUniversal(c, tipo, id) {
+    var t = tipo || (param === "capturas" ? "captura" : "error");
+    if (t === "captura") return capturas(c);
+    if (t === "error") return expediente(c, Number(id === undefined || id === null ? param : id));
+    return null;
+  }
   async function revisarTodo(c, usarCache) {
-    if (esId(param) || param === "capturas") cacheRev = { t: 0, d: {} };
-    if (esId(param)) return expediente(c, Number(param));
-    if (param === "capturas") return capturas(c);
+    if (enLectura()) { cacheRev = { t: 0, d: {} }; return lecturaUniversal(c); }
     if (!usarCache) { cacheRev = { t: Date.now(), d: {} }; cuerpoRev = c; }
     var kpi = KPIS.map(function (x) { return x[0]; }).indexOf(F["f-kpi"]) >= 0 ? F["f-kpi"] : "pend";
     // V3.13: la línea (color/errores) se separó en dos filtros: tipo (errores | pop-ups) y color. Los enlaces viejos con f-lin se convierten.
@@ -2544,7 +2549,7 @@
     if (pendienteV && !enDetalle()) await commitirPendiente();
     var claveVista = vista + "/" + (param || ""), yAntes = claveVista === ultimaClave ? window.scrollY : null; ultimaClave = claveVista;
     try { sessionStorage.setItem("checa-vista", JSON.stringify({ F: F, dias: dias, pag: pag })); } catch (x) { /* sin almacenamiento */ }
-    document.body.classList.toggle("modo-ficha", enDetalle() || (vista === "revisar" && param === "capturas"));
+    document.body.classList.toggle("modo-ficha", enLectura());
     document.body.classList.toggle("modo-capturas", vista === "revisar" && param === "capturas");
     var raiz = document.getElementById("raiz");
     raiz.textContent = "";
