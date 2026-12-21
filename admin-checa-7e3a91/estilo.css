@@ -1882,3 +1882,11 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 /* V3.53: botón «Revisar» fijo abajo de la tabla */
 .tg-revisar{display:block;width:100%;margin:8px 0 4px}
 .tg-revisar:disabled{opacity:.4;cursor:not-allowed}
+/* V3.54: corrección número por número */
+.t3-v.cor{color:var(--verde);background:var(--ok-f)}
+.rv-cor{margin:8px 0;padding:8px 10px;border:1.5px solid var(--verde);border-radius:14px;background:var(--panel)}
+.rv-cor h3{margin:0 0 6px;text-align:center;font:800 15px "Bricolage Grotesque",system-ui,sans-serif}
+.rv-cor .rv-pista{margin:6px 0;text-align:center;font:500 11px "DM Sans",system-ui,sans-serif;color:var(--gris)}
+.rv-cor #cor-nota{width:100%;margin:4px 0;box-sizing:border-box}
+.rv-cor .cor-acc{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:6px}
+.rv-cor .cor-acc button{min-height:44px}
