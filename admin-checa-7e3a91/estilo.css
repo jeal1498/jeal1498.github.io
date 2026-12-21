@@ -1879,3 +1879,6 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 /* V3.50: la alarma de la muestra va en su caja y el texto se corta con "…" si no cabe */
 #vista-calidad .caja-alarma { padding-top:0; padding-bottom:0; }
 #vista-calidad .alarma-1 span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* V3.53: botón «Revisar» fijo abajo de la tabla */
+.tg-revisar{display:block;width:100%;margin:8px 0 4px}
+.tg-revisar:disabled{opacity:.4;cursor:not-allowed}

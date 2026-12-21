@@ -1100,9 +1100,9 @@
   }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") commitirPendiente(); });
   function avanzarError(id) {
-    var sig = vecinoError(id, 1);
-    toast(sig ? "Veredicto listo. Aquí va el siguiente." : "Veredicto listo. Era el último de la lista.", { texto: "Deshacer", onclick: deshacerVeredicto }, 7000);
-    if (sig) ir("errores", String(sig)); else pintar();
+    var sig = vecinoError(id, 1), luego = !sig && colaSig && JSON.stringify(colaSig.cola) === JSON.stringify(colaErrores) ? colaSig : null;
+    toast(sig ? "Veredicto listo. Aquí va el siguiente." : luego ? "Errores listos. Ahora los pop-ups." : "Veredicto listo. Era el último de la lista.", { texto: "Deshacer", onclick: deshacerVeredicto }, 7000);
+    if (sig) ir("errores", String(sig)); else if (luego) { guardarSig(null); abrirCapturasFT(luego.ft, luego.app); } else pintar();
   }
   function hojaVeredicto(e, lec, ia, sug, guardarSug, preset) {
     var viejo = document.getElementById("hoja-ver"); if (viejo) viejo.remove();
@@ -1547,6 +1547,10 @@
   var REV_MOTIVOS = [["no_oferta", "No era una oferta", "mapa, aviso, otra pantalla"], ["vencida", "Oferta vencida o aceptada", "ya no estaba disponible"],
                      ["otra_tarjeta", "Era otra tarjeta", "mostró los datos de otra oferta"], ["ilegible", "No se ve bien", "la captura no permite decidir"]];
   var revNivel = "pre_f", revApp = "", capturaObjetivo = null, capturaObjItem = null, empezarAbrir = null, autoEmpezar = false;
+  // V3.53: botón «Revisar» de la tabla. Primero los errores del número marcado y luego sus pop-ups (filtro de capturas).
+  var colaSig = (function () { try { return JSON.parse(sessionStorage.getItem("checa-cola-sig") || "null"); } catch (x) { return null; } })();
+  function guardarSig(v) { colaSig = v; try { if (v) sessionStorage.setItem("checa-cola-sig", JSON.stringify(v)); else sessionStorage.removeItem("checa-cola-sig"); } catch (x) { /* sin almacenamiento */ } }
+  function abrirCapturasFT(ft, app) { FT = ft; revNivel = "pre_f"; revApp = app || ""; capturaObjetivo = null; capturaObjItem = null; ir("revisar", "capturas"); }
   // Lo que mostró el pop-up sale del nombre: ok-<color>-<tarifa>-<km>-<min>-<ms>-n<id>.webp
   function popDeNombre(n) { var m = /^ok-[a-z]+-([\d.]+)-([\d.]+)-([\d.]+)-/.exec(n || ""); return m ? { tarifa: Number(m[1]), km: Number(m[2]), min: Number(m[3]) } : { tarifa: null, km: null, min: null }; }
   async function huella(blob) { try { var b = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()); return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); } catch (e) { return null; } }
@@ -2148,6 +2152,26 @@
       if (viejo.tipo === "error") { dirCola = -1; colaErrores = v.filter(function (x) { return x.tipo === "error"; }).map(function (x) { return Number(x.id); }); guardarCola(); }
       viejo.abrir(); } : null;
     if (autoEmpezar) { autoEmpezar = false; if (empezarAbrir) { empezarAbrir(); return; } }
+    // V3.53 (Eduardo, 21 dic 2026): botón fijo «Revisar» abajo de la tabla. Revisa una por una solo lo del número marcado.
+    guardarSig(null);
+    var errSel = items.filter(function (x) { return x.tipo === "error"; }), capSel = items.filter(function (x) { return x.tipo === "captura" && !x.ok; });
+    var capFT = null;
+    if (kpi !== "rev" && tipo !== "error" && capSel.length) {
+      capFT = { tipo: {}, color: {}, app: {} };
+      (kpi === "pend" ? ["pre_no", "pre_mu"] : kpi === "pre_si" ? ["pre_si"] : ["pre_no", "pre_mu", "pre_si"]).forEach(function (k) { capFT.tipo[k] = true; });
+      if (col) capFT.color[col] = true; if (af) capFT.app[af] = true;
+    }
+    var puedeRev = abierto && (errSel.length > 0 || !!capFT);
+    tarj.appendChild(el("button", { type: "button", id: "tg-revisar", clase: "primario tg-revisar", disabled: puedeRev ? null : "",
+      "aria-label": puedeRev ? "Revisar una por una las " + tabla.contar(kpi, tipo, col, af || "") + " marcadas" : "Revisar: primero toca un número de la tabla",
+      title: puedeRev ? "" : "Primero toca un número de la tabla", texto: "Revisar",
+      onclick: function () {
+        if (errSel.length) {
+          dirCola = 1; colaErrores = errSel.map(function (x) { return Number(x.id); }); guardarCola();
+          guardarSig(capFT ? { ft: capFT, app: af || "", cola: colaErrores.slice() } : null);
+          ir("revisar", String(errSel[0].id));
+        } else if (capFT) abrirCapturasFT(capFT, af);
+      } }));
     var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
     filtroRestaurado = false; // V3.14: sin avisos ni etiquetas de filtros sobre la lista
     var lista = el("div", { clase: "lista-v", id: "lista-v" });
