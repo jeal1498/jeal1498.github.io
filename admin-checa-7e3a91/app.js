@@ -2005,9 +2005,14 @@
     });
     var pie = el("tr", { clase: "tg-pie" }, [el("td", { rowspan: "2", clase: "tg-tipo" })].concat(
       [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
-        return el("td", { clase: k ? "" : "tg-sep", texto: n(suma(TG_FILAS.map(function (f) { return valor1(f[0], g[0], app); }))) }); }); })),
+        // V3.52: los totales de abajo también abren su lista (Eduardo, 21 dic 2026).
+        var on = !!sel && sel.kpi === g[0] && sel.app === app && !sel.tipo && !sel.col;
+        return el("td", { clase: (k ? "" : "tg-sep") + " tg-toca" + (on ? " tg-on" : ""), "data-c": "pie-" + g[0] + "-" + app, onclick: function () { irLista(g[0], "", "", app); },
+          texto: n(suma(TG_FILAS.map(function (f) { return valor1(f[0], g[0], app); }))) }); }); })),
       [el("td", { rowspan: "2", clase: "tg-sep tg-tot" + (activo === "todo" ? " tg-on" : "") }, [cab("tg-todo", n(suma(TG_GRUPOS.map(function (g) { return todas(g[0]); }))), null, activo === "todo", function () { irLista("todo", "", "", ""); })])]));
-    var pieGrupos = el("tr", { clase: "tg-grupos" }, TG_GRUPOS.map(function (g) { return el("td", { colspan: "2", clase: "tg-sep", texto: n(todas(g[0])) }); }));
+    var pieGrupos = el("tr", { clase: "tg-grupos" }, TG_GRUPOS.map(function (g) {
+      var on = !!sel && sel.kpi === g[0] && !sel.app && !sel.tipo && !sel.col;
+      return el("td", { colspan: "2", clase: "tg-sep tg-toca" + (on ? " tg-on" : ""), "data-c": "pie-" + g[0], onclick: function () { irLista(g[0], "", "", ""); }, texto: n(todas(g[0])) }); }));
     var tabla = el("table", { clase: "rv-tabla tg", id: "tabla-general" }, [el("thead", {}, [c1, c2]), el("tbody", {}, filas.concat([pie, pieGrupos]))]);
     // Cuántos casos promete la tabla para ese filtro: es el total que anuncia la lista.
     tabla.contar = function (kpi, tipo, col, app) {
