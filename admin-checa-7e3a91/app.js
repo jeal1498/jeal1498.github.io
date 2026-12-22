@@ -131,6 +131,8 @@
   var swrRepintado = {};
   var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora|muestra_precision|progreso_revision|revisar_tabla)$/;
   async function llamar(fn, args, swr) {
+    // V3.65 (Eduardo, 22 dic 2026): en Calidad siempre datos al momento, nunca la copia guardada.
+    if (swr && vista === "calidad") swr = false;
     if (swr) {
       var k = fn + JSON.stringify(args || {}), c = swrLeer(k);
       if (c) {
