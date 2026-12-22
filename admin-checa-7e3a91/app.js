@@ -1307,8 +1307,7 @@
     function titulo(t) { filas.push(el("div", { clase: "t3-tit", texto: t })); }
     function grupo(t, kMin, kKm) { titulo(t); fila(kMin, "min"); fila(kKm, "km"); }
     function seccion(t) { filas.push(el("div", { clase: "t3-sec", texto: t })); }
-    caja("Tarifa $", [fila("tarifa")]);
-    [["Recogida", "recMin", "recKm"], ["Viaje", "viaMin", "viaKm"], ["Total", "min", "km"]].forEach(function (g) { caja(g[0], [sub("Minutos"), fila(g[1]), sub("Distancia km"), fila(g[2])]); });
+
     // V3.69 (Eduardo, 22 dic 2026): tocar el título OCR o IA copia esa columna completa a Corrección (no guarda nada; él da Verificado).
     var copiarCol = function (src) {
       var vv = {}, de = function (k) { return num(src[k]) ? Number(src[k]) : null; };
@@ -1321,10 +1320,40 @@
     var puedeIa = hayIa && vig;
     var cabCopia = function (txt, src, ok) {
       if (!C || !ok) return el("span", { clase: "t3-cab", texto: txt });
-      return el("button", { type: "button", clase: "t3-cab copia", title: "Copiar la columna " + txt.replace(/\u00AD/g, "") + " a Corrección", "aria-label": "Copiar la columna " + txt.replace(/\u00AD/g, "") + " a Corrección", onclick: function () { copiarCol(src); toast("Copié " + txt.replace(/\u00AD/g, "") + " a Corrección. Revisa y da Verificado."); } }, [txt]);
+      return el("button", { type: "button", clase: "t3-cab copia", title: "Copiar " + txt.replace(/\u00AD/g, "") + " a Corrección", "aria-label": "Copiar " + txt.replace(/\u00AD/g, "") + " a Corrección", onclick: function () { copiarCol(src); toast("Copié " + txt.replace(/\u00AD/g, "") + " a Corrección. Revisa y da Verificado."); } }, [txt]);
     };
-    var cab = [cabCopia("OCR", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); })), cabCopia("DeepSeek", PI, puedeIa)].concat(C ? [el("span", { clase: "t3-cab cor", texto: "Corrección" })] : []);
-    var rejilla = el("div", { clase: "t3-cj" + (C ? " t3-c3" : "") }, [el("div", { clase: "t3-r t3-cabs" }, cab)].concat(filas));
+    // V3.78 (Eduardo, 22 dic 2026): una caja por lectura (OCR, DeepSeek, Corrección). En cada una: la oferta a la izquierda,
+    // dos renglones de min y km (recogida y viaje) y, a la derecha, la columna Total.
+    var clsDe = function (quien, k) {
+      var ov = PO[k], iv = PI[k];
+      if (C) return quien === "o" ? (difiere(ov, k) ? "mal" : "") : (!vig && hayIa ? "mal" : difiere(iv, k) ? "mal" : "");
+      var c0 = num(ov) && num(iv) ? (Math.abs(Number(ov) - Number(iv)) <= TOL3[k] ? "ok" : "ne") : "";
+      return quien === "o" ? (!hayIa ? "" : !vig ? "ne" : c0) : c0;
+    };
+    var celdaB = function (quien, k, pos, uni) {
+      var v, cl, c;
+      if (quien === "c") { v = C[k]; cl = "cor" + (corActual.editados.indexOf(k) >= 0 ? " editado" : ""); }
+      else if (quien === "o") { v = PO[k]; cl = clsDe("o", k); }
+      else { v = hayIa && vig ? PI[k] : null; cl = clsDe("i", k); }
+      if (quien === "i" && hayIa && !vig && k === "tarifa") c = el("div", { clase: "t3-v t " + (C ? "mal" : "ne") }, [el("b", { texto: noTxt })]);
+      else c = celda(k, v, cl);
+      c.className += " tb-" + pos + (k === "tarifa" ? " t3-tf" : "");
+      if (uni) c.insertBefore(el("small", { clase: "tb-u", texto: uni }), c.firstChild);
+      if (quien === "c") celdasCor[k] = c;
+      return c;
+    };
+    var cajaLect = function (quien, titulo) {
+      var tot = el("div", { clase: "tb-tot" }, [el("small", { clase: "tb-u tb-tt", texto: "Total" }), celdaB(quien, "min", "tm", "min"), celdaB(quien, "km", "tk", "km")]);
+      return el("div", { clase: "tb-caja" + (quien === "c" ? " tb-cor" : ""), id: "caja-" + quien }, [
+        el("div", { clase: "tb-tit" }, [titulo]),
+        celdaB(quien, "tarifa", "of", "$"),
+        celdaB(quien, "recMin", "r1a", "min"), celdaB(quien, "recKm", "r1b", "km"),
+        celdaB(quien, "viaMin", "r2a", "min"), celdaB(quien, "viaKm", "r2b", "km"),
+        tot]);
+    };
+    var rejilla = el("div", { clase: "tb-cajas" }, [
+      cajaLect("o", cabCopia("OCR", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); }))),
+      cajaLect("i", cabCopia("DeepSeek", PI, puedeIa))].concat(C ? [cajaLect("c", el("span", { clase: "t3-cab cor", texto: "Corrección" }))] : []));
     var tabla = el("div", { clase: "rv-t3" + (o.decide ? " con-razon" : ""), id: "comparar" }, [rejilla]);
     if (!o.decide) return el("div", { clase: "rv-pila" }, [tabla, o.bloqueo || null]);
     var raiz;
@@ -1364,7 +1393,7 @@
         v.addEventListener("click", function () { editar(k, v); });
         v.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); v.click(); } });
       });
-      tabla.appendChild(el("p", { clase: "rv-pista", texto: corActual.editados.length ? "En verde fuerte, lo que corregiste. Los totales se suman solos." : "Toca un número de Corrección para editarlo, o el título OCR o DeepSeek para copiar esa columna" }));
+      tabla.appendChild(el("p", { clase: "rv-pista", texto: corActual.editados.length ? "En verde fuerte, lo que corregiste. Los totales se suman solos." : "Toca un número de Corrección para editarlo, o el título OCR o DeepSeek para copiar esa caja a Corrección" }));
     }
     var completa = !!C && C.tarifa > 0 && C.km > 0 && C.min > 0;
     var igualOcr = !!C && ["tarifa", "km", "min"].every(function (k) { return num(PO[k]); }) && CLAVES.every(function (k) { return !difiere(PO[k], k); });
