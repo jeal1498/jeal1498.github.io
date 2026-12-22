@@ -2020,3 +2020,18 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 @media (orientation:landscape) and (min-width:900px) and (min-height:560px) {
   .modo-ficha .ficha-cap.recortada { aspect-ratio:var(--rc); }
 }
+
+/* V3.82 (Eduardo, 22 dic): caja con oferta y nombre arriba, recogida y viaje con su unidad, total en negrita abajo. */
+.tb-caja.tb-v4{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto;padding:0}
+.tb-v4 .tb-of{grid-column:1;grid-row:1;align-items:center;padding:3px 1px}
+.tb-v4 .tb-of b{font-size:clamp(12px,3.4vw,17px);font-weight:800}
+.tb-v4 .tb-tit{grid-column:2;grid-row:1;border-left:1px solid var(--borde);border-bottom:1px solid var(--borde);border-bottom-left-radius:6px;align-items:center;padding:1px}
+.tb-v4 .tb-tit .t3-cab{font-weight:800}
+.tb-v4 .tb-m1{grid-column:1;grid-row:2} .tb-v4 .tb-k1{grid-column:2;grid-row:2}
+.tb-v4 .tb-m2{grid-column:1;grid-row:3} .tb-v4 .tb-k2{grid-column:2;grid-row:3}
+.tb-v4 .tb-m3{grid-column:1;grid-row:4;border-top:1px solid var(--borde)} .tb-v4 .tb-k3{grid-column:2;grid-row:4;border-top:1px solid var(--borde)}
+.tb-v4 .t3-v{min-height:22px;gap:3px}
+.tb-v4 .tb-m1 b,.tb-v4 .tb-k1 b,.tb-v4 .tb-m2 b,.tb-v4 .tb-k2 b{font-weight:500}
+.tb-v4 .tb-m3 b,.tb-v4 .tb-k3 b{font-weight:800}
+.tb-v4 .tb-us{font:500 clamp(9px,2.6vw,13px) "DM Sans",system-ui,sans-serif;color:inherit;opacity:.8;white-space:nowrap}
+.tb-v4 .tb-m3 .tb-us,.tb-v4 .tb-k3 .tb-us{font-weight:800;opacity:1}

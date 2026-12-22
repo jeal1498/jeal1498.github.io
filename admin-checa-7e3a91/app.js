@@ -1358,7 +1358,7 @@
       var c0 = num(ov) && num(iv) ? (Math.abs(Number(ov) - Number(iv)) <= TOL3[k] ? "ok" : "ne") : "";
       return quien === "o" ? (!hayIa ? "" : !vig ? "ne" : c0) : c0;
     };
-    var celdaB = function (quien, k, pos, uni) {
+    var celdaB = function (quien, k, pos, uni, suf) {
       var v, cl, c;
       if (quien === "c") { v = C[k]; cl = "cor" + (corActual.editados.indexOf(k) >= 0 ? " editado" : ""); }
       else if (quien === "o") { v = PO[k]; cl = clsDe("o", k); }
@@ -1367,6 +1367,7 @@
       else c = celda(k, v, cl);
       c.className += " tb-" + pos + (k === "tarifa" ? " t3-tf" : "");
       if (uni) c.insertBefore(el("small", { clase: "tb-u", texto: uni }), c.firstChild);
+      if (suf && !/\bnd\b/.test(c.className)) c.appendChild(el("small", { clase: "tb-us", texto: suf }));
       if (quien === "c") celdasCor[k] = c;
       return c;
     };
@@ -1375,13 +1376,13 @@
     var cajaLect = function (quien, titulo) {
       // V3.80 (Eduardo, 22 dic 2026): dos columnas. Arriba la oferta y el nombre; luego Minutos | Distancia km,
       // con recogida, viaje y total (sin letreros).
-      return el("div", { clase: "tb-caja tb-v3" + (quien === "c" ? " tb-cor" : ""), id: "caja-" + quien }, [
+      // V3.82 (Eduardo, 22 dic 2026): arriba la oferta y el nombre; luego recogida y viaje con su unidad, y el total en negrita.
+      return el("div", { clase: "tb-caja tb-v4" + (quien === "c" ? " tb-cor" : ""), id: "caja-" + quien }, [
         celdaB(quien, "tarifa", "of", "$"),
         el("div", { clase: "tb-tit" }, [titulo]),
-        el("div", { clase: "tb-h tb-h2", texto: "Minutos" }), el("div", { clase: "tb-h tb-h3", texto: "Distancia km" }),
-        celdaB(quien, "recMin", "m1"), celdaB(quien, "recKm", "k1"),
-        celdaB(quien, "viaMin", "m2"), celdaB(quien, "viaKm", "k2"),
-        celdaB(quien, "min", "m3"), celdaB(quien, "km", "k3")]);
+        celdaB(quien, "recMin", "m1", null, "min"), celdaB(quien, "recKm", "k1", null, "km"),
+        celdaB(quien, "viaMin", "m2", null, "min"), celdaB(quien, "viaKm", "k2", null, "km"),
+        celdaB(quien, "min", "m3", null, "min"), celdaB(quien, "km", "k3", null, "km")]);
     };
     var rejilla = el("div", { clase: "tb-cajas" }, [
       cajaLect("o", cabCopia("OCR", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); }))),
