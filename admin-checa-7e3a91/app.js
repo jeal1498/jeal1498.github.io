@@ -129,29 +129,41 @@
   function swrLeer(k) { try { var t = localStorage.getItem("checa-swr:" + k); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
   function swrGuardar(k, d) { try { localStorage.setItem("checa-swr:" + k, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } }
   var swrRepintado = {};
+  // V3.71 (Eduardo, 22 dic 2026): antes, cada dato nuevo que llegaba por detrás repintaba toda la vista, y cada repintado
+  // volvía a pedir todo (unas 140 consultas en 10 s). Ahora los datos nuevos se juntan y se repinta una sola vez,
+  // y como mucho una vez por minuto por esta vía.
+  var swrPend = null, swrUltimo = 0;
+  function swrRepintar() {
+    if (swrPend || Date.now() - swrUltimo < 60000) return;
+    swrPend = setTimeout(function () { swrPend = null; if (document.hidden || !window.Admin || !window.Admin.pintar) return; swrUltimo = Date.now(); window.Admin.pintar(); }, 1200);
+  }
   var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora|muestra_precision|progreso_revision|revisar_tabla)$/;
-  async function llamar(fn, args, swr) {
+  async function llamar(fn, args, swr, callado) {
     // V3.65 (Eduardo, 22 dic 2026): en Calidad siempre datos al momento, nunca la copia guardada.
     // V3.67: Revisar también (una copia vieja abría un caso ya revisado).
     if (swr && (vista === "calidad" || vista === "revisar" || vista === "errores")) swr = false;
     if (swr) {
       var k = fn + JSON.stringify(args || {}), c = swrLeer(k);
       if (c) {
-        llamar(fn, args).then(function (d) {
-          if (d && JSON.stringify(d) !== JSON.stringify(c)) { swrGuardar(k, d); if (Date.now() - (swrRepintado[k] || 0) > 3000 && window.Admin && window.Admin.pintar && !document.hidden) { swrRepintado[k] = Date.now(); window.Admin.pintar(); } }
+        llamar(fn, args, false, true).then(function (d) {
+          if (d && JSON.stringify(d) !== JSON.stringify(c)) { swrGuardar(k, d); swrRepintar(); }
         });
         return c;
       }
       var d0 = await llamar(fn, args); if (d0) swrGuardar(k, d0); return d0;
     }
-    aviso("");
+    if (!callado) aviso("");
     var r;
-    try { r = await cli.rpc(fn, args || {}); } catch (e) { falloCarga = true; aviso("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", true); return null; }
-    // Si la base cortó una lectura por tardar de más (statement timeout), se reintenta una vez sola; las escrituras nunca se repiten.
-    if (r.error && LECTURAS.test(fn) && (r.error.code === "57014" || /statement timeout/i.test(r.error.message || ""))) {
+    var esLectura = LECTURAS.test(fn) || fn === "admin_config";
+    try { r = await cli.rpc(fn, args || {}); } catch (e) { r = { error: { message: String(e && e.message || e) } }; }
+    // V3.71: una lectura que falla (tardó de más o se cortó la conexión) se pide otra vez sola, 1.5 s después; las escrituras nunca se repiten.
+    if (r.error && esLectura) {
       await new Promise(function (ok) { setTimeout(ok, 1500); });
-      try { r = await cli.rpc(fn, args || {}); } catch (e) { falloCarga = true; aviso("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", true); return null; }
+      try { r = await cli.rpc(fn, args || {}); } catch (e) { r = { error: { message: String(e && e.message || e) } }; }
     }
+    // Una actualización por detrás que falla no avisa: ya se ve el dato guardado.
+    if (r.error && callado) return null;
+    if (r.error && !r.error.code && /failed to fetch|network|load failed/i.test(r.error.message || "")) { falloCarga = true; aviso("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.", true); return null; }
     if (r.error) { falloCarga = true; aviso("No pudimos cargar los datos. Intenta de nuevo en un momento.", true, "Detalle técnico: " + (r.error.message || r.error.code || "desconocido")); return null; }
     var d = r.data;
     if (d && d.error) { aviso(d.error === "no_autorizado" ? "No autorizado: tu cuenta no es administradora." : d.error === "no_existe" ? "No existe ese registro." : d.error === "veredicto_invalido" ? "El veredicto no es válido: revisa los valores (la oferta necesita tarifa, distancia y tiempo mayores que cero)." : d.error === "revision_invalida" ? "La revisión no es válida: revisa los valores o el motivo." : d.error === "objetivo_o_evidencia" ? "No se puede comprobar la captura de este caso: no admite veredicto." : "Filtro inválido: " + d.error); return null; }
@@ -1440,7 +1452,7 @@
       var SV = sugErr || (hayIaG ? ia : null), vig = sugErr ? sugErr.estado === "vigente" : !iaNo;
       var iaSrc = !SV ? {} : vig ? { tarifa: SV.tarifa, km: SV.km, min: SV.min } : { oferta: false };
       var coincideOcr = !!SV && vig && ["tarifa", "km", "min"].every(function (k) { return !nulo(SV[k]) && !nulo(lec[k]) && Math.abs(Number(SV[k]) - Number(lec[k])) <= TOL[k]; });
-      var bloqueo = !esRev ? el("div", { clase: "solo-lectura", texto: "Tu rol es de solo lectura: puedes ver el caso, pero no decidir." })
+      var bloqueo = !esRev ? el("div", { clase: "solo-lectura", texto: textoSinPermiso("Tu rol es de solo lectura: puedes ver el caso, pero no decidir.") })
         : el("section", { clase: "rv-razon resto", id: "rev-botones" }, [
           el("div", { clase: "ficha-nota", id: "sin-huella" }, [el("b", { "aria-hidden": "true", texto: "!" }), el("span", { texto: !sha ? "No se puede decidir: captura no verificable." : "Sin captura: no se puede comprobar. Solo puedes descartarlo." })]),
           sha && !tieneCaptura ? el("button", { type: "button", id: "ver-descartar", clase: "rv-b rv-rojo", onclick: descartar }, ["Descartar: sin captura"]) : null,
@@ -1896,7 +1908,7 @@
         // V3.59: «Verificado» guarda la columna Corrección. Si coincide con el OCR, el OCR tuvo razón.
         alVerificado: function (d, igualOcr, editado) { if (igualOcr) guardar({ resultado: "correcta" }); else guardar({ resultado: "valores_mal", tarifa: d.tarifa, km: d.km, min: d.min, nota: editado ? null : "IA tuvo razón", desglose: d }); },
         alNoOferta: function () { hojaFalso(SV && !vigS ? (SV.estado === "vencida" ? "vencida" : "no_oferta") : undefined); },
-        bloqueo: el("div", { clase: "solo-lectura", texto: "Tu rol es de solo lectura: no puedes revisar." }) });
+        bloqueo: el("div", { clase: "solo-lectura", texto: textoSinPermiso("Tu rol es de solo lectura: no puedes revisar.") }) });
       var filaP = fichaFila(marco, [pila], "rev-actual"); cuerpo.appendChild(filaP);
       deslizar(filaP.querySelector(".ficha-col"), estado.hist.length ? function () { saltar(-1); } : null, estado.items.length ? function () { saltar(1); } : null);
       var hMas = el("h2", { clase: "ficha-h", texto: "Más sobre esta revisión" });
@@ -2686,7 +2698,7 @@
         var btn = el("button", { type: "button", id: "ia-sw-" + que, clase: "ia-sw", "aria-pressed": String(activo), disabled: esRev ? null : "", texto: activo ? "Encendida · Apagar" : "Apagada · Encender", onclick: function () {
           hojaConfirmar((activo ? "¿Apagar " : "¿Encender ") + (que === "vision" ? "la IA con imagen" : "la IA de texto") + "?", consecuencia, activo ? "Sí, apagar" : "Sí, encender", async function () {
             var r = await llamar("admin_ia_interruptor", { p_que: que, p_activo: !activo }); if (r && r.ok) { pintar(); return true; } return false; }); } });
-        return el("div", { clase: "ia-fila" }, [el("div", {}, [el("b", { texto: titulo }), el("div", { clase: "detalle", texto: detalle }), esRev ? null : el("div", { clase: "detalle", texto: "Solo un revisor puede cambiarlo. Tu rol es de solo lectura." })]), btn]);
+        return el("div", { clase: "ia-fila" }, [el("div", {}, [el("b", { texto: titulo }), el("div", { clase: "detalle", texto: detalle }), esRev ? null : el("div", { clase: "detalle", texto: textoSinPermiso("Solo un revisor puede cambiarlo. Tu rol es de solo lectura.") })]), btn]);
       };
       var modo = function (m, nombre) {
         var d = (ie.modos || {})[m];
@@ -2905,6 +2917,16 @@
     ultima = Date.now(); textoEstado();
   }
 
+  // V3.71 (Eduardo, 22 dic 2026): si el permiso no carga al abrir, se vuelve a preguntar solo y no se dice «solo lectura» mientras no se sepa.
+  var rolPendiente = false, rolTimer = null;
+  async function cargarRol() {
+    var g = await llamar("admin_config", null, false, true);
+    if (g && g.yo) { yo = g.yo; rolPendiente = false; if (rolTimer) { clearInterval(rolTimer); rolTimer = null; } return true; }
+    rolPendiente = true;
+    if (!rolTimer) rolTimer = setInterval(async function () { if (document.hidden) return; if (await cargarRol() && window.Admin && window.Admin.pintar) window.Admin.pintar(); }, 8000);
+    return false;
+  }
+  function textoSinPermiso(t) { return rolPendiente ? "Confirmando tu permiso… En un momento podrás decidir." : t; }
   async function iniciar(cliente) {
     cli = cliente;
     window.Admin.cliente = cliente;
@@ -2923,8 +2945,7 @@
     var salir = document.getElementById("salir");
     salir.hidden = false;
     salir.onclick = async function () { try { var clavesSWR = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("checa-swr:") === 0) clavesSWR.push(k); } clavesSWR.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* sin almacenamiento */ } await cli.auth.signOut(); location.reload(); };
-    var g = await llamar("admin_config");
-    if (g) yo = g.yo;
+    await cargarRol();
     var herr = el("div", { id: "herr", clase: "herr" }); document.getElementById("quien").after(herr);
     if (vista !== "hoy") contarUrgentes();   // en Hoy ya se cuenta al pintar
     await pintar();
