@@ -1311,9 +1311,9 @@
     var puedeIa = hayIa && vig;
     var cabCopia = function (txt, src, ok) {
       if (!C || !ok) return el("span", { clase: "t3-cab", texto: txt });
-      return el("button", { type: "button", clase: "t3-cab copia", title: "Copiar la columna " + txt + " a Corrección", "aria-label": "Copiar la columna " + txt + " a Corrección", onclick: function () { copiarCol(src); toast("Copié " + txt + " a Corrección. Revisa y da Verificado."); } }, [txt, el("small", { clase: "copia-ic", "aria-hidden": "true", texto: " ⇢" })]);
+      return el("button", { type: "button", clase: "t3-cab copia", title: "Copiar la columna " + txt.replace(/\u00AD/g, "") + " a Corrección", "aria-label": "Copiar la columna " + txt.replace(/\u00AD/g, "") + " a Corrección", onclick: function () { copiarCol(src); toast("Copié " + txt.replace(/\u00AD/g, "") + " a Corrección. Revisa y da Verificado."); } }, [txt, el("small", { clase: "copia-ic", "aria-hidden": "true", texto: " ⇢" })]);
     };
-    var cab = [cabCopia("OCR", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); })), cabCopia("IA", PI, puedeIa)].concat(C ? [el("span", { clase: "t3-cab cor", texto: "Correc\u00ADción" })] : []);
+    var cab = [cabCopia("OCR", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); })), cabCopia("Deep\u00ADSeek", PI, puedeIa)].concat(C ? [el("span", { clase: "t3-cab cor", texto: "Correc\u00ADción" })] : []);
     var rejilla = el("div", { clase: "t3-g" + (C ? " t3-4" : "") }, [el("span", { clase: "t3-esq", "aria-hidden": "true" })].concat(cab, filas));
     var tabla = el("div", { clase: "rv-t3" + (o.decide ? " con-razon" : ""), id: "comparar" }, [rejilla]);
     if (!o.decide) return el("div", { clase: "rv-pila" }, [tabla, o.bloqueo || null]);
