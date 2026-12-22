@@ -1429,7 +1429,7 @@
     var puntoE = el("i", { "aria-hidden": "true" }); puntoE.style.background = "var(--luz-r)";
     c.appendChild(el("div", { clase: "ficha-meta" }, [el("div", { clase: "ficha-id" }, [el("h1", { id: "exp-titulo", texto: "#" + e.id }), el("span", { clase: "pn", id: "exp-etiqueta" }, [puntoE, "Error del OCR"])]),
       el("div", { clase: "ficha-sub", texto: "Error · " + appTxt(e.app) + " " + txt(e.version) + " · " + fechaHora(e.creado) }),
-      hayIaP ? el("div", { clase: "pre-ia" + (difP ? " pre-no" : ""), id: "pre-ia", texto: difP ? "Pre-revisión IA: no coincide · " + (PRE_MOTIVO[difP] || difP) : "Pre-revisión IA: coincide con el OCR" }) : null]));
+      hayIaP ? el("div", { clase: "pre-ia" + (difP ? " pre-no" : ""), id: "pre-ia", texto: frasePrimera(difP || "coincide") }) : null]));
     var sha = e.enlace && e.enlace.captura_sha256, esRev = !!(yo && yo.rol === "revisor");
     // Sin huella guardada pero con la imagen en el bucket: se calcula aquí, de la imagen que Eduardo está viendo.
     if (!sha && esRev && e.evidencia && e.evidencia.captura) {
@@ -1666,21 +1666,34 @@
   // V3.61: también en las que no coincidieron, como desempate: dice con quién está de acuerdo.
   function lineaIa2(it) {
     var q = it && it.ia2;
-    if (!q) return it && it.prerev ? el("div", { clase: "pre-ia", id: "pre-ia2", texto: "Segunda IA: todavía no la lee" }) : null;
+    if (!q) return it && it.prerev ? el("div", { clase: "pre-ia", id: "pre-ia2", texto: "Haiku todavía no la lee." }) : null;
     var L = q.ia || {}, partes = [];
     if (L.tarifa != null) partes.push("$" + L.tarifa); if (L.km != null) partes.push(L.km + " km"); if (L.min != null) partes.push(L.min + " min");
-    var leyo = partes.length ? " (leyó " + partes.join(", ") + ")" : "";
-    if (/^error/.test(q.motivo || "")) return el("div", { clase: "pre-ia pre-no", id: "pre-ia2", texto: "Segunda IA: no pudo leerla" });
+    var nums = partes.length ? ": " + partes.join(", ") : "";
+    var mq = String(q.motivo || "");
+    if (/^error/.test(mq)) return el("div", { clase: "pre-ia pre-no", id: "pre-ia2", texto: "Haiku no pudo leer la imagen." });
     var ia1ok = it.prerev && it.prerev.motivo === "coincide";
-    if (q.coincide) return el("div", { clase: "pre-ia" + (ia1ok ? "" : " pre-no"), id: "pre-ia2", texto: ia1ok ? "Segunda IA: coincide con el OCR" : "Segunda IA (desempate): coincide con el OCR" + leyo });
+    if (q.coincide) return el("div", { clase: "pre-ia" + (ia1ok ? "" : " pre-no"), id: "pre-ia2", texto: ia1ok ? "Haiku leyó lo mismo" + nums + "." : "Haiku le da la razón al OCR" + nums + "." });
+    if (mq === "no_es_oferta") return el("div", { clase: "pre-ia pre-no", id: "pre-ia2", texto: "Haiku dice que no es una oferta." });
+    if (/^confianza/.test(mq)) return el("div", { clase: "pre-ia pre-no", id: "pre-ia2", texto: "Haiku leyó lo mismo, pero no vio clara la imagen" + nums + "." });
     // Desempate: ¿coincide con la primera IA?
     var I = it.ia || {}, cerca = function (a, b, t) { return a != null && b != null && Math.abs(Number(a) - Number(b)) <= t + 1e-9; };
     var conIa1 = L.tarifa != null && cerca(L.tarifa, I.tarifa, 0.01) && cerca(L.km, I.km, 0.05) && cerca(L.min, I.min, 0.5);
-    var mot = PRE_MOTIVO[q.motivo] || q.motivo;
-    return el("div", { clase: "pre-ia pre-no", id: "pre-ia2", texto: ia1ok ? "Segunda IA: no coincide · " + mot + leyo
-      : "Segunda IA (desempate): " + (conIa1 ? "coincide con la primera IA" : "no coincide con ninguna") + leyo });
+    return el("div", { clase: "pre-ia pre-no", id: "pre-ia2", texto: ia1ok ? "Haiku leyó " + (DATO_OTRO[mq] || "otra cosa") + nums + "."
+      : conIa1 ? "Haiku le da la razón a DeepSeek" + nums + "." : "Haiku no coincide con el OCR ni con DeepSeek" + nums + "." });
   }
   var PRE_MOTIVO = { tarifa: "tarifa distinta", km: "km distintos", min: "minutos distintos", no_es_oferta: "la IA no vio oferta" };
+  // V3.73 (Eduardo, 22 dic 2026): leyendas en frases sencillas y con el nombre de cada IA (la primera es DeepSeek; la de desempate, Haiku).
+  var DATO_OTRO = { tarifa: "otra tarifa", km: "otra distancia", min: "otros minutos" };
+  function frasePrimera(m, sinConf) {
+    m = String(m || "");
+    if (m === "coincide") return sinConf ? "Los números coinciden, pero DeepSeek no estaba segura." : "DeepSeek leyó lo mismo que el OCR.";
+    if (/^confianza/.test(m)) return "Los números coinciden, pero DeepSeek no vio clara la imagen.";
+    if (m === "no_es_oferta") return "DeepSeek dice que no es una oferta.";
+    if (/^error/.test(m)) return "DeepSeek no pudo leer la imagen.";
+    if (DATO_OTRO[m]) return "DeepSeek leyó " + DATO_OTRO[m] + " que el OCR.";
+    return "DeepSeek no leyó lo mismo que el OCR.";
+  }
   var REV_MOTIVOS = [["no_oferta", "No era una oferta", "mapa, aviso, otra pantalla"], ["vencida", "Oferta vencida o aceptada", "ya no estaba disponible"],
                      ["otra_tarjeta", "Era otra tarjeta", "mostró los datos de otra oferta"], ["ilegible", "No se ve bien", "la captura no permite decidir"]];
   var revNivel = "pre_f", revApp = "", capturaObjetivo = null, capturaObjItem = null, empezarAbrir = null, autoEmpezar = false;
@@ -1860,12 +1873,12 @@
       cuerpo.appendChild(el("div", { clase: "ficha-meta" }, [el("div", { clase: "ficha-id" }, [el("h1", { id: "rev-titulo", texto: "#" + it.id }), el("span", { clase: "pn" }, [punto, "Pop-up " + rotulo[1].toLowerCase()])]),
         el("div", { clase: "ficha-sub", texto: "Captura · " + appTxt(it.app) + (it.version ? " " + it.version : "") + " · " + fechaHora(it.creado) }),
         // V1.9: la pre-revisión con IA solo ordena la cola (primero las que no coinciden); nunca decide ni oculta.
-        it.muestra ? el("div", { clase: "pre-ia pre-mu", id: "pre-mu", texto: "Muestra al azar: la IA y el OCR coincidían. La revisas para vigilar las aceptadas solas." }) : null,
+        it.muestra ? el("div", { clase: "pre-ia pre-mu", id: "pre-mu", texto: "Muestra al azar: el OCR y las dos IA leyeron lo mismo. La revisas para vigilar las aceptadas solas." }) : null,
         it.prerev ? (function () {
           // V3.60: la primera IA se juzga por su propio motivo; la segunda IA (Claude Haiku) va en su propia línea.
           var ok1 = it.prerev.motivo === "coincide" || (it.prerev.coincide && !it.ia2);
           return el("div", { clase: "pre-ia" + (ok1 ? "" : " pre-no"), id: "pre-ia",
-            texto: ok1 ? "Pre-revisión IA: coincide con el OCR" + (it.prerev.fuente === "deepseek" ? "" : " (sin confianza)") : "Pre-revisión IA: no coincide · " + (PRE_MOTIVO[it.prerev.motivo] || it.prerev.motivo) });
+            texto: ok1 ? frasePrimera("coincide", it.prerev.fuente !== "deepseek" && it.prerev.motivo !== "coincide") : frasePrimera(it.prerev.motivo) });
         })() : null,
         lineaIa2(it)]));
       var marco = el("div", { clase: "marco-captura" + (estado.url ? "" : " vacio"), id: "marco-captura" });
@@ -1994,7 +2007,7 @@
   function motivoDudosa(x) {
     if (x.resultado || x.muestra || !x.prerev) return null;
     var p = [], m1 = x.prerev.motivo, q = x.ia2;
-    if (m1 && m1 !== "coincide") p.push("IA1 " + motCorto(m1));
+    if (m1 && m1 !== "coincide") p.push("DeepSeek " + motCorto(m1));
     if (q && !q.coincide) p.push("Haiku " + motCorto(q.motivo));
     if (!p.length && !q && m1 === "coincide" && !x.prerev.coincide) p.push("esperando Haiku");
     return p.length ? p.join(" · ") : null;
