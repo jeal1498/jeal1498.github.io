@@ -1350,12 +1350,21 @@
   async function veredictoRapido(e, lec, ia, quien, sug) {
     var src = quien === "lector" ? lec : ia, no = quien === "ia" && ia.oferta === false;
     var t = Number(src.tarifa), k = Number(src.km), m = Number(src.min);
-    if (!no && !(t > 0 && k > 0 && m > 0)) { hojaVeredicto(e, lec, ia, null, sug, quien === "lector" ? "lector" : undefined); return; }
-    var args = { objetivo: "error_lector", objetivo_id: String(e.id), clase: no ? "no_oferta" : "oferta", tarifa: no ? null : t, km: no ? null : k, min: no ? null : m, confianza: "alta", evidencia_sha256: e.enlace.captura_sha256, nota: null };
+    // V3.56: sin ventana de veredicto. Si faltan números, se corrigen tocándolos en la misma pantalla.
+    if (!no && !(t > 0 && k > 0 && m > 0)) { toast("Faltan números de " + (quien === "lector" ? "el OCR" : "la IA") + ". Tócalos para corregirlos."); return; }
+    return veredictoDirecto(e, sug, no ? null : { tarifa: t, km: k, min: m }, null, null);
+  }
+  // V3.56 (Eduardo, 21 dic 2026): los errores se deciden en la misma pantalla que los pop-ups. La seguridad se guarda como «alta».
+  // valores null = no es oferta. desglose = la corrección número por número (recogida y viaje), si la hubo.
+  async function veredictoDirecto(e, sug, valores, desglose, nota) {
+    var no = !valores;
+    var args = { objetivo: "error_lector", objetivo_id: String(e.id), clase: no ? "no_oferta" : "oferta", tarifa: no ? null : valores.tarifa, km: no ? null : valores.km, min: no ? null : valores.min,
+      confianza: "alta", evidencia_sha256: e.enlace.captura_sha256, nota: nota || null };
     var enviar = async function () {
       var r = null;
       if (sug) { try { var r1 = await cli.rpc("admin_veredicto", Object.assign({ ia_sugerencia: sug }, args)); if (r1 && r1.data && r1.data.id) r = r1.data; } catch (x) { r = null; } }
       if (!r) r = await llamar("admin_veredicto", args);
+      if (r && r.id && desglose) guardarDesglose("error_lector", e.id, r.id, desglose);
       return !!(r && r.id);
     };
     await commitirPendiente(); programarVeredicto(e.id, enviar); avanzarError(e.id);
@@ -1416,9 +1425,8 @@
         leer: tieneCaptura ? { listo: !!sugErr, pidiendo: pidiendo, off: !esRev, onclick: pedirCheck } : null,
         alOcr: function () { veredictoRapido(e, lec, ia, "lector", sugErr); },
         alIa: function () { veredictoRapido(e, lec, iaSrc, "ia", sugErr); },
-        alCorregir: function () { hojaVeredicto(e, lec, ia, sugErr, sugErr); },
-        clave: "err-" + e.id, alGuardarCor: function (d, nota) { hojaVeredicto(e, lec, ia, null, sugErr, { valores: d, nota: nota }); },
-        alNoOferta: function () { hojaVeredicto(e, lec, ia, null, sugErr, "no"); },
+        clave: "err-" + e.id, alGuardarCor: function (d, nota) { veredictoDirecto(e, sugErr, { tarifa: d.tarifa, km: d.km, min: d.min }, d, nota); },
+        alNoOferta: function () { veredictoDirecto(e, sugErr, null, null, null); },
         bloqueo: bloqueo });
     }
     function repintar() { var n = construirPila(); pila.replaceWith(n); pila = n; }
