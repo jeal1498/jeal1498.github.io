@@ -1345,10 +1345,12 @@
     // V3.79 (Eduardo, 22 dic 2026): en cada caja, la Oferta a la izquierda y dos columnas, Minutos y Distancia km,
     // con tres renglones sin etiqueta: recogida, viaje y total.
     var cajaLect = function (quien, titulo) {
-      return el("div", { clase: "tb-caja tb-v2" + (quien === "c" ? " tb-cor" : ""), id: "caja-" + quien }, [
-        el("div", { clase: "tb-tit" }, [titulo]),
-        el("div", { clase: "tb-h tb-h1", texto: "Oferta" }), el("div", { clase: "tb-h tb-h2", texto: "Minutos" }), el("div", { clase: "tb-h tb-h3", texto: "Distancia km" }),
+      // V3.80 (Eduardo, 22 dic 2026): dos columnas. Arriba la oferta y el nombre; luego Minutos | Distancia km,
+      // con recogida, viaje y total (sin letreros).
+      return el("div", { clase: "tb-caja tb-v3" + (quien === "c" ? " tb-cor" : ""), id: "caja-" + quien }, [
         celdaB(quien, "tarifa", "of", "$"),
+        el("div", { clase: "tb-tit" }, [titulo]),
+        el("div", { clase: "tb-h tb-h2", texto: "Minutos" }), el("div", { clase: "tb-h tb-h3", texto: "Distancia km" }),
         celdaB(quien, "recMin", "m1"), celdaB(quien, "recKm", "k1"),
         celdaB(quien, "viaMin", "m2"), celdaB(quien, "viaKm", "k2"),
         celdaB(quien, "min", "m3"), celdaB(quien, "km", "k3")]);
