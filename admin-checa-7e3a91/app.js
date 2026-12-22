@@ -1342,14 +1342,16 @@
       if (quien === "c") celdasCor[k] = c;
       return c;
     };
+    // V3.79 (Eduardo, 22 dic 2026): en cada caja, la Oferta a la izquierda y dos columnas, Minutos y Distancia km,
+    // con tres renglones sin etiqueta: recogida, viaje y total.
     var cajaLect = function (quien, titulo) {
-      var tot = el("div", { clase: "tb-tot" }, [el("small", { clase: "tb-u tb-tt", texto: "Total" }), celdaB(quien, "min", "tm", "min"), celdaB(quien, "km", "tk", "km")]);
-      return el("div", { clase: "tb-caja" + (quien === "c" ? " tb-cor" : ""), id: "caja-" + quien }, [
+      return el("div", { clase: "tb-caja tb-v2" + (quien === "c" ? " tb-cor" : ""), id: "caja-" + quien }, [
         el("div", { clase: "tb-tit" }, [titulo]),
+        el("div", { clase: "tb-h tb-h1", texto: "Oferta" }), el("div", { clase: "tb-h tb-h2", texto: "Minutos" }), el("div", { clase: "tb-h tb-h3", texto: "Distancia km" }),
         celdaB(quien, "tarifa", "of", "$"),
-        celdaB(quien, "recMin", "r1a", "min"), celdaB(quien, "recKm", "r1b", "km"),
-        celdaB(quien, "viaMin", "r2a", "min"), celdaB(quien, "viaKm", "r2b", "km"),
-        tot]);
+        celdaB(quien, "recMin", "m1"), celdaB(quien, "recKm", "k1"),
+        celdaB(quien, "viaMin", "m2"), celdaB(quien, "viaKm", "k2"),
+        celdaB(quien, "min", "m3"), celdaB(quien, "km", "k3")]);
     };
     var rejilla = el("div", { clase: "tb-cajas" }, [
       cajaLect("o", cabCopia("OCR", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); }))),
