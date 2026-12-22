@@ -1953,7 +1953,18 @@
   function itemError(f) { return { tipo: "error", id: f.id, ok: !!f.revisado, estado: f.revisado ? "REVISADO" : "SIN REVISAR", creado: f.creado, etiqueta: "#" + f.id, texto: difDe(f), app: appTxt(f.app), ver: txt(f.version), dif: difCampos(f), quien: f.quien, sinCaptura: !f.tiene_captura,
     meta: appTxt(f.app) + " " + txt(f.version) + " · error del OCR" + (f.tiene_captura ? "" : " · sin captura"),
     abrir: function () { ir("revisar", String(f.id)); } }; }
-  function itemCaptura(x) { var p = popDeNombre(x.nombre || ""), rv = !!x.resultado; return { tipo: "captura", id: x.id, ok: rv, estado: rv ? "REVISADO" : x.muestra ? "MUESTRA AL AZAR" : "SIN REVISAR", muestra: !rv && !!x.muestra, creado: x.creado, etiqueta: "Pop-up " + x.id, nivel: x.nivel, app: appTxt(x.app), ver: txt(x.version), val: x.nombre ? p : null, resultado: x.resultado || null,
+  // V3.62 (Eduardo, 22 dic 2026): en la lista, cada dudosa dice qué dato no cuadró y quién no coincidió (primera IA o Haiku).
+  var MOT_CORTO = { tarifa: "precio", km: "km", min: "min", no_es_oferta: "no oferta" };
+  function motCorto(m) { m = String(m || ""); return /^error/.test(m) ? "falló" : /^confianza/.test(m) ? "dudó" : MOT_CORTO[m] || m; }
+  function motivoDudosa(x) {
+    if (x.resultado || x.muestra || !x.prerev) return null;
+    var p = [], m1 = x.prerev.motivo, q = x.ia2;
+    if (m1 && m1 !== "coincide") p.push("IA1 " + motCorto(m1));
+    if (q && !q.coincide) p.push("Haiku " + motCorto(q.motivo));
+    if (!p.length && !q && m1 === "coincide" && !x.prerev.coincide) p.push("esperando Haiku");
+    return p.length ? p.join(" · ") : null;
+  }
+  function itemCaptura(x) { var p = popDeNombre(x.nombre || ""), rv = !!x.resultado; return { tipo: "captura", id: x.id, ok: rv, estado: rv ? "REVISADO" : x.muestra ? "MUESTRA AL AZAR" : "SIN REVISAR", muestra: !rv && !!x.muestra, motivo: motivoDudosa(x), creado: x.creado, etiqueta: "Pop-up " + x.id, nivel: x.nivel, app: appTxt(x.app), ver: txt(x.version), val: x.nombre ? p : null, resultado: x.resultado || null,
     texto: el("b", { texto: x.nombre ? textoValores(p.tarifa, p.km, p.min) : "Captura ya borrada" }),
     meta: appTxt(x.app) + " " + txt(x.version) + " · pop-up " + ((REV_COLORES.filter(function (k) { return k[0] === x.nivel; })[0] || [0, x.nivel])[1]).toLowerCase(),
     abrir: x.nombre ? function () { capturaObjetivo = x.id; capturaObjItem = rv ? x : null; revNivel = x.nivel; ir("revisar", "capturas"); } : function () { toast("La captura ya no existe."); } }; }
@@ -1984,10 +1995,11 @@
     var datos = v ? [el("b", { clase: "p1-d", texto: n(v.tarifa, function (x) { return "$" + x.toFixed(2); }) }), el("span", { texto: n(v.km) }), el("span", { texto: n(v.min) })]
       : [el("span", { clase: "p1-borrada", texto: "Captura ya borrada" })];
     var a = el("a", { href: "#revisar", clase: "fv p1 n-" + it.nivel + (it.ok ? " hecha" : ""), "data-id": String(it.id), "data-tipo": it.tipo,
-      "aria-label": "Pop-up " + it.id + ", " + it.app + " " + it.ver + ", " + niv + ", " + it.estado + ", " + hora(it.creado) + (v ? ", $" + v.tarifa + ", " + v.km + " km, " + v.min + " minutos" : ""),
+      "aria-label": "Pop-up " + it.id + ", " + it.app + " " + it.ver + ", " + (it.motivo ? "no coincide: " + it.motivo + ", " : "") + niv + ", " + it.estado + ", " + hora(it.creado) + (v ? ", $" + v.tarifa + ", " + v.km + " km, " + v.min + " minutos" : ""),
       onclick: function (ev) { ev.preventDefault(); it.abrir(); } },
       [el("span", { clase: "p1-h", texto: hora(it.creado) + (variasApps ? " " + it.app.charAt(0) : "") }),
-       el("span", { clase: "p1-id" }, [el("b", { texto: String(it.id) }), it.ok ? el("i", { texto: " ✓" }) : null, it.muestra ? el("small", { clase: "p1-mu", title: "Muestra al azar", texto: " ◎ azar" }) : null, variasVers ? el("small", { texto: " " + it.ver }) : null])]
+       el("span", { clase: "p1-id" }, [el("b", { texto: String(it.id) }), it.ok ? el("i", { texto: " ✓" }) : null, it.muestra ? el("small", { clase: "p1-mu", title: "Muestra al azar", texto: " ◎ azar" }) : null,
+         it.motivo ? el("small", { clase: "p1-mot", title: "Por qué está en Revisar", texto: " ⚠ " + it.motivo }) : null, variasVers ? el("small", { texto: " " + it.ver }) : null])]
       .concat(datos, [el("span", { clase: "p1-ch", "aria-hidden": "true", texto: "›" })]));
     return el("div", { clase: "fv-w" }, [a]);
   }
