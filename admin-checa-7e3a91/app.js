@@ -1624,6 +1624,10 @@
   // V3.53: botón «Revisar» de la tabla. Primero los errores del número marcado y luego sus pop-ups (filtro de capturas).
   var colaSig = (function () { try { return JSON.parse(sessionStorage.getItem("checa-cola-sig") || "null"); } catch (x) { return null; } })();
   function guardarSig(v) { colaSig = v; try { if (v) sessionStorage.setItem("checa-cola-sig", JSON.stringify(v)); else sessionStorage.removeItem("checa-cola-sig"); } catch (x) { /* sin almacenamiento */ } }
+  // V3.55: el número que tocaste en la tabla sigue marcado al revisar capturas (antes se marcaba el total del grupo).
+  var marcaTabla = (function () { try { return JSON.parse(sessionStorage.getItem("checa-marca") || "null"); } catch (x) { return null; } })();
+  function guardarMarca(m) { marcaTabla = m; try { if (m) sessionStorage.setItem("checa-marca", JSON.stringify(m)); else sessionStorage.removeItem("checa-marca"); } catch (x) { /* sin almacenamiento */ } }
+  function tiposDeKpi(kpi) { return kpi === "pend" ? ["pre_no", "pre_mu"] : kpi === "pre_si" ? ["pre_si"] : ["pre_no", "pre_mu", "pre_si"]; }
   function abrirCapturasFT(ft, app) { FT = ft; revNivel = "pre_f"; revApp = app || ""; capturaObjetivo = null; capturaObjItem = null; ir("revisar", "capturas"); }
   // Lo que mostró el pop-up sale del nombre: ok-<color>-<tarifa>-<km>-<min>-<ms>-n<id>.webp
   function popDeNombre(n) { var m = /^ok-[a-z]+-([\d.]+)-([\d.]+)-([\d.]+)-/.exec(n || ""); return m ? { tarifa: Number(m[1]), km: Number(m[2]), min: Number(m[3]) } : { tarifa: null, km: null, min: null }; }
@@ -1779,7 +1783,8 @@
       // V2.8 (boceto de Eduardo, 15 dic): tablero «Pre revisado», «Resultados de capturas» plegable y fila de app.
       ["rev-tablero"].forEach(function (id) { var v = document.getElementById(id); if (v) v.remove(); });
       var H = estado.tablaHechas || {};
-      var tabla = tablaGeneral([estado.tabla, H.uber, H.didi], { kpi: FT.tipo.pre_si && !FT.tipo.pre_no ? "pre_si" : "pend" }, null);
+      var selCap = marcaTabla && marcaTabla.kpi ? marcaTabla : { kpi: FT.tipo.pre_si && !FT.tipo.pre_no ? "pre_si" : "pend" };
+      var tabla = tablaGeneral([estado.tabla, H.uber, H.didi], selCap, null);
       var cabL = slot.parentNode; cabL.parentNode.insertBefore(el("div", { id: "rev-tablero", clase: "rv-tablero" }, [el("section", { clase: "rv-pre tg-caja", id: "rev-pre", "aria-label": "Resumen de revisiones" }, [tabla])]), cabL.nextSibling);
       var it = estado.actual;
       if (!it && esPre()) { cuerpo.appendChild(el("div", { clase: "vacio", id: "rev-vacio", texto: revNivel === "pre_f" ? "No hay capturas con estos filtros." : revNivel === "pre_mu" ? muestraFin() : revNivel === "pre_no" ? "No quedan discrepancias por revisar." : "No hay capturas en las que la IA y el OCR coincidan." })); return; }
@@ -2209,7 +2214,8 @@
             it = itemCaptura(x);
             // Revisar y Revisadas: abre la calificación en ese caso y sigue con los del mismo filtro.
             if (f.fn === "admin_prerevision_cola" && x.nombre) it.abrir = function () {
-              FT = { tipo: {}, color: {}, app: {} }; FT.tipo[x.muestra ? "pre_mu" : x.prerev && x.prerev.coincide ? "pre_si" : "pre_no"] = true; if (col) FT.color[col] = true; if (af) FT.app[af] = true;
+              // V3.55: sigue con todas las del número marcado (no solo las del mismo tipo que esta).
+              FT = { tipo: {}, color: {}, app: {} }; tiposDeKpi(kpi).forEach(function (k) { FT.tipo[k] = true; }); FT.tipo[x.muestra ? "pre_mu" : x.prerev && x.prerev.coincide ? "pre_si" : "pre_no"] = true; if (col) FT.color[col] = true; if (af) FT.app[af] = true;
               capturaObjItem = x; revNivel = "pre_f"; revApp = af || ""; ir("revisar", "capturas");
             };
           }
@@ -2229,12 +2235,12 @@
       viejo.abrir(); } : null;
     if (autoEmpezar) { autoEmpezar = false; if (empezarAbrir) { empezarAbrir(); return; } }
     // V3.53 (Eduardo, 21 dic 2026): botón fijo «Revisar» abajo de la tabla. Revisa una por una solo lo del número marcado.
-    guardarSig(null);
+    guardarSig(null); guardarMarca(abierto ? { kpi: kpi, tipo: tipo, col: col, app: af || "" } : null);
     var errSel = items.filter(function (x) { return x.tipo === "error"; }), capSel = items.filter(function (x) { return x.tipo === "captura" && !x.ok; });
     var capFT = null;
     if (kpi !== "rev" && tipo !== "error" && capSel.length) {
       capFT = { tipo: {}, color: {}, app: {} };
-      (kpi === "pend" ? ["pre_no", "pre_mu"] : kpi === "pre_si" ? ["pre_si"] : ["pre_no", "pre_mu", "pre_si"]).forEach(function (k) { capFT.tipo[k] = true; });
+      tiposDeKpi(kpi).forEach(function (k) { capFT.tipo[k] = true; });
       if (col) capFT.color[col] = true; if (af) capFT.app[af] = true;
     }
     var puedeRev = abierto && (errSel.length > 0 || !!capFT);
