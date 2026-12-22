@@ -1925,3 +1925,7 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 .t3-cab.copia{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;text-decoration:underline dotted;text-underline-offset:3px;border-radius:10px 10px 0 0}
 .t3-cab.copia:active{background:var(--panel)}
 .t3-cab.copia .copia-ic{font-size:.8em;color:var(--tenue)}
+/* V3.70: nota de la segunda IA centrada, un renglón por dato */
+.rv-tabla.tg caption.tg-ia2{text-align:center}
+.tg-ia2 .tg-ia2-r{display:block;text-align:center;line-height:1.35}
+.tg-ia2 .tg-ia2-r b{font-weight:800;color:var(--texto)}

@@ -2187,8 +2187,12 @@
     if (ia2) {
       var s2 = function (k) { return ["uber", "didi"].reduce(function (t, a) { return t + Number((ia2[a] || {})[k] || 0); }, 0); };
       var dos = s2("dos_ia"), esp = s2("espera"), arev = s2("a_revisar");
-      nota2 = el("caption", { clase: "tg-ia2", id: "tg-ia2", texto: "Aceptadas solas: " + dos + " confirmadas por las 2 IA" + (esp ? ", " + esp + " esperan la segunda IA" : "") +
-        ". " + (arev ? "La segunda IA mandó " + arev + " a Revisar." : "La segunda IA no ha mandado ninguna a Revisar.") });
+      // V3.70 (Eduardo, 22 dic 2026): centrado, un renglón por dato; los que valen 0 no salen.
+      var ren = function (nn, et, tx) { return nn ? el("span", { clase: "tg-ia2-r" }, [el("b", { texto: nn + " " + et + ":" }), " " + tx]) : null; };
+      nota2 = el("caption", { clase: "tg-ia2", id: "tg-ia2" }, [
+        ren(dos, dos === 1 ? "aceptada sola" : "aceptadas solas", "el lector y las dos IA leyeron lo mismo."),
+        ren(esp, "en espera", "todavía no las lee la segunda IA."),
+        ren(arev, "a Revisar", "la segunda IA no estuvo de acuerdo.")]);
     }
     var tabla = el("table", { clase: "rv-tabla tg", id: "tabla-general" }, [nota2, el("thead", {}, [c1]), el("tbody", {}, filas.concat([pie, pieGrupos]))]);
     // Cuántos casos promete la tabla para ese filtro: es el total que anuncia la lista.
