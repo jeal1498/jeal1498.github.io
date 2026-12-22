@@ -43,7 +43,6 @@
     interpretacion: ["¿La app entiende tarifa, km y minutos?", "Es el segundo paso: sacar los números del texto. Se mide cuando hay suficientes casos."],
     revision_ia: ["¿El revisor automático funciona?", "Es la segunda opinión que revisa lo que lee la app. Si se acaba el saldo, aquí lo dirá."],
     almacenamiento: ["¿Se guardan las capturas?", "Las capturas de pantalla que ayudan a revisar errores. Se borran solas a los 7 días."],
-    mercado_pago: ["¿Funcionan los cobros del canal directo?", "Se comprueba cuando haya cobros reales."],
     play_billing: ["¿Funcionan los cobros de Google Play?", "Todavía no existen; se activan antes del 1 de febrero de 2027."]
   };
   // gravedad del servidor → palabra clara
@@ -400,7 +399,7 @@
   // Los 7 pasos de la cadena de lectura → componentes del servidor que los miden.
   var PASOS = [{ nombre: "Equipos", claves: ["aplicacion_android"] }, { nombre: "Datos", claves: ["base_de_datos", "api", "ingesta"] }, { nombre: "OCR", claves: ["ocr"] },
                { nombre: "Lectura", claves: ["interpretacion"] }, { nombre: "IA", claves: ["revision_ia"] }, { nombre: "Capturas", claves: ["almacenamiento"] },
-               { nombre: "Cobros", claves: ["mercado_pago", "play_billing"], noAplica: true }];
+               { nombre: "Cobros", claves: ["play_billing"], noAplica: true }];
   var GRAVE = { fuera_de_servicio: 0, degradado: 1, sin_comprobar: 2, sin_datos: 2, no_aplicable: 3, operativo: 4 };
   function pasoEstado(paso, comps) {
     if (paso.noAplica) return { paso: paso, estado: "no_aplicable", peor: { clave: paso.claves[0], nombre: paso.nombre, estado: "no_aplicable" } };
@@ -481,12 +480,15 @@
     c.appendChild(el("section", { clase: "rv-pre tg-caja", "aria-label": "Resumen de revisiones" }, [tablaGeneral(await pTab, null, null)]));
     c.appendChild(el("h2", { texto: "Mejoras" })); c.appendChild(tarjetaFlujo());
     if (!d) { c.appendChild(el("div", { clase: "vacio fallo", role: "status" }, [el("p", { texto: "No se pudo cargar el estado del sistema." }), el("button", { type: "button", texto: "Reintentar", onclick: function () { pintar(); } })])); return; }
+    // V3.64 (Eduardo, 22 dic 2026): Mercado Pago ya no se usa; Cobros solo vigila Google Play.
+    d.componentes = (d.componentes || []).filter(function (x) { return x.clave !== "mercado_pago"; });
+    d.atencion = (d.atencion || []).filter(function (x) { return x.componente !== "mercado_pago"; });
     var inc = d.atencion.length, n = d.componentes.length;
     var comprobados = d.componentes.filter(function (x) { return ["operativo", "degradado", "fuera_de_servicio"].indexOf(x.estado) >= 0; }).length;
     var fallas = d.componentes.filter(function (x) { return x.estado === "fuera_de_servicio" || x.estado === "degradado"; }).length;
     var estGen = d.estado_general;
     // Cobros todavía no aplica: si solo falta medir eso, el sistema está bien.
-    if (estGen === "amarillo_parcial" && !d.componentes.some(function (x) { return (x.estado === "sin_comprobar" || x.estado === "sin_datos") && ["mercado_pago", "play_billing"].indexOf(x.clave) < 0; })) estGen = "verde";
+    if (estGen === "amarillo_parcial" && !d.componentes.some(function (x) { return (x.estado === "sin_comprobar" || x.estado === "sin_datos") && ["play_billing"].indexOf(x.clave) < 0; })) estGen = "verde";
     var v = VEREDICTO[estGen] || VEREDICTO.gris;
 
     // 1 · Veredicto y frase de acción
@@ -801,6 +803,7 @@
     var r = rango();
     var res = await Promise.all([llamar("admin_metricas", { desde: r.desde, hasta: r.hasta, app: null, version: verG || null }, true), llamar("admin_salud", { desde: r.desde, hasta: r.hasta }, true)]);
     var m = res[0], d = res[1];
+    if (d && d.componentes) d.componentes = d.componentes.filter(function (x) { return x.clave !== "mercado_pago"; }); // V3.64
     var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
     if (!d) { c.appendChild(el("div", { clase: "vacio", texto: "No se pudieron cargar los números técnicos." })); return; }
     var ind = {}; (d.indicadores || []).forEach(function (i) { ind[i.clave] = i; });
