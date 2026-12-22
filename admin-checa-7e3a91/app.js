@@ -1625,6 +1625,16 @@
   var FT = { tipo: { pre_no: true, pre_mu: true }, color: {}, app: {} };
   function filtrosPre() { var M = { pre_no: "no", pre_si: "si", pre_mu: "mu" }; return { tipos: Object.keys(FT.tipo).map(function (k) { return M[k]; }), niveles: Object.keys(FT.color), apps: Object.keys(FT.app) }; }
   var REV_PRE = [["pre_no", "Discrepancias", "no", "cuentan como revisión"], ["pre_si", "Aceptadas solas", "si", "cuentan como revisión"], ["pre_mu", "Muestra", "mu", "cuentan como revisión"]];
+  // V3.60: lo que leyó la segunda IA (Claude Haiku) sobre la captura, en una línea.
+  function lineaIa2(it) {
+    var q = it && it.ia2;
+    if (!q) return it && it.prerev && it.prerev.motivo === "coincide" ? el("div", { clase: "pre-ia", id: "pre-ia2", texto: "Segunda IA: todavía no la lee" }) : null;
+    if (q.coincide) return el("div", { clase: "pre-ia", id: "pre-ia2", texto: "Segunda IA: coincide con el OCR" });
+    var L = q.ia || {}, partes = [];
+    if (L.tarifa != null) partes.push("$" + L.tarifa); if (L.km != null) partes.push(L.km + " km"); if (L.min != null) partes.push(L.min + " min");
+    var mot = /^error/.test(q.motivo || "") ? "no pudo leerla" : (PRE_MOTIVO[q.motivo] || q.motivo);
+    return el("div", { clase: "pre-ia pre-no", id: "pre-ia2", texto: "Segunda IA: no coincide · " + mot + (partes.length ? " (leyó " + partes.join(", ") + ")" : "") });
+  }
   var PRE_MOTIVO = { tarifa: "tarifa distinta", km: "km distintos", min: "minutos distintos", no_es_oferta: "la IA no vio oferta" };
   var REV_MOTIVOS = [["no_oferta", "No era una oferta", "mapa, aviso, otra pantalla"], ["vencida", "Oferta vencida o aceptada", "ya no estaba disponible"],
                      ["otra_tarjeta", "Era otra tarjeta", "mostró los datos de otra oferta"], ["ilegible", "No se ve bien", "la captura no permite decidir"]];
@@ -1808,8 +1818,13 @@
         el("div", { clase: "ficha-sub", texto: "Captura · " + appTxt(it.app) + (it.version ? " " + it.version : "") + " · " + fechaHora(it.creado) }),
         // V1.9: la pre-revisión con IA solo ordena la cola (primero las que no coinciden); nunca decide ni oculta.
         it.muestra ? el("div", { clase: "pre-ia pre-mu", id: "pre-mu", texto: "Muestra al azar: la IA y el OCR coincidían. La revisas para vigilar las aceptadas solas." }) : null,
-        it.prerev ? el("div", { clase: "pre-ia" + (it.prerev.coincide ? "" : " pre-no"), id: "pre-ia",
-          texto: it.prerev.coincide ? "Pre-revisión IA: coincide con el OCR" + (it.prerev.fuente === "deepseek" ? "" : " (sin confianza)") : "Pre-revisión IA: no coincide · " + (PRE_MOTIVO[it.prerev.motivo] || it.prerev.motivo) }) : null]));
+        it.prerev ? (function () {
+          // V3.60: la primera IA se juzga por su propio motivo; la segunda IA (Claude Haiku) va en su propia línea.
+          var ok1 = it.prerev.motivo === "coincide" || (it.prerev.coincide && !it.ia2);
+          return el("div", { clase: "pre-ia" + (ok1 ? "" : " pre-no"), id: "pre-ia",
+            texto: ok1 ? "Pre-revisión IA: coincide con el OCR" + (it.prerev.fuente === "deepseek" ? "" : " (sin confianza)") : "Pre-revisión IA: no coincide · " + (PRE_MOTIVO[it.prerev.motivo] || it.prerev.motivo) });
+        })() : null,
+        lineaIa2(it)]));
       var marco = el("div", { clase: "marco-captura" + (estado.url ? "" : " vacio"), id: "marco-captura" });
       if (estado.url) { var img = el("img", { src: estado.url, alt: "Captura de la oferta " + it.id, clase: "captura-img" }); img.addEventListener("click", function () { abrirVisor(estado.url, it.id); }); marco.appendChild(img);
         marco.appendChild(el("button", { type: "button", clase: "marco-ampliar", "aria-label": "Ampliar captura", texto: "⤢", onclick: function () { abrirVisor(estado.url, it.id); } })); }
@@ -2050,7 +2065,9 @@
   var TG_GRUPOS = [["pend", "Revisar"], ["pre_si", "Aceptadas solas"], ["rev", "Verificado"]];
   function datosGeneral(pide) {
     var v = verG || null;
-    return Promise.all([pide("admin_prerevision_tabla", { p_version: v }), pide("admin_revisar_tabla", { p_version: v, p_app: "uber" }), pide("admin_revisar_tabla", { p_version: v, p_app: "didi" })])
+    // V3.60: también cuántas aceptadas solas ya confirmó la segunda IA (Claude Haiku).
+    return Promise.all([pide("admin_prerevision_tabla", { p_version: v }), pide("admin_revisar_tabla", { p_version: v, p_app: "uber" }), pide("admin_revisar_tabla", { p_version: v, p_app: "didi" }),
+      pide("admin_ia2_resumen", { p_version: v })])
       .then(function (r) { return r.map(function (x) { return x && !x.error ? x : null; }); });
   }
   // sel: { kpi, tipo, col, app } de la lista de Revisar; en Hoy solo va marcada la columna Revisar.
@@ -2108,7 +2125,15 @@
     var pieGrupos = el("tr", { clase: "tg-grupos" }, TG_GRUPOS.map(function (g) {
       var on = !!sel && sel.kpi === g[0] && !sel.app && !sel.tipo && !sel.col;
       return el("td", { colspan: "2", clase: "tg-sep tg-toca" + (on ? " tg-on" : ""), "data-c": "pie-" + g[0], onclick: function () { irLista(g[0], "", "", ""); }, texto: n(todas(g[0])) }); }));
-    var tabla = el("table", { clase: "rv-tabla tg", id: "tabla-general" }, [el("thead", {}, [c1, c2]), el("tbody", {}, filas.concat([pie, pieGrupos]))]);
+    // V3.60 (Eduardo, 22 dic 2026): las aceptadas solas, separadas por lo que dijo la segunda IA.
+    var ia2 = D[3], nota2 = null;
+    if (ia2) {
+      var s2 = function (k) { return ["uber", "didi"].reduce(function (t, a) { return t + Number((ia2[a] || {})[k] || 0); }, 0); };
+      var dos = s2("dos_ia"), esp = s2("espera"), arev = s2("a_revisar");
+      nota2 = el("caption", { clase: "tg-ia2", id: "tg-ia2", texto: "Aceptadas solas: " + dos + " confirmadas por las 2 IA" + (esp ? ", " + esp + " esperan la segunda IA" : "") +
+        ". " + (arev ? "La segunda IA mandó " + arev + " a Revisar." : "La segunda IA no ha mandado ninguna a Revisar.") });
+    }
+    var tabla = el("table", { clase: "rv-tabla tg", id: "tabla-general" }, [nota2, el("thead", {}, [c1, c2]), el("tbody", {}, filas.concat([pie, pieGrupos]))]);
     // Cuántos casos promete la tabla para ese filtro: es el total que anuncia la lista.
     tabla.contar = function (kpi, tipo, col, app) {
       var grupos = kpi === "todo" ? ["pend", "pre_si", "rev"] : [kpi];
