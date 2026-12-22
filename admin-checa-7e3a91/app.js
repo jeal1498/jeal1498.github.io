@@ -1626,14 +1626,22 @@
   function filtrosPre() { var M = { pre_no: "no", pre_si: "si", pre_mu: "mu" }; return { tipos: Object.keys(FT.tipo).map(function (k) { return M[k]; }), niveles: Object.keys(FT.color), apps: Object.keys(FT.app) }; }
   var REV_PRE = [["pre_no", "Discrepancias", "no", "cuentan como revisión"], ["pre_si", "Aceptadas solas", "si", "cuentan como revisión"], ["pre_mu", "Muestra", "mu", "cuentan como revisión"]];
   // V3.60: lo que leyó la segunda IA (Claude Haiku) sobre la captura, en una línea.
+  // V3.61: también en las que no coincidieron, como desempate: dice con quién está de acuerdo.
   function lineaIa2(it) {
     var q = it && it.ia2;
-    if (!q) return it && it.prerev && it.prerev.motivo === "coincide" ? el("div", { clase: "pre-ia", id: "pre-ia2", texto: "Segunda IA: todavía no la lee" }) : null;
-    if (q.coincide) return el("div", { clase: "pre-ia", id: "pre-ia2", texto: "Segunda IA: coincide con el OCR" });
+    if (!q) return it && it.prerev ? el("div", { clase: "pre-ia", id: "pre-ia2", texto: "Segunda IA: todavía no la lee" }) : null;
     var L = q.ia || {}, partes = [];
     if (L.tarifa != null) partes.push("$" + L.tarifa); if (L.km != null) partes.push(L.km + " km"); if (L.min != null) partes.push(L.min + " min");
-    var mot = /^error/.test(q.motivo || "") ? "no pudo leerla" : (PRE_MOTIVO[q.motivo] || q.motivo);
-    return el("div", { clase: "pre-ia pre-no", id: "pre-ia2", texto: "Segunda IA: no coincide · " + mot + (partes.length ? " (leyó " + partes.join(", ") + ")" : "") });
+    var leyo = partes.length ? " (leyó " + partes.join(", ") + ")" : "";
+    if (/^error/.test(q.motivo || "")) return el("div", { clase: "pre-ia pre-no", id: "pre-ia2", texto: "Segunda IA: no pudo leerla" });
+    var ia1ok = it.prerev && it.prerev.motivo === "coincide";
+    if (q.coincide) return el("div", { clase: "pre-ia" + (ia1ok ? "" : " pre-no"), id: "pre-ia2", texto: ia1ok ? "Segunda IA: coincide con el OCR" : "Segunda IA (desempate): coincide con el OCR" + leyo });
+    // Desempate: ¿coincide con la primera IA?
+    var I = it.ia || {}, cerca = function (a, b, t) { return a != null && b != null && Math.abs(Number(a) - Number(b)) <= t + 1e-9; };
+    var conIa1 = L.tarifa != null && cerca(L.tarifa, I.tarifa, 0.01) && cerca(L.km, I.km, 0.05) && cerca(L.min, I.min, 0.5);
+    var mot = PRE_MOTIVO[q.motivo] || q.motivo;
+    return el("div", { clase: "pre-ia pre-no", id: "pre-ia2", texto: ia1ok ? "Segunda IA: no coincide · " + mot + leyo
+      : "Segunda IA (desempate): " + (conIa1 ? "coincide con la primera IA" : "no coincide con ninguna") + leyo });
   }
   var PRE_MOTIVO = { tarifa: "tarifa distinta", km: "km distintos", min: "minutos distintos", no_es_oferta: "la IA no vio oferta" };
   var REV_MOTIVOS = [["no_oferta", "No era una oferta", "mapa, aviso, otra pantalla"], ["vencida", "Oferta vencida o aceptada", "ya no estaba disponible"],
