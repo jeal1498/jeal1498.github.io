@@ -1265,7 +1265,8 @@
     var NOMBRE = { tarifa: "Tarifa", recKm: "Recogida · distancia", recMin: "Recogida · tiempo", viaKm: "Viaje · distancia", viaMin: "Viaje · tiempo", km: "Total · distancia", min: "Total · tiempo" };
     function celda(k, v, cls) {
       if (!num(v)) return el("div", { clase: "t3-v nd" + (cls ? " " + cls : "") }, [el("b", { texto: "—" })]);
-      return el("div", { clase: "t3-v" + (cls ? " " + cls : "") }, [k === "tarifa" ? el("small", { clase: "t3-pesos", texto: "$" }) : null, el("b", { texto: k === "tarifa" ? Number(v).toFixed(2) : UNI[k] === "km" ? Number(v).toFixed(1) : String(Math.round(Number(v))) }), UNI[k] ? el("small", { texto: " " + UNI[k] }) : null]);
+      // V3.75: sin unidades en la celda; van una sola vez en la columna de la izquierda.
+      return el("div", { clase: "t3-v" + (cls ? " " + cls : "") }, [el("b", { texto: k === "tarifa" ? Number(v).toFixed(2) : UNI[k] === "km" ? Number(v).toFixed(1) : String(Math.round(Number(v))) })]);
     }
     var off = !!o.off, pidiendo = !!(o.leer && o.leer.pidiendo);
     var conCor = !!o.decide && !off && !!o.alVerificado;
@@ -1285,20 +1286,22 @@
     }
     var difiere = function (a, k) { return num(a) && num(C && C[k]) && Math.abs(Number(a) - Number(C[k])) > TOL3[k] + 1e-9; };
     var filas = [], celdasCor = {};
-    function fila(k, etiqueta, fuerte) {
+    function fila(k, etiqueta, fuerte, extra) {
       var ov = PO[k], iv = PI[k];
       var clO, clI;
       if (C) { clO = difiere(ov, k) ? "mal" : ""; clI = !vig && hayIa ? "mal" : difiere(iv, k) ? "mal" : ""; }
       else { var cls = num(ov) && num(iv) ? (Math.abs(Number(ov) - Number(iv)) <= TOL3[k] ? "ok" : "ne") : ""; clO = !hayIa ? "" : !vig ? "ne" : cls; clI = cls; }
       var cIa = !hayIa ? celda(k, null) : !vig ? (k === "tarifa" ? el("div", { clase: "t3-v t " + (C ? "mal" : "ne") }, [el("b", { texto: noTxt })]) : celda(k, null)) : celda(k, iv, clI);
-      filas.push(el("span", { clase: "t3-l" + (fuerte ? " fuerte" : ""), texto: etiqueta }), celda(k, ov, clO), cIa);
-      if (C) { var cc = celda(k, C[k], "cor" + (corActual.editados.indexOf(k) >= 0 ? " editado" : "")); celdasCor[k] = cc; filas.push(cc); }
+      var x = extra ? " " + extra : "";
+      var cO = celda(k, ov, clO); cO.className += x; cIa.className += x;
+      filas.push(el("span", { clase: (k === "tarifa" ? "t3-l t3-tar" : "t3-l t3-u") + (fuerte ? " fuerte" : "") + x, texto: etiqueta }), cO, cIa);
+      if (C) { var cc = celda(k, C[k], "cor" + (corActual.editados.indexOf(k) >= 0 ? " editado" : "")); cc.className += x; celdasCor[k] = cc; filas.push(cc); }
     }
+    // V3.75 (Eduardo, 22 dic 2026): tabla compacta. Recogida, Viaje y Total van a la izquierda, con dos renglones: min y km.
+    function grupo(t, kMin, kKm) { filas.push(el("span", { clase: "t3-grp t3-ini", texto: t })); fila(kMin, "min", false, "t3-ini"); fila(kKm, "km"); }
     function seccion(t) { filas.push(el("div", { clase: "t3-sec", texto: t })); }
-    fila("tarifa", "Tarifa", true);
-    seccion("Recogida"); fila("recKm", "Distancia"); fila("recMin", "Tiempo");
-    seccion("Viaje"); fila("viaKm", "Distancia"); fila("viaMin", "Tiempo");
-    seccion("Total"); fila("km", "Distancia"); fila("min", "Tiempo");
+    fila("tarifa", "Tarifa $", true);
+    grupo("Recogida", "recMin", "recKm"); grupo("Viaje", "viaMin", "viaKm"); grupo("Total", "min", "km");
     // V3.69 (Eduardo, 22 dic 2026): tocar el título OCR o IA copia esa columna completa a Corrección (no guarda nada; él da Verificado).
     var copiarCol = function (src) {
       var vv = {}, de = function (k) { return num(src[k]) ? Number(src[k]) : null; };
@@ -1314,7 +1317,7 @@
       return el("button", { type: "button", clase: "t3-cab copia", title: "Copiar la columna " + txt.replace(/\u00AD/g, "") + " a Corrección", "aria-label": "Copiar la columna " + txt.replace(/\u00AD/g, "") + " a Corrección", onclick: function () { copiarCol(src); toast("Copié " + txt.replace(/\u00AD/g, "") + " a Corrección. Revisa y da Verificado."); } }, [txt, el("small", { clase: "copia-ic", "aria-hidden": "true", texto: " ⇢" })]);
     };
     var cab = [cabCopia("OCR", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); })), cabCopia("Deep\u00ADSeek", PI, puedeIa)].concat(C ? [el("span", { clase: "t3-cab cor", texto: "Correc\u00ADción" })] : []);
-    var rejilla = el("div", { clase: "t3-g" + (C ? " t3-4" : "") }, [el("span", { clase: "t3-esq", "aria-hidden": "true" })].concat(cab, filas));
+    var rejilla = el("div", { clase: "t3-g t3-c" + (C ? " t3-4" : "") }, [el("span", { clase: "t3-esq", "aria-hidden": "true" })].concat(cab, filas));
     var tabla = el("div", { clase: "rv-t3" + (o.decide ? " con-razon" : ""), id: "comparar" }, [rejilla]);
     if (!o.decide) return el("div", { clase: "rv-pila" }, [tabla, o.bloqueo || null]);
     var raiz;

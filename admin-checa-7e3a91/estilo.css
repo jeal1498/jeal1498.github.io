@@ -1929,3 +1929,13 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 .rv-tabla.tg caption.tg-ia2{text-align:center}
 .tg-ia2 .tg-ia2-r{display:block;text-align:center;line-height:1.35}
 .tg-ia2 .tg-ia2-r b{font-weight:800;color:var(--texto)}
+/* V3.75: tabla compacta de cada captura (Tarifa; Recogida/Viaje/Total con min y km a la izquierda) */
+.t3-g.t3-c{grid-template-columns:auto auto repeat(2,minmax(0,1fr))}
+.t3-g.t3-c.t3-4{grid-template-columns:auto auto repeat(3,minmax(0,1fr))}
+.t3-g.t3-c .t3-esq{grid-column:1 / span 2}
+.t3-g.t3-c .t3-tar{grid-column:1 / span 2;padding-left:2px}
+.t3-g.t3-c .t3-grp{grid-column:1;grid-row:span 2;display:flex;align-items:center;padding:0 4px 0 2px;font:800 clamp(10px,2.8vw,14px) "DM Sans",system-ui,sans-serif;color:var(--texto);writing-mode:horizontal-tb}
+.t3-g.t3-c .t3-u{grid-column:2;justify-content:flex-end;padding:0 5px 0 2px;font-size:clamp(9px,2.5vw,12px);color:var(--tenue)}
+.t3-g.t3-c .t3-ini{border-top:1px solid var(--borde)}
+.t3-g.t3-c .t3-v{min-height:28px;padding-top:3px;padding-bottom:3px}
+.t3-g.t3-c > .t3-l.fuerte,.t3-g.t3-c > .t3-l.fuerte + .t3-v,.t3-g.t3-c > .t3-l.fuerte + .t3-v + .t3-v,.t3-g.t3-c > .t3-l.fuerte + .t3-v + .t3-v + .t3-v{min-height:38px}
