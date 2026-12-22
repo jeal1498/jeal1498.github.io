@@ -1916,3 +1916,8 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 .t3-g.t3-4 .t3-l.fuerte + .t3-v b,.t3-g.t3-4 .t3-l.fuerte + .t3-v + .t3-v b,.t3-g.t3-4 .t3-l.fuerte + .t3-v + .t3-v + .t3-v b{font-size:clamp(11px,3.2vw,17px)}
 .t3-v small.t3-pesos{font-size:.75em;white-space:nowrap;margin-right:1px}
 .t3-g.t3-4 .t3-v{padding-left:1px;padding-right:1px}
+/* V3.68: Uber gris, DiDi naranja (sin títulos de app) */
+.rv-tabla.tg td.tg-uber{background:rgba(120,120,120,.16);color:var(--texto)}
+.rv-tabla.tg td.tg-didi{background:rgba(255,120,20,.20);color:var(--texto)}
+.rv-tabla.tg thead tr:first-child th{border-bottom:1px solid var(--borde)}
+.rv-tabla.tg td.tg-uber.tg-on,.rv-tabla.tg td.tg-didi.tg-on{box-shadow:inset 0 0 0 2px var(--texto)}
