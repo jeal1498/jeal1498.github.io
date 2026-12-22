@@ -132,7 +132,8 @@
   var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora|muestra_precision|progreso_revision|revisar_tabla)$/;
   async function llamar(fn, args, swr) {
     // V3.65 (Eduardo, 22 dic 2026): en Calidad siempre datos al momento, nunca la copia guardada.
-    if (swr && vista === "calidad") swr = false;
+    // V3.67: Revisar también (una copia vieja abría un caso ya revisado).
+    if (swr && (vista === "calidad" || vista === "revisar" || vista === "errores")) swr = false;
     if (swr) {
       var k = fn + JSON.stringify(args || {}), c = swrLeer(k);
       if (c) {
@@ -1666,6 +1667,7 @@
   // V3.55: el número que tocaste en la tabla sigue marcado al revisar capturas (antes se marcaba el total del grupo).
   var marcaTabla = (function () { try { return JSON.parse(sessionStorage.getItem("checa-marca") || "null"); } catch (x) { return null; } })();
   function guardarMarca(m) { marcaTabla = m; try { if (m) sessionStorage.setItem("checa-marca", JSON.stringify(m)); else sessionStorage.removeItem("checa-marca"); } catch (x) { /* sin almacenamiento */ } }
+  function tiposDeKpiT(kpi, tipo) { return tipo === "azar" ? ["pre_mu"] : tipo === "pop" ? tiposDeKpi(kpi).filter(function (t) { return t !== "pre_mu"; }) : tiposDeKpi(kpi); }
   function tiposDeKpi(kpi) { return kpi === "pend" ? ["pre_no", "pre_mu"] : kpi === "pre_si" ? ["pre_si"] : ["pre_no", "pre_mu", "pre_si"]; }
   function abrirCapturasFT(ft, app) { FT = ft; revNivel = "pre_f"; revApp = app || ""; capturaObjetivo = null; capturaObjItem = null; ir("revisar", "capturas"); }
   // Lo que mostró el pop-up sale del nombre: ok-<color>-<tarifa>-<km>-<min>-<ms>-n<id>.webp
@@ -2094,7 +2096,8 @@
   function hoyN() { try { var o = JSON.parse(localStorage.getItem("rev-dia") || "null"); return o && o.f === claveDia() ? o.n : 0; } catch (x) { return 0; } }
   function sumarHoy(k) { try { localStorage.setItem("rev-dia", JSON.stringify({ f: claveDia(), n: Math.max(0, hoyN() + k) })); } catch (x) { /* sin almacenamiento: solo no se recuerda */ } }
   // ---------- V3.16: tabla de resumen arriba de Hoy y Revisar (boceto de Eduardo) ----------
-  var TG_FILAS = [["verde", "Aceptar"], ["amarillo", "Considerar"], ["rojo", "Rechazar"], ["error", "Errores"]];
+  // V3.67 (Eduardo, 22 dic 2026): fila «Azar» con la muestra del 5 %, aparte de los colores y de los errores.
+  var TG_FILAS = [["verde", "Aceptar"], ["amarillo", "Considerar"], ["rojo", "Rechazar"], ["error", "Errores"], ["azar", "Azar"]];
   var TG_GRUPOS = [["pend", "Revisar"], ["pre_si", "Aceptadas solas"], ["rev", "Verificado"]];
   function datosGeneral(pide) {
     var v = verG || null;
@@ -2109,10 +2112,14 @@
     function valor1(fila, g, app) {
       var h = hechas[app];
       if (fila === "error") return g === "pre_si" ? null : h ? ["verde", "amarillo", "rojo"].reduce(function (t, c) { return t + Number((h[c] || {})[g === "pend" ? "err_pend" : "err_rev"] || 0); }, 0) : undefined;
-      if (g === "rev") return h ? Number((h[fila] || {}).pop_rev || 0) : undefined;
+      if (fila === "azar") {
+        if (g === "pre_si") return null; if (!pre) return undefined;
+        return ["verde", "amarillo", "rojo"].reduce(function (t, c) { return t + Number((((pre[c] || {})[app]) || {})[g === "pend" ? "mu_pend" : "mu_hechas"] || 0); }, 0);
+      }
+      if (g === "rev") { if (!h || !pre) return undefined; return Math.max(0, Number((h[fila] || {}).pop_rev || 0) - Number((((pre[fila] || {})[app]) || {}).mu_hechas || 0)); }
       if (!pre) return undefined;
       var p = (pre[fila] || {})[app] || {}, mp = Number(p.mu_pend || 0);   // V3.45: la muestra al azar (5 %) se revisa; el resto de coincidencias se aceptan solas
-      return g === "pend" ? Number(p.no || 0) + mp : Math.max(0, Number(p.si || 0) - mp);
+      return g === "pend" ? Number(p.no || 0) : Math.max(0, Number(p.si || 0) - mp);
     }
     // null = no aplica; undefined = no cargó (la suma tampoco se muestra).
     function suma(l) { return l.some(function (x) { return x === undefined; }) ? undefined : l.reduce(function (t, x) { return t + (x || 0); }, 0); }
@@ -2125,6 +2132,7 @@
     }
     function tocar(g, fila, app) {
       if (fila === "error") return g === "pre_si" ? null : function () { irLista(g, "error", "", app); };
+      if (fila === "azar") return g === "pre_si" ? null : function () { irLista(g, "azar", "", app); };
       return function () { irLista(g, "pop", fila, app); };
     }
     function todas(g) { return suma([].concat.apply([], TG_FILAS.map(function (f) { return ["uber", "didi"].map(function (a) { return valor1(f[0], g, a); }); }))); }
@@ -2141,12 +2149,13 @@
       var vals = [];
       var celdas = [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
         var v = valor1(f[0], g[0], app), accion = tocar(g[0], f[0], app); vals.push(v);
-        var on = !!sel && sel.kpi === g[0] && sel.app === app && (f[0] === "error" ? sel.tipo === "error" : sel.tipo === "pop" && sel.col === f[0]);
+        var on = !!sel && sel.kpi === g[0] && sel.app === app && (f[0] === "error" || f[0] === "azar" ? sel.tipo === f[0] : sel.tipo === "pop" && sel.col === f[0]);
         return el("td", { clase: (k ? "" : "tg-sep") + (accion ? " tg-toca" : "") + (on ? " tg-on" : ""), "data-c": f[0] + "-" + g[0] + "-" + app, onclick: accion, texto: n(v) });
       }); }));
-      var onF = !!sel && !sel.app && (f[0] === "error" ? sel.tipo === "error" : sel.col === f[0]);
+      var esT = f[0] === "error" || f[0] === "azar";
+      var onF = !!sel && !sel.app && (esT ? sel.tipo === f[0] : sel.col === f[0]);
       return el("tr", {}, [el("th", { clase: "tg-tipo" + (onF ? " tg-on" : ""), scope: "row" }, [el("button", { type: "button", clase: "tg-fila", "aria-pressed": String(onF), texto: f[1],
-        onclick: function () { irLista(activo, f[0] === "error" ? "error" : "pop", f[0] === "error" ? "" : f[0], ""); } })])].concat(celdas, [el("td", { clase: "tg-sep tg-tot", texto: n(suma(vals)) })]));
+        onclick: function () { irLista(activo === "pre_si" && f[0] === "azar" ? "pend" : activo, esT ? f[0] : "pop", esT ? "" : f[0], ""); } })])].concat(celdas, [el("td", { clase: "tg-sep tg-tot", texto: n(suma(vals)) })]));
     });
     var pie = el("tr", { clase: "tg-pie" }, [el("td", { rowspan: "2", clase: "tg-tipo" })].concat(
       [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
@@ -2170,7 +2179,7 @@
     // Cuántos casos promete la tabla para ese filtro: es el total que anuncia la lista.
     tabla.contar = function (kpi, tipo, col, app) {
       var grupos = kpi === "todo" ? ["pend", "pre_si", "rev"] : [kpi];
-      var f = tipo === "error" ? ["error"] : col ? [col] : tipo === "pop" ? ["verde", "amarillo", "rojo"] : TG_FILAS.map(function (x) { return x[0]; });
+      var f = tipo === "error" || tipo === "azar" ? [tipo] : col ? [col] : tipo === "pop" ? ["verde", "amarillo", "rojo"] : TG_FILAS.map(function (x) { return x[0]; });
       return suma([].concat.apply([], grupos.map(function (g) { return [].concat.apply([], f.map(function (fila) { return (app ? [app] : ["uber", "didi"]).map(function (a) { return valor1(fila, g, a); }); })); })));
     };
     return tabla;
@@ -2235,7 +2244,7 @@
     var kpi = KPIS.map(function (x) { return x[0]; }).indexOf(F["f-kpi"]) >= 0 ? F["f-kpi"] : "pend";
     // V3.13: la línea (color/errores) se separó en dos filtros: tipo (errores | pop-ups) y color. Los enlaces viejos con f-lin se convierten.
     if (F["f-lin"]) { if (F["f-lin"] === "error") F["f-tipo"] = "error"; else { F["f-tipo"] = "pop"; F["f-col"] = F["f-lin"]; } F["f-lin"] = ""; }
-    var tipo = F["f-tipo"] === "error" || F["f-tipo"] === "pop" ? F["f-tipo"] : "", col = ["verde", "amarillo", "rojo"].indexOf(F["f-col"]) >= 0 ? F["f-col"] : "";
+    var tipo = ["error", "pop", "azar"].indexOf(F["f-tipo"]) >= 0 ? F["f-tipo"] : "", col = ["verde", "amarillo", "rojo"].indexOf(F["f-col"]) >= 0 ? F["f-col"] : "";
     var lin = "", sub = "", hayF = !!(tipo || col);
     var abierto = F["f-abierto"] === "1";
     var esRevisor = !!(yo && yo.rol === "revisor"), vf = valor("f-version"), af = valor("f-app");
@@ -2248,14 +2257,15 @@
     // Filtros: etiqueta del cuadro + línea + subfiltro y «Más filtros»
     var act = filtrosActivos(), lN = null, sN = null;
     if (sub) { sN = subsDe(R, kpi, lin).filter(function (x) { return x[0] === sub; })[0]; }
-    var migas = [KPIS.filter(function (x) { return x[0] === kpi; })[0][1]].concat(tipo ? [tipo === "error" ? "Errores" : "Pop-ups"] : [], col ? [({ verde: "Verdes", amarillo: "Amarillos", rojo: "Rojos" })[col]] : []).join(" › ");
+    var migas = [KPIS.filter(function (x) { return x[0] === kpi; })[0][1]].concat(tipo ? [tipo === "error" ? "Errores" : tipo === "azar" ? "Azar" : "Pop-ups"] : [], col ? [({ verde: "Verdes", amarillo: "Amarillos", rojo: "Rojos" })[col]] : []).join(" › ");
     var quitar = function () { F["f-tipo"] = ""; F["f-col"] = ""; F["f-lin"] = ""; F["f-sub"] = ""; pag.errores = pag.ofertas = 1; refrescarRev(); };
     // Lista según lo tocado en la tabla: exactamente lo que cuenta, por páginas (errores y hechas de 100, lecturas de la IA de 50).
     var items = [], estadoE = kpi === "pre_si" ? null : kpi, quien = kpi === "rev" && lin === "error" && sub ? sub : null;
     var fuentes = [];
     var fuente = function (fn, args, lim, campo) { fuentes.push({ fn: fn, args: args, lim: lim, campo: campo, filas: [], mas: true }); };
-    if (tipo !== "pop" && estadoE) fuente("admin_errores_lista", { p_estado: estadoE, p_quien: quien, p_limite: 100, p_version: vf, p_app: af }, 100, "filas");
-    if (kpi !== "rev" && tipo !== "error") fuente("admin_prerevision_cola", { p_tipos: kpi === "pend" ? ["no", "mu"] : kpi === "pre_si" ? ["si"] : ["no", "si", "mu"], p_niveles: col ? [col] : [], p_apps: af ? [af] : [], p_version: vf || null, p_limite: 50 }, 50, "items");
+    if (tipo !== "pop" && tipo !== "azar" && estadoE) fuente("admin_errores_lista", { p_estado: estadoE, p_quien: quien, p_limite: 100, p_version: vf, p_app: af }, 100, "filas");
+    var tiposCola = tipo === "azar" ? (kpi === "pre_si" ? [] : ["mu"]) : kpi === "pend" ? (tipo === "pop" ? ["no"] : ["no", "mu"]) : kpi === "pre_si" ? ["si"] : (tipo === "pop" ? ["no", "si"] : ["no", "si", "mu"]);
+    if (kpi !== "rev" && tipo !== "error" && tiposCola.length) fuente("admin_prerevision_cola", { p_tipos: tiposCola, p_niveles: col ? [col] : [], p_apps: af ? [af] : [], p_version: vf || null, p_limite: 50 }, 50, "items");
     if ((kpi === "rev" || kpi === "todo") && tipo !== "error") fuente("admin_capturas_revisadas", { p_nivel: col || null, p_resultado: kpi === "rev" && lin && sub ? sub : null, p_limite: 100, p_version: vf, p_app: af }, 100, "items");
     var traerPagina = function (f, usar) {
       var args = Object.assign({}, f.args, f.filas.length ? { p_desde: f.filas.length } : {});
@@ -2271,11 +2281,13 @@
     var lecturas = got[1] ? (got[1].filas || []).map(itemLectura) : [];
     var filtroApp = function (x) { var a = String(x.app).toLowerCase(); return (!vf || x.version === vf) && (af ? a === af : a === "uber" || a === "didi"); };
     var filtroNivel = function (x) { return col ? x.nivel === col : ["verde", "amarillo", "rojo"].indexOf(x.nivel) >= 0; };
+    // V3.67: en Azar solo la muestra; en los colores, sin la muestra (también entre las ya revisadas).
+    var filtroAzar = function (f, x) { if (f.fn === "admin_errores_lista") return true; return tipo === "azar" ? !!x.muestra : tipo === "pop" ? !x.muestra : true; };
     var desdeF = F.desde ? new Date(F.desde).getTime() : null, hastaF = F.hasta ? new Date(F.hasta).getTime() + 864e5 : null;
     function armar() {
       var l = lecturas.slice(), vistos = {};
       fuentes.forEach(function (f) {
-        f.filas.filter(filtroApp).filter(filtroNivel).forEach(function (x) {
+        f.filas.filter(filtroApp).filter(filtroNivel).filter(function (x) { return filtroAzar(f, x); }).forEach(function (x) {
           var it;
           if (f.fn === "admin_errores_lista") it = itemError(x);
           else {
@@ -2283,7 +2295,7 @@
             // Revisar y Revisadas: abre la calificación en ese caso y sigue con los del mismo filtro.
             if (f.fn === "admin_prerevision_cola" && x.nombre) it.abrir = function () {
               // V3.55: sigue con todas las del número marcado (no solo las del mismo tipo que esta).
-              FT = { tipo: {}, color: {}, app: {} }; tiposDeKpi(kpi).forEach(function (k) { FT.tipo[k] = true; }); FT.tipo[x.muestra ? "pre_mu" : x.prerev && x.prerev.coincide ? "pre_si" : "pre_no"] = true; if (col) FT.color[col] = true; if (af) FT.app[af] = true;
+              FT = { tipo: {}, color: {}, app: {} }; tiposDeKpiT(kpi, tipo).forEach(function (k) { FT.tipo[k] = true; }); FT.tipo[x.muestra ? "pre_mu" : x.prerev && x.prerev.coincide ? "pre_si" : "pre_no"] = true; if (col) FT.color[col] = true; if (af) FT.app[af] = true;
               capturaObjItem = x; revNivel = "pre_f"; revApp = af || ""; ir("revisar", "capturas");
             };
           }
@@ -2308,7 +2320,7 @@
     var capFT = null;
     if (kpi !== "rev" && tipo !== "error" && capSel.length) {
       capFT = { tipo: {}, color: {}, app: {} };
-      tiposDeKpi(kpi).forEach(function (k) { capFT.tipo[k] = true; });
+      tiposDeKpiT(kpi, tipo).forEach(function (k) { capFT.tipo[k] = true; });
       if (col) capFT.color[col] = true; if (af) capFT.app[af] = true;
     }
     var puedeRev = abierto && (errSel.length > 0 || !!capFT);
