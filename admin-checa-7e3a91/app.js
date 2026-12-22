@@ -502,7 +502,7 @@
         el("div", { clase: "estado-izq" }, [el("span", { clase: "latido " + (ESTADO[estGen] || "nd"), "aria-hidden": "true" }), el("h3", { clase: "estado-t", texto: v[0] })]),
         el("div", { clase: "estado-cont", "aria-label": medidos + " de " + nPasos + " partes sanas" }, [el("b", { texto: medidos + "/" + nPasos }), el("small", { texto: "partes sanas" })])]),
       el("p", { clase: "estado-p", texto: rotos ? "Falla: " + nombresRotos.join(", ") + "." + (d.atencion.length ? " Abajo dice qué hacer." : " Toca el paso para ver el detalle.") : v[1] })]));
-    c.appendChild(bloquePre()); preEstado(); // V2: Pre-revisado (lotes con la IA, tope 800 al día)
+    c.appendChild(bloquePre()); preEstado(); // V2: Pre-revisado (lotes con la IA; sin tope desde V3.63)
     var hueco = el("div", { id: "hueco-lectura" }); c.appendChild(hueco); // V1.8: línea de la lectura de hoy (se oculta sin filas)
     pRh.then(function (x) { if (x && !x.error && x.total && Number(x.total.intentadas || 0) > 0) hueco.appendChild(lineaLectura(x.total, verH)); }).catch(function () { /* sin línea */ });
 
@@ -1548,17 +1548,19 @@
     var A = PRE.auto;
     b.textContent = !A ? "Automático…" : A.activo ? "Pausar" : "Activar";
     b.disabled = !A || !esRev;
+    // V3.63 (Eduardo, 22 dic 2026): sin tope diario; el servidor manda un tope de 1 000 000 y aquí no se muestra.
+    var sinTope = tope >= 100000;
     var pct = hoy === null ? 0 : Math.min(100, Math.round(hoy / tope * 100));
     q("pre-relleno").style.width = pct + "%";
     N.querySelector(".pre-barra").setAttribute("aria-valuenow", String(hoy || 0));
-    q("pre-num").textContent = hoy === null ? "— / " + tope : hoy + " / " + tope + " leídas por la IA hoy";
-    var falta = hoy === null ? null : Math.max(0, tope - hoy), restan = falta === null ? null : PRE.pendientes === null ? falta : Math.min(falta, PRE.pendientes);
+    q("pre-num").textContent = sinTope ? (hoy === null ? "—" : hoy + " leídas por la IA hoy, sin tope") : hoy === null ? "— / " + tope : hoy + " / " + tope + " leídas por la IA hoy";
+    var falta = hoy === null ? null : sinTope ? (PRE.pendientes === null ? null : PRE.pendientes) : Math.max(0, tope - hoy), restan = falta === null ? null : PRE.pendientes === null ? falta : Math.min(falta, PRE.pendientes);
     var txt = [];
     var C = PRE.cor || {};
     if (A) txt.push(A.activo ? "Automático: activo" + (A.version ? " en v" + A.version : "") : "Automático: en pausa" + (A.pausa ? ". " + (PRE_PARAR[A.pausa] || A.pausa) : ""));
     // V3.21: con el tope alcanzado, una sola línea en lugar de botón, barra y contador.
-    var lleno = !PRE.corriendo && hoy !== null && hoy >= tope;
-    N.querySelector(".pre-barra").hidden = q("pre-num").hidden = lleno;
+    var lleno = !sinTope && !PRE.corriendo && hoy !== null && hoy >= tope;
+    N.querySelector(".pre-barra").hidden = lleno || sinTope; q("pre-num").hidden = lleno;
     q("pre-titulo").textContent = "Pre-revisado" + (verG ? " · v" + verG : "");
     if (PRE.corriendo && C.leidas > 0 && restan !== null) txt.push("Falta ≈ " + duracion((Date.now() - Date.parse(C.creado)) / C.leidas * restan) + " para " + restan + " más");
     if (PRE.corriendo) txt.push("Sigue en el servidor aunque cierres Admin · " + (C.leidas || 0) + " leídas en esta corrida");
