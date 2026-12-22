@@ -1773,7 +1773,7 @@ header .tit .ver-admin { margin:0; flex:none; }
 .lectura-universal__tipo{font-weight:800;font-size:14px;letter-spacing:.01em;color:var(--texto);white-space:nowrap}
 .lectura-universal__top .ficha-slot{margin-left:auto;min-width:0}
 .lectura-universal [data-lectura-seccion]{min-width:0}
-.lectura-universal--error .ficha-meta,.lectura-universal--captura #rev-tablero{margin-top:0}
+.lectura-universal--error #rev-tablero,.lectura-universal--captura #rev-tablero{margin-top:0}
 @media(max-width:700px){.lectura-universal__top{gap:6px}}}
 
 /* V3.44: tabla «¿Quién tuvo razón?» con Tarifa, Recogida, Viaje y Total (diseño de Eduardo, 17 dic). */

@@ -1386,17 +1386,26 @@
     await asegurarCola(id);
     var iCola = colaErrores.indexOf(Number(id));
     var antE = vecinoError(id, -1), sigE = vecinoError(id, 1);
+    // V3.57 (Eduardo, 21 dic 2026): el error se ve igual que un pop-up: tabla arriba con el número marcado, mismo encabezado
+    // y mismos botones. La única diferencia es la etiqueta «Error del OCR». Se pasa de uno a otro deslizando, como en los pop-ups.
     var cabLectura = encabezadoLectura(c, "error", "Error OCR");
-    cabLectura.appendChild(iCola >= 0 ? el("span", { clase: "ficha-pos", id: "exp-pos", texto: (dirCola === 1 ? iCola + 1 : colaErrores.length - iCola) + " de " + colaErrores.length }) : null);
-    cabLectura.appendChild(iCola >= 0 ? el("button", { type: "button", id: "err-anterior", clase: "ficha-nv", "aria-label": "Error anterior", disabled: antE ? null : "", onclick: function () { ir("errores", String(antE)); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" })]) : null);
-    cabLectura.appendChild(iCola >= 0 ? el("button", { type: "button", id: "err-siguiente", clase: "ficha-nv sig", "aria-label": "Error siguiente", disabled: sigE ? null : "", onclick: function () { ir("errores", String(sigE)); } }, [el("span", { clase: "ficha-flecha", "aria-hidden": "true" })]) : null);
+    var tablero = el("div", { id: "rev-tablero", clase: "rv-tablero" }); c.appendChild(tablero);
+    if (!enLado) datosGeneral(function (fn, args) { return llamar(fn, args, true); }).then(function (D) {
+      if (!tablero.isConnected) return;
+      tablero.appendChild(el("section", { clase: "rv-pre tg-caja", id: "rev-pre", "aria-label": "Resumen de revisiones" }, [tablaGeneral(D, marcaTabla && marcaTabla.kpi ? marcaTabla : { kpi: "pend", tipo: "error" }, null)]));
+    });
     var e = await llamar("admin_error", { id: id });
     if (!e) return;
     var lec = e.lector || {}, ia = e.ia || {}, hu = e.veredicto_humano || {};
     var refE = hu && hu.clase ? hu : null, iaNo = ia.oferta === false;
     var nulo = function (v) { return v === null || v === undefined; };
-    c.appendChild(el("div", { clase: "ficha-meta" }, [el("div", { clase: "ficha-id" }, [el("h1", { id: "exp-titulo", texto: "#" + e.id }), etiquetaVeredicto(hu.estado || "sin_veredicto")]),
-      el("div", { clase: "ficha-sub", texto: (TIPO_TXT[e.tipo] || txt(e.tipo)) + " · " + appTxt(e.app) + " " + txt(e.version) + " · " + fechaHora(e.creado) })]));
+    var TOLp = { tarifa: 0.01, km: 0.15, min: 1 }, MOT = { tarifa: "tarifa", km: "km", min: "min" };
+    var difP = iaNo ? "no_es_oferta" : ["tarifa", "km", "min"].filter(function (k) { return !nulo(ia[k]) && !nulo(lec[k]) && Math.abs(Number(ia[k]) - Number(lec[k])) > TOLp[k]; }).map(function (k) { return MOT[k]; })[0];
+    var hayIaP = iaNo || ["tarifa", "km", "min"].some(function (k) { return !nulo(ia[k]); });
+    var puntoE = el("i", { "aria-hidden": "true" }); puntoE.style.background = "var(--luz-r)";
+    c.appendChild(el("div", { clase: "ficha-meta" }, [el("div", { clase: "ficha-id" }, [el("h1", { id: "exp-titulo", texto: "#" + e.id }), el("span", { clase: "pn", id: "exp-etiqueta" }, [puntoE, "Error del OCR"])]),
+      el("div", { clase: "ficha-sub", texto: "Error · " + appTxt(e.app) + " " + txt(e.version) + " · " + fechaHora(e.creado) }),
+      hayIaP ? el("div", { clase: "pre-ia" + (difP ? " pre-no" : ""), id: "pre-ia", texto: difP ? "Pre-revisión IA: no coincide · " + (PRE_MOTIVO[difP] || difP) : "Pre-revisión IA: coincide con el OCR" }) : null]));
     var sha = e.enlace && e.enlace.captura_sha256, esRev = !!(yo && yo.rol === "revisor");
     // Sin huella guardada pero con la imagen en el bucket: se calcula aquí, de la imagen que Eduardo está viendo.
     if (!sha && esRev && e.evidencia && e.evidencia.captura) {
@@ -1448,6 +1457,7 @@
     }
     var pila = construirPila();
     var filaE = fichaFila(marcoCaptura(e), [pila], "rev-actual"); c.appendChild(filaE);
+    if (esRev && tieneCaptura && !enLado) pedirCheck();   // V3.57: verifica con la IA al abrir, igual que en los pop-ups
     deslizar(filaE.querySelector(".ficha-col"), antE ? function () { ir("errores", String(antE)); } : null, sigE ? function () { ir("errores", String(sigE)); } : null);
     // Más sobre esta revisión: el veredicto que ya se guardó y en qué punto de la lista vas.
     var cTxtE = refE && refE.clase !== "oferta" ? (refE.clase === "no_oferta" ? "no era oferta" : String(refE.clase).replace(/_/g, " ")) : null;
