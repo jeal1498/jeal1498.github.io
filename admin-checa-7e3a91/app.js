@@ -1028,6 +1028,34 @@
     document.body.appendChild(visor); document.addEventListener("keydown", tecla); cierre.focus();
   }
   function legibleCap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  // V3.81 (Eduardo, 22 dic): recorta las franjas negras de arriba y abajo de la captura para que la oferta llene la columna.
+  // «Ampliar» sigue mostrando la imagen completa. Si algo falla, se queda la imagen como estaba.
+  var urlRecorte = null;
+  function recortarNegro(img) {
+    function hacer() {
+      try {
+        var W = img.naturalWidth, H = img.naturalHeight; if (!W || !H || img.dataset.recortada) return;
+        var w = 90, h = Math.max(1, Math.round(H * w / W));
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        var cx = cv.getContext("2d"); if (!cx) return; cx.drawImage(img, 0, 0, w, h);
+        var px = cx.getImageData(0, 0, w, h).data;
+        var negra = function (y) { for (var x = 0; x < w; x++) { var i = (y * w + x) * 4; if (px[i] > 28 || px[i + 1] > 28 || px[i + 2] > 28) return false; } return true; };
+        var a = 0, b = h - 1; while (a < h && negra(a)) a++; while (b > a && negra(b)) b--;
+        if (b - a < h * 0.2) return;
+        var arriba = Math.max(0, Math.floor(a * H / h) - 2), abajo = Math.min(H, Math.ceil((b + 1) * H / h) + 2), alto = abajo - arriba;
+        if (H - alto < H * 0.06) return;
+        var out = document.createElement("canvas"); out.width = W; out.height = alto;
+        var ox = out.getContext("2d"); if (!ox || !out.toBlob) return; ox.drawImage(img, 0, arriba, W, alto, 0, 0, W, alto);
+        out.toBlob(function (bl) {
+          if (!bl || !img.isConnected) return;
+          if (urlRecorte) URL.revokeObjectURL(urlRecorte);
+          urlRecorte = URL.createObjectURL(bl); img.dataset.recortada = "1"; img.src = urlRecorte;
+          var cap = img.closest(".ficha-cap"); if (cap) { cap.classList.add("recortada"); cap.style.setProperty("--rc", (W / alto).toFixed(4)); }
+        }, "image/jpeg", 0.92);
+      } catch (err) { /* sin recorte */ }
+    }
+    if (img.complete && img.naturalWidth) setTimeout(hacer, 0); else img.addEventListener("load", hacer, { once: true });
+  }
   function marcoCaptura(e) {
     var marco = el("div", { clase: "marco-captura vacio", id: "marco-captura" });
     function vacio(texto, conBoton, rotulo) {
@@ -1043,7 +1071,7 @@
       if (!url) { vacio(navigator.onLine === false ? "Sin internet." : "No se pudo cargar la captura.", true, "Reintentar"); return; }
       marco.textContent = ""; marco.classList.remove("vacio");
       var img = el("img", { src: url, alt: "Captura del error " + e.id, clase: "captura-img" });
-      img.addEventListener("click", function () { abrirVisor(url, e.id); });
+      img.addEventListener("click", function () { abrirVisor(url, e.id); }); recortarNegro(img);
       marco.appendChild(img);
       marco.appendChild(el("button", { type: "button", clase: "marco-ampliar", "aria-label": "Ampliar captura", texto: "⤢", onclick: function () { abrirVisor(url, e.id); } }));
       if (e.creado) marco.appendChild(el("span", { clase: "marco-hora", texto: hora(e.creado) }));
@@ -1397,7 +1425,7 @@
         v.addEventListener("click", function () { editar(k, v); });
         v.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); v.click(); } });
       });
-      tabla.appendChild(el("p", { clase: "rv-pista", texto: corActual.editados.length ? "En verde fuerte, lo que corregiste. Los totales se suman solos." : "Toca un número de Corrección para editarlo, o el título OCR o DeepSeek para copiar esa caja a Corrección" }));
+      // V3.81: sin texto de ayuda bajo las cajas (Eduardo, 22 dic).
     }
     var completa = !!C && C.tarifa > 0 && C.km > 0 && C.min > 0;
     var igualOcr = !!C && ["tarifa", "km", "min"].every(function (k) { return num(PO[k]); }) && CLAVES.every(function (k) { return !difiere(PO[k], k); });
@@ -1925,7 +1953,7 @@
         })() : null,
         lineaIa2(it)]));
       var marco = el("div", { clase: "marco-captura" + (estado.url ? "" : " vacio"), id: "marco-captura" });
-      if (estado.url) { var img = el("img", { src: estado.url, alt: "Captura de la oferta " + it.id, clase: "captura-img" }); img.addEventListener("click", function () { abrirVisor(estado.url, it.id); }); marco.appendChild(img);
+      if (estado.url) { var img = el("img", { src: estado.url, alt: "Captura de la oferta " + it.id, clase: "captura-img" }); img.addEventListener("click", function () { abrirVisor(estado.url, it.id); }); recortarNegro(img); marco.appendChild(img);
         marco.appendChild(el("button", { type: "button", clase: "marco-ampliar", "aria-label": "Ampliar captura", texto: "⤢", onclick: function () { abrirVisor(estado.url, it.id); } })); }
       else marco.appendChild(el("div", { clase: "marco-centro" }, [el("span", { texto: "La captura ya no está disponible." })]));
       marco.appendChild(el("span", { clase: "marco-hora", texto: hora(it.creado) }));

@@ -2002,3 +2002,21 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 .tb-v3 .tb-m2{grid-column:1;grid-row:4;border-right:1px solid var(--borde);border-top:1px solid var(--borde)} .tb-v3 .tb-k2{grid-column:2;grid-row:4;border-top:1px solid var(--borde)}
 .tb-v3 .tb-m3{grid-column:1;grid-row:5;border-right:1px solid var(--borde);border-top:1px solid var(--borde)} .tb-v3 .tb-k3{grid-column:2;grid-row:5;border-top:1px solid var(--borde)}
 .tb-v3 .t3-v{min-height:24px}
+
+/* V3.81 (Eduardo, 22 dic): captura sin franjas negras y botones lado a lado debajo de imagen y cajas (celular y vertical). */
+@media (orientation:portrait), (max-width:899px), (max-height:559px) {
+  #rev-actual > .ficha-col, #rev-actual > .ficha-col > .rv-pila { display:contents; }
+  #rev-actual > .ficha-cap { grid-column:1; grid-row:1; }
+  #rev-actual > .ficha-col > .rv-pila > .rv-t3 { grid-column:2; grid-row:1; min-width:0; }
+  #rev-actual > .ficha-col > .rv-pila > #rev-botones,
+  #rev-actual > .ficha-col > .rv-pila > .solo-lectura { grid-column:1 / -1; grid-row:2; }
+  #rev-actual #rev-botones { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:10px; margin:0; padding:0; }
+  #rev-actual #rev-botones > .ficha-nota { grid-column:1 / -1; }
+  #rev-actual #rev-botones .rv-verificado, #rev-actual #rev-botones .rv-b { margin:0; width:100%; min-height:48px; }
+  #rev-actual > .ficha-cap.recortada { aspect-ratio:auto; min-height:220px; align-self:stretch; container-type:size; background:#000; }
+  #rev-actual > .ficha-cap.recortada .captura-img { position:absolute; top:0; height:100%; left:max(0px, calc((100cqw - 100cqh * var(--rc)) / 2));
+    width:min(125cqw, 100cqh * var(--rc)); max-width:none; object-fit:contain; object-position:left center; }
+}
+@media (orientation:landscape) and (min-width:900px) and (min-height:560px) {
+  .modo-ficha .ficha-cap.recortada { aspect-ratio:var(--rc); }
+}
