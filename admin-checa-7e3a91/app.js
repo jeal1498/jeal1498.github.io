@@ -1294,16 +1294,21 @@
       var cIa = !hayIa ? celda(k, null) : !vig ? (k === "tarifa" ? el("div", { clase: "t3-v t " + (C ? "mal" : "ne") }, [el("b", { texto: noTxt })]) : celda(k, null)) : celda(k, iv, clI);
       var x = (extra ? " " + extra : "") + (k === "tarifa" ? " t3-tf" : "");
       var cO = celda(k, ov, clO); cO.className += x; cIa.className += x;
-      filas.push(el("span", { clase: "t3-l t3-u" + x, texto: etiqueta }), cO, cIa);
-      if (C) { var cc = celda(k, C[k], "cor" + (corActual.editados.indexOf(k) >= 0 ? " editado" : "")); cc.className += x; celdasCor[k] = cc; filas.push(cc); }
+      var r = [cO, cIa];
+      if (C) { var cc = celda(k, C[k], "cor" + (corActual.editados.indexOf(k) >= 0 ? " editado" : "")); cc.className += x; celdasCor[k] = cc; r.push(cc); }
+      return el("div", { clase: "t3-r", "aria-label": NOMBRE[k] }, r);
     }
+    // V3.77 (Eduardo, 22 dic 2026): distribución de su bosquejo. Un encabezado OCR | DeepSeek | Corrección y, debajo,
+    // una caja por dato (Tarifa, Recogida, Viaje, Total) con su título; cada número va debajo de su columna, a todo lo ancho.
+    function caja(t, partes) { filas.push(el("div", { clase: "t3-caja" }, [el("div", { clase: "t3-ct", texto: t })].concat(partes))); }
+    function sub(t) { return el("div", { clase: "t3-cs", texto: t }); }
     // V3.76 (Eduardo, 22 dic 2026): Tarifa, Recogida, Viaje y Total van como título pequeño encima de sus datos;
     // la columna de la izquierda solo lleva la unidad ($, min, km).
     function titulo(t) { filas.push(el("div", { clase: "t3-tit", texto: t })); }
     function grupo(t, kMin, kKm) { titulo(t); fila(kMin, "min"); fila(kKm, "km"); }
     function seccion(t) { filas.push(el("div", { clase: "t3-sec", texto: t })); }
-    titulo("Tarifa"); fila("tarifa", "$");
-    grupo("Recogida", "recMin", "recKm"); grupo("Viaje", "viaMin", "viaKm"); grupo("Total", "min", "km");
+    caja("Tarifa $", [fila("tarifa")]);
+    [["Recogida", "recMin", "recKm"], ["Viaje", "viaMin", "viaKm"], ["Total", "min", "km"]].forEach(function (g) { caja(g[0], [sub("Minutos"), fila(g[1]), sub("Distancia km"), fila(g[2])]); });
     // V3.69 (Eduardo, 22 dic 2026): tocar el título OCR o IA copia esa columna completa a Corrección (no guarda nada; él da Verificado).
     var copiarCol = function (src) {
       var vv = {}, de = function (k) { return num(src[k]) ? Number(src[k]) : null; };
@@ -1319,7 +1324,7 @@
       return el("button", { type: "button", clase: "t3-cab copia", title: "Copiar la columna " + txt.replace(/\u00AD/g, "") + " a Corrección", "aria-label": "Copiar la columna " + txt.replace(/\u00AD/g, "") + " a Corrección", onclick: function () { copiarCol(src); toast("Copié " + txt.replace(/\u00AD/g, "") + " a Corrección. Revisa y da Verificado."); } }, [txt]);
     };
     var cab = [cabCopia("OCR", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); })), cabCopia("DeepSeek", PI, puedeIa)].concat(C ? [el("span", { clase: "t3-cab cor", texto: "Corrección" })] : []);
-    var rejilla = el("div", { clase: "t3-g t3-d" + (C ? " t3-4" : "") }, [el("span", { clase: "t3-esq", "aria-hidden": "true" })].concat(cab, filas));
+    var rejilla = el("div", { clase: "t3-cj" + (C ? " t3-c3" : "") }, [el("div", { clase: "t3-r t3-cabs" }, cab)].concat(filas));
     var tabla = el("div", { clase: "rv-t3" + (o.decide ? " con-razon" : ""), id: "comparar" }, [rejilla]);
     if (!o.decide) return el("div", { clase: "rv-pila" }, [tabla, o.bloqueo || null]);
     var raiz;

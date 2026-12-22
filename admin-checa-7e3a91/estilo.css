@@ -1949,3 +1949,18 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 .t3-g.t3-d .t3-v.t3-tf b{font-size:clamp(10px,2.9vw,15px);letter-spacing:-.3px}
 .t3-g.t3-d .t3-cab{font-size:clamp(9px,2.5vw,13px);white-space:nowrap;letter-spacing:-.2px;padding:0 1px;overflow:hidden}
 .t3-g.t3-d .t3-v .num-en-celda{font-size:clamp(11px,3vw,15px)}
+/* V3.77: distribución del bosquejo de Eduardo (encabezado y una caja por dato) */
+.t3-cj{display:flex;flex-direction:column;gap:6px;min-width:0}
+.t3-cj .t3-r{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+.t3-cj.t3-c3 .t3-r{grid-template-columns:repeat(3,minmax(0,1fr))}
+.t3-cj .t3-cabs{border:1px solid var(--borde);border-radius:10px;overflow:hidden}
+.t3-cj .t3-cabs .t3-cab{min-height:34px;border:0;border-bottom:0;font-size:clamp(9px,2.5vw,13px);white-space:nowrap;letter-spacing:-.2px;padding:0 1px;overflow:hidden}
+.t3-cj .t3-cabs .t3-cab + .t3-cab{border-left:1px solid var(--borde)}
+.t3-cj .t3-caja{border:1px solid var(--borde);border-radius:10px;padding:3px 0 2px;overflow:hidden}
+.t3-cj .t3-ct{text-align:center;font:800 clamp(11px,3vw,14px) "DM Sans",system-ui,sans-serif;color:var(--texto);padding:2px 0}
+.t3-cj .t3-cs{text-align:center;font:700 clamp(9px,2.5vw,12px) "DM Sans",system-ui,sans-serif;color:var(--tenue);padding:1px 0}
+.t3-cj .t3-v{min-height:24px;padding:1px;border-left:0}
+.t3-cj .t3-v + .t3-v{border-left:0}
+.t3-cj .t3-v b{font-size:clamp(11px,3.3vw,17px);letter-spacing:-.2px}
+.t3-cj .t3-v.t3-tf b{font-size:clamp(10px,3vw,16px);letter-spacing:-.3px}
+.t3-cj .t3-v .num-en-celda{font-size:clamp(11px,3vw,15px)}
