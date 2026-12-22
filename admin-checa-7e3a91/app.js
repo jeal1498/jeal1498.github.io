@@ -1417,10 +1417,7 @@
     // y mismos botones. La única diferencia es la etiqueta «Error del OCR». Se pasa de uno a otro deslizando, como en los pop-ups.
     var cabLectura = encabezadoLectura(c, "error", "Error OCR");
     var tablero = el("div", { id: "rev-tablero", clase: "rv-tablero" }); c.appendChild(tablero);
-    if (!enLado) datosGeneral(function (fn, args) { return llamar(fn, args, true); }).then(function (D) {
-      if (!tablero.isConnected) return;
-      tablero.appendChild(el("section", { clase: "rv-pre tg-caja", id: "rev-pre", "aria-label": "Resumen de revisiones" }, [tablaGeneral(D, marcaTabla && marcaTabla.kpi ? marcaTabla : { kpi: "pend", tipo: "error" }, null)]));
-    });
+    // V3.72 (Eduardo, 22 dic 2026): sin la tabla de conteos al revisar un caso; la captura queda hasta arriba. La tabla sigue en Hoy y en la lista de Revisar.
     var e = await llamar("admin_error", { id: id });
     if (!e) return;
     var lec = e.lector || {}, ia = e.ia || {}, hu = e.veredicto_humano || {};
@@ -1849,10 +1846,7 @@
       var tot = REV_COLORES.reduce(function (t, k) { return t + (estado.pend[k[0]] || 0) + (estado.rev[k[0]] || 0); }, 0), hechas = REV_COLORES.reduce(function (t, k) { return t + (estado.rev[k[0]] || 0); }, 0);
       // V2.8 (boceto de Eduardo, 15 dic): tablero «Pre revisado», «Resultados de capturas» plegable y fila de app.
       ["rev-tablero"].forEach(function (id) { var v = document.getElementById(id); if (v) v.remove(); });
-      var H = estado.tablaHechas || {};
-      var selCap = marcaTabla && marcaTabla.kpi ? marcaTabla : { kpi: FT.tipo.pre_si && !FT.tipo.pre_no ? "pre_si" : "pend" };
-      var tabla = tablaGeneral([estado.tabla, H.uber, H.didi], selCap, null);
-      var cabL = slot.parentNode; cabL.parentNode.insertBefore(el("div", { id: "rev-tablero", clase: "rv-tablero" }, [el("section", { clase: "rv-pre tg-caja", id: "rev-pre", "aria-label": "Resumen de revisiones" }, [tabla])]), cabL.nextSibling);
+      // V3.72 (Eduardo, 22 dic 2026): sin la tabla de conteos al revisar una captura; la tabla sigue en Hoy y en la lista de Revisar.
       var it = estado.actual;
       if (!it && esPre()) { cuerpo.appendChild(el("div", { clase: "vacio", id: "rev-vacio", texto: revNivel === "pre_f" ? "No hay capturas con estos filtros." : revNivel === "pre_mu" ? muestraFin() : revNivel === "pre_no" ? "No quedan discrepancias por revisar." : "No hay capturas en las que la IA y el OCR coincidan." })); return; }
       if (!it) {
