@@ -1104,10 +1104,16 @@
     toast("Veredicto cancelado. No se guardó nada."); ir("errores", String(p.id));
   }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") commitirPendiente(); });
+  // V3.66 (Eduardo, 22 dic 2026): al avanzar se salta los errores que ya revisaste en esta sesión, y al terminar la lista regresa a Revisar.
+  var errHechos = (function () { try { return JSON.parse(sessionStorage.getItem("checa-err-hechos") || "[]"); } catch (x) { return []; } })();
+  function marcarHecho(id) { var n = Number(id); if (errHechos.indexOf(n) < 0) errHechos.push(n); try { sessionStorage.setItem("checa-err-hechos", JSON.stringify(errHechos.slice(-500))); } catch (x) { /* sin almacenamiento */ } }
+  function sigPendiente(id) { var i = colaErrores.indexOf(Number(id)); if (i < 0) return null; for (var j = i + dirCola; j >= 0 && j < colaErrores.length; j += dirCola) { if (errHechos.indexOf(colaErrores[j]) < 0) return colaErrores[j]; } return null; }
   function avanzarError(id) {
-    var sig = vecinoError(id, 1), luego = !sig && colaSig && JSON.stringify(colaSig.cola) === JSON.stringify(colaErrores) ? colaSig : null;
-    toast(sig ? "Veredicto listo. Aquí va el siguiente." : luego ? "Errores listos. Ahora los pop-ups." : "Veredicto listo. Era el último de la lista.", { texto: "Deshacer", onclick: deshacerVeredicto }, 7000);
-    if (sig) ir("errores", String(sig)); else if (luego) { guardarSig(null); abrirCapturasFT(luego.ft, luego.app); } else pintar();
+    marcarHecho(id);
+    var sig = sigPendiente(id), luego = !sig && colaSig && JSON.stringify(colaSig.cola) === JSON.stringify(colaErrores) ? colaSig : null;
+    if (!sig && !luego) { ir("revisar"); toast("Veredicto guardado. Terminaste las de este renglón."); return; }
+    toast(sig ? "Veredicto listo. Aquí va el siguiente." : "Errores listos. Ahora los pop-ups.", { texto: "Deshacer", onclick: deshacerVeredicto }, 7000);
+    if (sig) ir("errores", String(sig)); else { guardarSig(null); abrirCapturasFT(luego.ft, luego.app); }
   }
   function hojaVeredicto(e, lec, ia, sug, guardarSug, preset) {
     var viejo = document.getElementById("hoja-ver"); if (viejo) viejo.remove();
@@ -1246,7 +1252,7 @@
     var NOMBRE = { tarifa: "Tarifa", recKm: "Recogida · distancia", recMin: "Recogida · tiempo", viaKm: "Viaje · distancia", viaMin: "Viaje · tiempo", km: "Total · distancia", min: "Total · tiempo" };
     function celda(k, v, cls) {
       if (!num(v)) return el("div", { clase: "t3-v nd" + (cls ? " " + cls : "") }, [el("b", { texto: "—" })]);
-      return el("div", { clase: "t3-v" + (cls ? " " + cls : "") }, [el("b", { texto: k === "tarifa" ? "$" + Number(v).toFixed(2) : UNI[k] === "km" ? Number(v).toFixed(1) : String(Math.round(Number(v))) }), UNI[k] ? el("small", { texto: " " + UNI[k] }) : null]);
+      return el("div", { clase: "t3-v" + (cls ? " " + cls : "") }, [k === "tarifa" ? el("small", { clase: "t3-pesos", texto: "$" }) : null, el("b", { texto: k === "tarifa" ? Number(v).toFixed(2) : UNI[k] === "km" ? Number(v).toFixed(1) : String(Math.round(Number(v))) }), UNI[k] ? el("small", { texto: " " + UNI[k] }) : null]);
     }
     var off = !!o.off, pidiendo = !!(o.leer && o.leer.pidiendo);
     var conCor = !!o.decide && !off && !!o.alVerificado;
@@ -1280,7 +1286,7 @@
     seccion("Recogida"); fila("recKm", "Distancia"); fila("recMin", "Tiempo");
     seccion("Viaje"); fila("viaKm", "Distancia"); fila("viaMin", "Tiempo");
     seccion("Total"); fila("km", "Distancia"); fila("min", "Tiempo");
-    var cab = [el("span", { clase: "t3-cab", texto: "OCR" }), el("span", { clase: "t3-cab", texto: "IA" })].concat(C ? [el("span", { clase: "t3-cab cor", texto: "Corrección" })] : []);
+    var cab = [el("span", { clase: "t3-cab", texto: "OCR" }), el("span", { clase: "t3-cab", texto: "IA" })].concat(C ? [el("span", { clase: "t3-cab cor", texto: "Correc\u00ADción" })] : []);
     var rejilla = el("div", { clase: "t3-g" + (C ? " t3-4" : "") }, [el("span", { clase: "t3-esq", "aria-hidden": "true" })].concat(cab, filas));
     var tabla = el("div", { clase: "rv-t3" + (o.decide ? " con-razon" : ""), id: "comparar" }, [rejilla]);
     if (!o.decide) return el("div", { clase: "rv-pila" }, [tabla, o.bloqueo || null]);

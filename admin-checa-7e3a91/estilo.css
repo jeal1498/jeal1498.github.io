@@ -1911,3 +1911,8 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 .rv-tabla.tg caption.tg-ia2{caption-side:bottom;text-align:left;font-size:12.5px;color:var(--tenue);padding-top:6px}
 /* V3.62: motivo de cada dudosa en la lista de Revisar */
 .p1-id small.p1-mot{color:var(--luz-a);font-weight:600;white-space:nowrap}
+/* V3.66: encabezados y tarifa caben en 4 columnas (celular) */
+.t3-g.t3-4 .t3-cab{font-size:clamp(10px,2.9vw,15px);padding:0 2px;text-align:center;hyphens:manual;overflow-wrap:break-word;line-height:1.05}
+.t3-g.t3-4 .t3-l.fuerte + .t3-v b,.t3-g.t3-4 .t3-l.fuerte + .t3-v + .t3-v b,.t3-g.t3-4 .t3-l.fuerte + .t3-v + .t3-v + .t3-v b{font-size:clamp(11px,3.2vw,17px)}
+.t3-v small.t3-pesos{font-size:.75em;white-space:nowrap;margin-right:1px}
+.t3-g.t3-4 .t3-v{padding-left:1px;padding-right:1px}
