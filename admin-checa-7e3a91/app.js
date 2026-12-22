@@ -1287,7 +1287,21 @@
     seccion("Recogida"); fila("recKm", "Distancia"); fila("recMin", "Tiempo");
     seccion("Viaje"); fila("viaKm", "Distancia"); fila("viaMin", "Tiempo");
     seccion("Total"); fila("km", "Distancia"); fila("min", "Tiempo");
-    var cab = [el("span", { clase: "t3-cab", texto: "OCR" }), el("span", { clase: "t3-cab", texto: "IA" })].concat(C ? [el("span", { clase: "t3-cab cor", texto: "Correc\u00ADción" })] : []);
+    // V3.69 (Eduardo, 22 dic 2026): tocar el título OCR o IA copia esa columna completa a Corrección (no guarda nada; él da Verificado).
+    var copiarCol = function (src) {
+      var vv = {}, de = function (k) { return num(src[k]) ? Number(src[k]) : null; };
+      CLAVES.forEach(function (k) { vv[k] = de(k); });
+      var resta = function (t, r) { if (!num(vv[t]) || !num(vv[r])) return null; var y = +(Number(vv[t]) - Number(vv[r])).toFixed(1); return y >= 0 ? y : null; };
+      if (vv.viaKm === null) vv.viaKm = resta("km", "recKm"); if (vv.viaMin === null) vv.viaMin = resta("min", "recMin");
+      corActual = { clave: o.clave, v: vv, editados: CLAVES.filter(function (k) { return vv[k] !== null; }) };
+      var nueva = pilaRevision(o); if (raiz && raiz.parentNode) raiz.replaceWith(nueva);
+    };
+    var puedeIa = hayIa && vig;
+    var cabCopia = function (txt, src, ok) {
+      if (!C || !ok) return el("span", { clase: "t3-cab", texto: txt });
+      return el("button", { type: "button", clase: "t3-cab copia", title: "Copiar la columna " + txt + " a Corrección", "aria-label": "Copiar la columna " + txt + " a Corrección", onclick: function () { copiarCol(src); toast("Copié " + txt + " a Corrección. Revisa y da Verificado."); } }, [txt, el("small", { clase: "copia-ic", "aria-hidden": "true", texto: " ⇢" })]);
+    };
+    var cab = [cabCopia("OCR", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); })), cabCopia("IA", PI, puedeIa)].concat(C ? [el("span", { clase: "t3-cab cor", texto: "Correc\u00ADción" })] : []);
     var rejilla = el("div", { clase: "t3-g" + (C ? " t3-4" : "") }, [el("span", { clase: "t3-esq", "aria-hidden": "true" })].concat(cab, filas));
     var tabla = el("div", { clase: "rv-t3" + (o.decide ? " con-razon" : ""), id: "comparar" }, [rejilla]);
     if (!o.decide) return el("div", { clase: "rv-pila" }, [tabla, o.bloqueo || null]);
@@ -1328,7 +1342,7 @@
         v.addEventListener("click", function () { editar(k, v); });
         v.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); v.click(); } });
       });
-      tabla.appendChild(el("p", { clase: "rv-pista", texto: corActual.editados.length ? "En verde fuerte, lo que corregiste. Los totales se suman solos." : "Toca un número de Corrección para editarlo" }));
+      tabla.appendChild(el("p", { clase: "rv-pista", texto: corActual.editados.length ? "En verde fuerte, lo que corregiste. Los totales se suman solos." : "Toca un número de Corrección para editarlo, o el título OCR o IA para copiar esa columna" }));
     }
     var completa = !!C && C.tarifa > 0 && C.km > 0 && C.min > 0;
     var igualOcr = !!C && ["tarifa", "km", "min"].every(function (k) { return num(PO[k]); }) && CLAVES.every(function (k) { return !difiere(PO[k], k); });

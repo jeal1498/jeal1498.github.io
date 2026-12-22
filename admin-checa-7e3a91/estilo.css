@@ -1921,3 +1921,7 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 .rv-tabla.tg td.tg-didi{background:rgba(255,120,20,.20);color:var(--texto)}
 .rv-tabla.tg thead tr:first-child th{border-bottom:1px solid var(--borde)}
 .rv-tabla.tg td.tg-uber.tg-on,.rv-tabla.tg td.tg-didi.tg-on{box-shadow:inset 0 0 0 2px var(--texto)}
+/* V3.69: títulos OCR e IA tocables (copian la columna a Corrección) */
+.t3-cab.copia{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;text-decoration:underline dotted;text-underline-offset:3px;border-radius:10px 10px 0 0}
+.t3-cab.copia:active{background:var(--panel)}
+.t3-cab.copia .copia-ic{font-size:.8em;color:var(--tenue)}
