@@ -1271,36 +1271,39 @@
       var NOMBRE = { tarifa: "Tarifa", recKm: "Recogida · distancia", recMin: "Recogida · tiempo", viaKm: "Viaje · distancia", viaMin: "Viaje · tiempo", km: "Total · distancia", min: "Total · tiempo" };
       var CLAVES = ["tarifa", "recKm", "recMin", "viaKm", "viaMin", "km", "min"];
       var repintarPila = function () { var nueva = pilaRevision(o); if (raiz.parentNode) raiz.replaceWith(nueva); };
-      var editar = function (k, base) {
+      // V3.58 (Eduardo, 21 dic 2026): el número se edita dentro de su mismo cuadro, con «Listo» al lado.
+      var edicion = null;   // { v, hijos, previo } del cuadro que se está editando
+      var cerrarEdicion = function () { if (!edicion) return; var x = edicion; edicion = null; x.v.classList.remove("editando"); x.v.textContent = ""; x.hijos.forEach(function (h) { x.v.appendChild(h); }); if (!x.previo) corActual = x.previo; };
+      var editar = function (k, base, v) {
+        if (edicion && edicion.v === v) return;
+        cerrarEdicion();
+        var previo = corActual;
         if (!corActual) { var b0 = {}; CLAVES.forEach(function (x) { b0[x] = num(base[x]) ? Number(base[x]) : null; }); corActual = { clave: o.clave, v: b0, editados: [] }; }
         var C = corActual, actual = C.v[k];
-        var viejo = document.getElementById("hoja-num"); if (viejo) viejo.remove();
-        var inp = el("input", { id: "num-valor", inputmode: "decimal", autocomplete: "off", enterkeyhint: "done", value: actual === null ? "" : String(actual) });
-        var errN = el("div", { clase: "aviso-cmp", id: "num-error", hidden: "" });
-        var cerrar = function () { h.remove(); };
+        edicion = { v: v, hijos: Array.prototype.slice.call(v.childNodes), previo: previo };
+        var inp = el("input", { clase: "num-en-celda", id: "num-valor", inputmode: "decimal", autocomplete: "off", enterkeyhint: "done", "aria-label": NOMBRE[k] + " (" + (k === "tarifa" ? "$" : UNI[k]) + ")", value: actual === null ? "" : String(actual) });
         var listo = function () {
           var x = parseFloat(String(inp.value).replace(",", "."));
-          if (!(x > 0)) { errN.textContent = "Escribe un número mayor que cero."; errN.hidden = false; return; }
-          var v = C.v; v[k] = k === "tarifa" ? +x.toFixed(2) : +x.toFixed(1);
+          if (!(x > 0)) { inp.classList.add("mal"); inp.focus(); toast("Escribe un número mayor que cero."); return; }
+          var vv = C.v; vv[k] = k === "tarifa" ? +x.toFixed(2) : +x.toFixed(1);
           if (C.editados.indexOf(k) < 0) C.editados.push(k);
-          var suma = function (p, q) { return num(v[p]) && num(v[q]) ? +(Number(v[p]) + Number(v[q])).toFixed(1) : null; };
-          var resta = function (t, r) { if (!num(v[t]) || !num(v[r])) return null; var y = +(Number(v[t]) - Number(v[r])).toFixed(1); return y >= 0 ? y : null; };
-          if (k === "recKm" || k === "viaKm") { var s1 = suma("recKm", "viaKm"); if (s1 !== null) v.km = s1; }
-          if (k === "recMin" || k === "viaMin") { var s2 = suma("recMin", "viaMin"); if (s2 !== null) v.min = s2; }
-          if (k === "km") { var r1 = resta("km", "recKm"); if (r1 !== null) v.viaKm = r1; }
-          if (k === "min") { var r2 = resta("min", "recMin"); if (r2 !== null) v.viaMin = r2; }
-          cerrar(); repintarPila();
+          var suma = function (p, q) { return num(vv[p]) && num(vv[q]) ? +(Number(vv[p]) + Number(vv[q])).toFixed(1) : null; };
+          var resta = function (t, r) { if (!num(vv[t]) || !num(vv[r])) return null; var y = +(Number(vv[t]) - Number(vv[r])).toFixed(1); return y >= 0 ? y : null; };
+          if (k === "recKm" || k === "viaKm") { var s1 = suma("recKm", "viaKm"); if (s1 !== null) vv.km = s1; }
+          if (k === "recMin" || k === "viaMin") { var s2 = suma("recMin", "viaMin"); if (s2 !== null) vv.min = s2; }
+          if (k === "km") { var r1 = resta("km", "recKm"); if (r1 !== null) vv.viaKm = r1; }
+          if (k === "min") { var r2 = resta("min", "recMin"); if (r2 !== null) vv.viaMin = r2; }
+          edicion = null; repintarPila();
         };
-        var h = el("div", { id: "hoja-num", role: "dialog", "aria-modal": "true", "aria-label": "Corregir " + NOMBRE[k], onkeydown: function (ev) { if (ev.key === "Escape") cerrar(); if (ev.key === "Enter") listo(); } }, [
-          el("div", { clase: "velo", onclick: cerrar }),
-          el("div", { clase: "panel-hoja" }, [el("div", { clase: "asa", "aria-hidden": "true" }), el("h2", { texto: NOMBRE[k] }),
-            el("label", { clase: "campo-v" }, [el("span", { texto: "Valor correcto (" + (k === "tarifa" ? "$" : UNI[k]) + ")" }), inp]), errN,
-            el("button", { type: "button", id: "num-listo", clase: "primario", texto: "Listo", onclick: listo })])]);
-        document.body.appendChild(h); inp.focus(); try { inp.select(); } catch (x) { /* sin selección */ }
+        var btn = el("button", { type: "button", clase: "num-listo", id: "num-listo", texto: "Listo", onclick: function (ev) { ev.stopPropagation(); listo(); } });
+        inp.addEventListener("click", function (ev) { ev.stopPropagation(); });
+        inp.addEventListener("keydown", function (ev) { ev.stopPropagation(); if (ev.key === "Enter") { ev.preventDefault(); listo(); } else if (ev.key === "Escape") { ev.preventDefault(); cerrarEdicion(); } });
+        v.textContent = ""; v.classList.add("editando"); v.appendChild(inp); v.appendChild(btn);
+        inp.focus(); try { inp.select(); } catch (x) { /* sin selección */ }
       };
       var tocable = function (v, k, base) {
         v.classList.add("toca"); v.setAttribute("role", "button"); v.setAttribute("tabindex", "0"); v.setAttribute("aria-label", "Corregir " + NOMBRE[k]);
-        v.addEventListener("click", function () { editar(k, base); });
+        v.addEventListener("click", function () { editar(k, base, v); });
         v.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); v.click(); } });
       };
       // En la rejilla: columna OCR (1.ª) e IA (2.ª) de cada fila; la base de la corrección es la columna que tocas primero.
