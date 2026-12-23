@@ -490,10 +490,16 @@
     var pUrg = contarUrgentes(), pRsm = llamarVer("admin_revisar_resumen", { p_version: verG || null, p_app: null }, true), pHch = llamar("admin_hechas_hoy", null, true), pKc = llamar("admin_costos", { desde: r.desde, hasta: r.hasta }, true);
     var hr = hoyRango(), verH = verG || null, pRh = llamar("admin_resumen_hora", { desde: hr.desde, hasta: hr.hasta, p_version: verH }, true); // V1.8
     var pTab = datosGeneral(function (fn, args) { return llamar(fn, args, true); });
-    var d = await llamar("admin_salud", { desde: r.desde, hasta: r.hasta }, true);
+    // V3.85 (Eduardo, 23 dic 2026): la tabla sale en cuanto llega; el estado del sistema (lo más lento) aparece después, abajo.
+    var pSalud = llamar("admin_salud", { desde: r.desde, hasta: r.hasta }, true);
+    var tab = await pTab;
     c.textContent = "";
-    c.appendChild(el("section", { clase: "rv-pre tg-caja", "aria-label": "Resumen de revisiones" }, [tablaGeneral(await pTab, null, null)]));
+    c.appendChild(el("section", { clase: "rv-pre tg-caja", "aria-label": "Resumen de revisiones" }, [tablaGeneral(tab, null, null)]));
     c.appendChild(el("h2", { texto: "Mejoras" })); c.appendChild(tarjetaFlujo());
+    var espSalud = el("div", { clase: "vacio", id: "cargando-sistema", role: "status" }, [el("p", { texto: "Cargando el estado del sistema…" })]);
+    c.appendChild(espSalud);
+    var d = await pSalud;
+    espSalud.remove();
     if (!d) { c.appendChild(el("div", { clase: "vacio fallo", role: "status" }, [el("p", { texto: "No se pudo cargar el estado del sistema." }), el("button", { type: "button", texto: "Reintentar", onclick: function () { pintar(); } })])); return; }
     // V3.64 (Eduardo, 22 dic 2026): Mercado Pago ya no se usa; Cobros solo vigila Google Play.
     d.componentes = (d.componentes || []).filter(function (x) { return x.clave !== "mercado_pago"; });
