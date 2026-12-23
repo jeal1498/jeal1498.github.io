@@ -1736,6 +1736,26 @@
   var REV_PRE = [["pre_no", "Discrepancias", "no", "cuentan como revisión"], ["pre_si", "Aceptadas solas", "si", "cuentan como revisión"], ["pre_mu", "Muestra", "mu", "cuentan como revisión"]];
   // V3.60: lo que leyó la segunda IA (Claude Haiku) sobre la captura, en una línea.
   // V3.61: también en las que no coincidieron, como desempate: dice con quién está de acuerdo.
+  // V3.84 (actualización 11.1, plan aprobado por Eduardo): lo que calculó el pop-up en el teléfono (llega en local.calculo desde la app 11.1).
+  var MOTIVO_ROJO = { zona: "zona bloqueada", recogida: "recogida lejana", duracion: "viaje largo", tarifa_minima: "paga poco",
+    calificacion: "pasajero con baja calificación", km_bajo: "$/km abajo de Malo", hora_baja: "$/h abajo de Malo" };
+  function lineaCalculo(it) {
+    var c = it && it.local && it.local.calculo;
+    if (!c || typeof c !== "object") return null;
+    var p = [];
+    if (c.neta != null) p.push("te queda $" + Number(c.neta).toFixed(2));
+    if (c.porHora != null) p.push("$" + Number(c.porHora).toFixed(2) + "/h");
+    if (c.porKm != null) p.push("$" + Number(c.porKm).toFixed(2) + "/km");
+    var txt = "Pop-up en el teléfono: " + p.join(" · ");
+    if (c.color === "rojo") txt += " · rojo" + (c.motivo && MOTIVO_ROJO[c.motivo] ? " por " + MOTIVO_ROJO[c.motivo] : "");
+    var metas = [];
+    if (c.filtroKm !== false && c.metaKm != null) metas.push("$/km Meta " + c.metaKm + ", Malo " + (c.malKm != null ? c.malKm : "—"));
+    if (c.filtroHora !== false && c.metaHora != null) metas.push("$/h Meta " + c.metaHora + ", Malo " + (c.malHora != null ? c.malHora : "—"));
+    if (metas.length) txt += ". Metas del conductor: " + metas.join("; ");
+    if (c.versionCode != null) txt += " (código " + c.versionCode + ")";
+    return el("div", { clase: "pre-ia", id: "rev-calculo", texto: txt + "." });
+  }
+
   function lineaIa2(it) {
     var q = it && it.ia2;
     if (!q) return it && it.prerev ? el("div", { clase: "pre-ia", id: "pre-ia2", texto: "Haiku todavía no la lee." }) : null;
@@ -1952,7 +1972,7 @@
           return el("div", { clase: "pre-ia" + (ok1 ? "" : " pre-no"), id: "pre-ia",
             texto: ok1 ? frasePrimera("coincide", it.prerev.fuente !== "deepseek" && it.prerev.motivo !== "coincide") : frasePrimera(it.prerev.motivo) });
         })() : null,
-        lineaIa2(it)]));
+        lineaIa2(it), lineaCalculo(it)]));
       var marco = el("div", { clase: "marco-captura" + (estado.url ? "" : " vacio"), id: "marco-captura" });
       if (estado.url) { var img = el("img", { src: estado.url, alt: "Captura de la oferta " + it.id, clase: "captura-img" }); img.addEventListener("click", function () { abrirVisor(estado.url, it.id); }); recortarNegro(img); marco.appendChild(img);
         marco.appendChild(el("button", { type: "button", clase: "marco-ampliar", "aria-label": "Ampliar captura", texto: "⤢", onclick: function () { abrirVisor(estado.url, it.id); } })); }
