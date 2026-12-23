@@ -2215,6 +2215,8 @@
   function tablaGeneral(D, sel, repintar) {
     var pre = D[0], hechas = { uber: D[1], didi: D[2] };
     function valor1(fila, g, app) {
+      // V3.83 (Eduardo, 23 dic 2026): en Hoy, Aceptar, Considerar y Rechazar van juntas en «Ofertas».
+      if (fila === "ofertas") return suma(["verde", "amarillo", "rojo"].map(function (c) { return valor1(c, g, app); }));
       var h = hechas[app];
       if (fila === "error") return g === "pre_si" ? null : h ? ["verde", "amarillo", "rojo"].reduce(function (t, c) { return t + Number((h[c] || {})[g === "pend" ? "err_pend" : "err_rev"] || 0); }, 0) : undefined;
       if (fila === "azar") {
@@ -2238,7 +2240,7 @@
     function tocar(g, fila, app) {
       if (fila === "error") return g === "pre_si" ? null : function () { irLista(g, "error", "", app); };
       if (fila === "azar") return g === "pre_si" ? null : function () { irLista(g, "azar", "", app); };
-      return function () { irLista(g, "pop", fila, app); };
+      return function () { irLista(g, "pop", fila === "ofertas" ? "" : fila, app); };
     }
     function todas(g) { return suma([].concat.apply([], TG_FILAS.map(function (f) { return ["uber", "didi"].map(function (a) { return valor1(f[0], g, a); }); }))); }
     function cab(id, texto, total, on, accion) {
@@ -2251,7 +2253,8 @@
     }), [el("th", { clase: "tg-sep tg-tot" }, [el("button", { type: "button", id: "tg-version", clase: "tg-ver", "aria-haspopup": "dialog", "aria-label": "Versión: " + (verG ? "v" + verG : "Todas"), onclick: abrirPeriodo },
       [verG ? "v" + verG : "Todas"])])]));
     var c2 = el("tr", { clase: "tg-apps" }, [].concat.apply([], TG_GRUPOS.map(function () { return [el("th", { clase: "tg-sep", texto: "Uber" }), el("th", { texto: "DiDi" })]; })));
-    var filas = TG_FILAS.map(function (f) {
+    var FILAS = sel ? TG_FILAS : [["ofertas", "Ofertas"]].concat(TG_FILAS.slice(3));
+    var filas = FILAS.map(function (f) {
       var vals = [];
       var celdas = [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
         var v = valor1(f[0], g[0], app), accion = tocar(g[0], f[0], app); vals.push(v);
@@ -2261,7 +2264,7 @@
       var esT = f[0] === "error" || f[0] === "azar";
       var onF = !!sel && !sel.app && (esT ? sel.tipo === f[0] : sel.col === f[0]);
       return el("tr", {}, [el("th", { clase: "tg-tipo" + (onF ? " tg-on" : ""), scope: "row" }, [el("button", { type: "button", clase: "tg-fila", "aria-pressed": String(onF), texto: f[1],
-        onclick: function () { irLista(activo === "pre_si" && f[0] === "azar" ? "pend" : activo, esT ? f[0] : "pop", esT ? "" : f[0], ""); } })])].concat(celdas, [el("td", { clase: "tg-sep tg-tot", texto: n(suma(vals)) })]));
+        onclick: function () { irLista(activo === "pre_si" && f[0] === "azar" ? "pend" : activo, esT ? f[0] : "pop", esT || f[0] === "ofertas" ? "" : f[0], ""); } })])].concat(celdas, [el("td", { clase: "tg-sep tg-tot", texto: n(suma(vals)) })]));
     });
     var pie = el("tr", { clase: "tg-pie" }, [el("td", { rowspan: "2", clase: "tg-tipo" })].concat(
       [].concat.apply([], TG_GRUPOS.map(function (g) { return ["uber", "didi"].map(function (app, k) {
