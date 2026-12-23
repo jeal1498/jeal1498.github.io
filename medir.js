@@ -38,4 +38,31 @@
     } catch (e) {}
   };
   if (!/localhost|127\.0\.0\.1/.test(location.hostname)) window.checaTrack('visita');
+
+  // Enlace a Play con la fuente de la visita (Play Console › Adquisición la muestra por fuente).
+  // Sin fuente queda utm_source=web, como antes. utm_content = el botón.
+  function limpio(v, n) { return v ? String(v).toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9._-]/g, '').slice(0, n) : ''; }
+  window.checaReferrer = function (desde, medio) {
+    var b = limpio(desde, 30) || 'x';
+    return 'utm_source=' + (limpio(get('checa_f'), 40) || 'web') +
+      '&utm_medium=' + (limpio(medio, 20) || 'sitio') +
+      '&utm_campaign=' + (limpio(get('checa_c'), 40) || b) +
+      '&utm_content=' + b;
+  };
+  window.checaPlay = function (desde, medio) {
+    return 'https://play.google.com/store/apps/details?id=com.jeal1498.checa&referrer=' +
+      encodeURIComponent(window.checaReferrer(desde, medio));
+  };
+
+  // Botones con data-dl que la página no maneja por su cuenta (guías, legales): enlace y clic.
+  function enlazar() {
+    var l = document.querySelectorAll('a[data-dl]:not([data-dl-ok])');
+    for (var i = 0; i < l.length; i++) (function (a) {
+      var d = a.getAttribute('data-dl');
+      try { a.href = window.checaPlay(d, a.getAttribute('data-medio')); } catch (e) {}
+      a.setAttribute('data-dl-ok', '1');
+      a.addEventListener('click', function () { try { window.checaTrack('clic_descargar', { desde: d }); } catch (e) {} });
+    })(l[i]);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enlazar); else enlazar();
 })();
