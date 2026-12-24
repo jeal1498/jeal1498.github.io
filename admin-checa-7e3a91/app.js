@@ -1303,6 +1303,11 @@
       return { tarifa: x.tarifa, recKm: x.recKm, recMin: x.recMin, viaKm: resta(x.km, x.recKm), viaMin: resta(x.min, x.recMin), km: x.km, min: x.min };
     }
     var PO = partes(ocr), PI = hayIa && vig ? partes(SV) : {};
+    // V3.89 (Eduardo, 24 dic 2026): tercer mosaico = Haiku (la segunda IA). En errores del lector no hay lectura: sale con guiones.
+    var HK = o.haiku || null, hkVig = !!HK && (HK.estado === "vigente" || HK.oferta === true || (HK.estado == null && HK.oferta == null));
+    var hayHk = !!HK && (!hkVig || ["tarifa", "km", "min"].some(function (k) { return num(HK[k]); }));
+    var PH = hayHk && hkVig ? partes(HK) : {};
+    var hkNoTxt = HK && !hkVig ? (HK.estado === "vencida" ? "oferta vencida" : HK.estado === "aceptada" ? "ya tomada" : "no es oferta") : null;
     var TOL3 = { tarifa: 0.01, recKm: 0.15, viaKm: 0.15, km: 0.15, recMin: 1, viaMin: 1, min: 1 };
     var UNI = { recKm: "km", viaKm: "km", km: "km", recMin: "min", viaMin: "min", min: "min" };
     var CLAVES = ["tarifa", "recKm", "recMin", "viaKm", "viaMin", "km", "min"];
@@ -1324,7 +1329,7 @@
         var resta = function (t, r) { if (!num(t) || !num(r)) return null; var y = +(Number(t) - Number(r)).toFixed(1); return y >= 0 ? y : null; };
         b.viaKm = resta(b.km, b.recKm); b.viaMin = resta(b.min, b.recMin);
         if (b.viaKm === null) b.viaKm = de("viaKm"); if (b.viaMin === null) b.viaMin = de("viaMin");
-        corActual = { clave: o.clave, v: b, editados: [] };
+        corActual = { clave: o.clave, v: b, editados: [], manual: [], fuente: num(PI.tarifa) ? "i" : "o" };
       }
       C = corActual.v;
     }
@@ -1353,57 +1358,59 @@
     function seccion(t) { filas.push(el("div", { clase: "t3-sec", texto: t })); }
 
     // V3.69 (Eduardo, 22 dic 2026): tocar el título OCR o IA copia esa columna completa a Corrección (no guarda nada; él da Verificado).
-    var copiarCol = function (src) {
+    var copiarCol = function (src, quien) {
       var vv = {}, de = function (k) { return num(src[k]) ? Number(src[k]) : null; };
       CLAVES.forEach(function (k) { vv[k] = de(k); });
       var resta = function (t, r) { if (!num(vv[t]) || !num(vv[r])) return null; var y = +(Number(vv[t]) - Number(vv[r])).toFixed(1); return y >= 0 ? y : null; };
       if (vv.viaKm === null) vv.viaKm = resta("km", "recKm"); if (vv.viaMin === null) vv.viaMin = resta("min", "recMin");
-      corActual = { clave: o.clave, v: vv, editados: CLAVES.filter(function (k) { return vv[k] !== null; }) };
+      corActual = { clave: o.clave, v: vv, editados: CLAVES.filter(function (k) { return vv[k] !== null; }), manual: [], fuente: quien || "o" };
       var nueva = pilaRevision(o); if (raiz && raiz.parentNode) raiz.replaceWith(nueva);
     };
     var puedeIa = hayIa && vig;
-    var cabCopia = function (txt, src, ok) {
-      if (!C || !ok) return el("span", { clase: "t3-cab", texto: txt });
-      return el("button", { type: "button", clase: "t3-cab copia", title: "Copiar " + txt.replace(/\u00AD/g, "") + " a Veredicto", "aria-label": "Copiar " + txt.replace(/\u00AD/g, "") + " a Veredicto", onclick: function () { copiarCol(src); toast("Copié " + txt.replace(/\u00AD/g, "") + " a Veredicto. Revisa y da Verificado."); } }, [txt]);
-    };
-    // V3.78 (Eduardo, 22 dic 2026): una caja por lectura (OCR, DeepSeek, Corrección). En cada una: la oferta a la izquierda,
-    // dos renglones de min y km (recogida y viaje) y, a la derecha, la columna Total.
+    // V3.89 (Eduardo, 24 dic 2026): tres mosaicos CHECA · DeepSeek · Haiku. Arriba de cada uno, el precio en grande a la izquierda
+    // y quién leyó a la derecha, en la misma fila. El mosaico en verde es el veredicto: lo que se guarda al dar Verificado
+    // (sus números se corrigen ahí mismo). Tocar otro mosaico lo elige como veredicto. En rojo, lo que no coincide con el verde.
+    var LEC = {
+      o: { nombre: "CHECA", P: PO, hay: ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); }), vig: true, no: null },
+      i: { nombre: "DeepSeek", P: PI, hay: hayIa, vig: vig, no: noTxt },
+      h: { nombre: "Haiku", P: PH, hay: hayHk, vig: hkVig, no: hkNoTxt } };
+    var gana = C ? corActual.fuente || "o" : null;
     var clsDe = function (quien, k) {
-      var ov = PO[k], iv = PI[k];
-      if (C) return quien === "o" ? (difiere(ov, k) ? "mal" : "") : (!vig && hayIa ? "mal" : difiere(iv, k) ? "mal" : "");
-      var c0 = num(ov) && num(iv) ? (Math.abs(Number(ov) - Number(iv)) <= TOL3[k] ? "ok" : "ne") : "";
-      return quien === "o" ? (!hayIa ? "" : !vig ? "ne" : c0) : c0;
+      var L = LEC[quien], v = L.P[k];
+      if (C) return L.hay && !L.vig ? "mal" : difiere(v, k) ? "mal" : "";
+      if (quien === "h" || !hayIa) return "";
+      var c0 = num(PO[k]) && num(PI[k]) ? (Math.abs(Number(PO[k]) - Number(PI[k])) <= TOL3[k] ? "ok" : "ne") : "";
+      return quien === "o" ? (!vig ? "ne" : c0) : c0;
     };
     var celdaB = function (quien, k, pos, uni, suf) {
-      var v, cl, c;
-      if (quien === "c") { v = C[k]; cl = "cor" + (corActual.editados.indexOf(k) >= 0 ? " editado" : ""); }
-      else if (quien === "o") { v = PO[k]; cl = clsDe("o", k); }
-      else { v = hayIa && vig ? PI[k] : null; cl = clsDe("i", k); }
-      if (quien === "i" && hayIa && !vig && k === "tarifa") c = el("div", { clase: "t3-v t " + (C ? "mal" : "ne") }, [el("b", { texto: noTxt })]);
+      var L = LEC[quien], esG = C && quien === gana, v, cl, c;
+      if (esG) { v = C[k]; cl = "cor" + ((corActual.manual || []).indexOf(k) >= 0 ? " editado" : ""); }
+      else { v = L.hay && L.vig ? L.P[k] : null; cl = clsDe(quien, k); }
+      if (!esG && L.hay && !L.vig && k === "tarifa") c = el("div", { clase: "t3-v t " + (C ? "mal" : "ne") }, [el("b", { texto: L.no })]);
       else c = celda(k, v, cl);
       c.className += " tb-" + pos + (k === "tarifa" ? " t3-tf" : "");
-      if (uni) c.insertBefore(el("small", { clase: "tb-u", texto: uni }), c.firstChild);
+      if (uni && !/\bnd\b/.test(c.className) && !(L.hay && !L.vig && k === "tarifa" && !esG)) c.insertBefore(el("small", { clase: "tb-u", texto: uni }), c.firstChild);
       if (suf && !/\bnd\b/.test(c.className)) c.appendChild(el("small", { clase: "tb-us", texto: suf }));
-      if (quien === "c") celdasCor[k] = c;
+      if (esG) celdasCor[k] = c;
       return c;
     };
-    // V3.79 (Eduardo, 22 dic 2026): en cada caja, la Oferta a la izquierda y dos columnas, Minutos y Distancia km,
-    // con tres renglones sin etiqueta: recogida, viaje y total.
-    var cajaLect = function (quien, titulo) {
-      // V3.80 (Eduardo, 22 dic 2026): dos columnas. Arriba la oferta y el nombre; luego Minutos | Distancia km,
-      // con recogida, viaje y total (sin letreros).
-      // V3.82 (Eduardo, 22 dic 2026): arriba la oferta y el nombre; luego recogida y viaje con su unidad, y el total en negrita.
-      // V3.86 (Eduardo, 24 dic 2026): tres mosaicos en una fila. En cada uno: el nombre, el precio y luego recogida, viaje y total.
-      return el("div", { clase: "tb-caja tb-v5" + (quien === "c" ? " tb-cor" : ""), id: "caja-" + quien }, [
-        el("div", { clase: "tb-tit" }, [titulo]),
-        celdaB(quien, "tarifa", "of", "$"),
+    var cajaLect = function (quien) {
+      var L = LEC[quien], esG = C && quien === gana, elegible = C && !esG && L.hay && L.vig;
+      var nombre = el("span", { clase: "tb-quien", texto: L.nombre });
+      var cab = el("div", { clase: "tb-cab" }, [celdaB(quien, "tarifa", "of", "$"), nombre]);
+      if (elegible) {
+        cab.classList.add("elige"); cab.setAttribute("role", "button"); cab.setAttribute("tabindex", "0"); cab.setAttribute("aria-label", "Elegir " + L.nombre + " como veredicto");
+        var elegir = function () { copiarCol(L.P, quien); toast("Elegiste " + L.nombre + ". Revisa y da Verificado."); };
+        cab.addEventListener("click", elegir);
+        cab.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); elegir(); } });
+      }
+      return el("div", { clase: "tb-caja tb-v6" + (esG ? " tb-cor gana" : "") + (elegible ? " elegible" : ""), id: "caja-" + quien, "data-quien": quien }, [
+        cab,
         celdaB(quien, "recMin", "m1", null, "min"), celdaB(quien, "recKm", "k1", null, "km"),
         celdaB(quien, "viaMin", "m2", null, "min"), celdaB(quien, "viaKm", "k2", null, "km"),
         celdaB(quien, "min", "m3", null, "min"), celdaB(quien, "km", "k3", null, "km")]);
     };
-    var rejilla = el("div", { clase: "tb-cajas" }, [
-      cajaLect("o", cabCopia("CHECA", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); }))),
-      cajaLect("i", cabCopia("DeepSeek", PI, puedeIa))].concat(C ? [cajaLect("c", el("span", { clase: "t3-cab cor", texto: "Veredicto" }))] : []));
+    var rejilla = el("div", { clase: "tb-cajas" }, [cajaLect("o"), cajaLect("i"), cajaLect("h")]);
     var tabla = el("div", { clase: "rv-t3" + (o.decide ? " con-razon" : ""), id: "comparar" }, [rejilla]);
     if (!o.decide) return el("div", { clase: "rv-pila" }, [tabla, o.bloqueo || null]);
     var raiz;
@@ -1423,6 +1430,7 @@
           if (!(x > 0)) { inp.classList.add("mal"); inp.focus(); toast("Escribe un número mayor que cero."); return; }
           var vv = Cv.v; vv[k] = k === "tarifa" ? +x.toFixed(2) : +x.toFixed(1);
           if (Cv.editados.indexOf(k) < 0) Cv.editados.push(k);
+          Cv.manual = Cv.manual || []; if (Cv.manual.indexOf(k) < 0) Cv.manual.push(k);
           var suma = function (p, q) { return num(vv[p]) && num(vv[q]) ? +(Number(vv[p]) + Number(vv[q])).toFixed(1) : null; };
           var resta2 = function (t, r) { if (!num(vv[t]) || !num(vv[r])) return null; var y = +(Number(vv[t]) - Number(vv[r])).toFixed(1); return y >= 0 ? y : null; };
           if (k === "recKm" || k === "viaKm") { var s1 = suma("recKm", "viaKm"); if (s1 !== null) vv.km = s1; }
@@ -2032,7 +2040,7 @@
       // V3.43: una sola pantalla para todas las lecturas (también cuando la IA y el OCR coinciden). Mismos veredictos de siempre.
       var iaCompleta = !!SV && vigS && ["tarifa", "km", "min"].every(function (k) { return SV[k] !== null && SV[k] !== undefined && SV[k] > 0; });
       var iaIgualOcr = iaCompleta && ["tarifa", "km", "min"].every(function (k) { return pop[k] !== null && pop[k] !== undefined && Number(SV[k]) === Number(pop[k]); });
-      var pila = pilaRevision({ ocr: { tarifa: pop.tarifa, km: pop.km, min: pop.min, recKm: L.recKm, recMin: L.recMin }, ia: SV, iaVig: vigS, decide: esRevisor, off: off, rec: recAcc === "ok" ? "ocr" : recAcc ? "ia" : null,
+      var pila = pilaRevision({ ocr: { tarifa: pop.tarifa, km: pop.km, min: pop.min, recKm: L.recKm, recMin: L.recMin }, ia: SV, iaVig: vigS, haiku: it.ia2 && !/^error/.test(String(it.ia2.motivo || "")) ? it.ia2.ia : null, decide: esRevisor, off: off, rec: recAcc === "ok" ? "ocr" : recAcc ? "ia" : null,
         leer: { listo: !!S, pidiendo: estado.pidiendo, off: !esRevisor, onclick: pedirIA },
         alOcr: function () { guardar({ resultado: "correcta" }); },
         alIa: function () { if (!vigS) hojaFalso(SV.estado === "vencida" ? "vencida" : "no_oferta"); else if (iaIgualOcr) guardar({ resultado: "correcta" }); else guardar({ resultado: "valores_mal", tarifa: SV.tarifa, km: SV.km, min: SV.min, nota: "IA tuvo razón" }); },

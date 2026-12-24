@@ -2089,3 +2089,30 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 @media (max-width:760px) {
   #rev-actual #rev-botones { bottom:var(--nav-h, calc(65px + env(safe-area-inset-bottom))); padding:6px 12px 6px; }
 }
+
+/* V3.89 (Eduardo, 24 dic): mosaicos CHECA · DeepSeek · Haiku. Precio grande a la izquierda y quién leyó a la derecha, en la
+   misma fila; todas las filas a la misma altura; el mosaico verde es el veredicto. */
+.tb-caja.tb-v6 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:40px repeat(3, minmax(28px, auto)); padding:0; border-radius:12px; background:var(--tablero); }
+.tb-caja.tb-v6.gana { background:var(--ok-f); border:2px solid var(--verde); }
+.tb-v6 .tb-cab { grid-column:1 / -1; grid-row:1; display:flex; align-items:center; justify-content:space-between; gap:4px; min-width:0; padding:0 6px; border-bottom:1px solid var(--borde); }
+.tb-v6 .tb-cab.elige { cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+.tb-v6 .tb-cab.elige:active { background:var(--panel); }
+.tb-v6 .tb-cab .t3-v.tb-of { flex:0 1 auto; min-width:0; min-height:0; height:auto; padding:0; justify-content:flex-start; background:transparent; }
+.tb-v6 .tb-cab .t3-v.tb-of b { font-size:clamp(14px,4.4vw,20px); font-weight:800; letter-spacing:-.3px; white-space:nowrap; }
+.tb-v6 .tb-cab .t3-v.tb-of .tb-u { font-size:.7em; margin-right:1px; }
+.tb-v6 .tb-cab .t3-v.tb-of.editando { flex:1 1 auto; }
+.tb-v6 .tb-quien { flex:0 0 auto; font:800 clamp(8px,2.5vw,11px) "DM Sans", system-ui, sans-serif; text-transform:uppercase; letter-spacing:.2px; color:var(--tenue); white-space:nowrap; }
+.tb-v6.elegible .tb-quien { text-decoration:underline dotted; text-underline-offset:3px; }
+.tb-v6.gana .tb-quien { color:var(--verde); }
+.tb-v6 .t3-v { min-height:28px; height:auto; padding:0 1px; gap:2px; border:0; background:transparent; }
+.tb-v6 .t3-v.cor { background:transparent; color:var(--verde); }
+.tb-v6 .t3-v.cor.editado { background:color-mix(in srgb, var(--verde) 22%, transparent); border-radius:6px; }
+.tb-v6 .t3-v b { font-size:clamp(11px,3.4vw,15px); font-weight:500; }
+.tb-v6 .tb-m1 { grid-column:1; grid-row:2; } .tb-v6 .tb-k1 { grid-column:2; grid-row:2; }
+.tb-v6 .tb-m2 { grid-column:1; grid-row:3; } .tb-v6 .tb-k2 { grid-column:2; grid-row:3; }
+.tb-v6 .tb-m3 { grid-column:1; grid-row:4; border-top:1px solid var(--borde); } .tb-v6 .tb-k3 { grid-column:2; grid-row:4; border-top:1px solid var(--borde); }
+.tb-v6 .tb-m3 b, .tb-v6 .tb-k3 b { font-weight:800; }
+.tb-v6 .tb-us { font:500 clamp(8px,2.4vw,11px) "DM Sans", system-ui, sans-serif; opacity:.8; white-space:nowrap; }
+.tb-v6 .tb-m3 .tb-us, .tb-v6 .tb-k3 .tb-us { font-weight:800; opacity:1; }
+.tb-v6 .t3-v.t b { font-size:clamp(9px,2.6vw,12px); font-weight:700; white-space:nowrap; }
+.tb-v6 .t3-v.editando { flex-wrap:wrap; background:var(--panel); }
