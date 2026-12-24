@@ -1048,6 +1048,16 @@
         var negra = function (y) { for (var x = 0; x < w; x++) { var i = (y * w + x) * 4; if (px[i] > 28 || px[i + 1] > 28 || px[i + 2] > 28) return false; } return true; };
         var a = 0, b = h - 1; while (a < h && negra(a)) a++; while (b > a && negra(b)) b--;
         if (b - a < h * 0.2) return;
+        // V3.86 (Eduardo, 24 dic 2026): si abajo hay una tarjeta oscura debajo de un mapa claro (la oferta), se recorta a esa tarjeta.
+        var lum = function (i) { return 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; };
+        var mediana = function (y) { var v = []; for (var x = 2; x < w - 2; x++) v.push(lum((y * w + x) * 4)); v.sort(function (p, q) { return p - q; }); return v[v.length >> 1]; };
+        var alto0 = b - a + 1, tramos = [], y = b;
+        while (y >= a) { var luz = mediana(y) > 170, e1 = y; while (y >= a && (mediana(y) > 170) === luz) y--; tramos.push([luz, y + 1, e1]); }
+        var k = 0, salto = 0, largo = function (t) { return t[2] - t[1] + 1; };
+        while (k < tramos.length && salto < alto0 * 0.15 && (tramos[k][0] || largo(tramos[k]) < alto0 * 0.04)) { salto += largo(tramos[k]); k++; }
+        if (k + 1 < tramos.length && !tramos[k][0] && largo(tramos[k]) >= alto0 * 0.18 && largo(tramos[k]) <= alto0 * 0.85 && largo(tramos[k + 1]) >= alto0 * 0.05) {
+          var m1 = Math.round(alto0 * 0.01); a = Math.max(a, tramos[k][1] - m1); b = Math.min(b, tramos[k][2] + m1);
+        }
         var arriba = Math.max(0, Math.floor(a * H / h) - 2), abajo = Math.min(H, Math.ceil((b + 1) * H / h) + 2), alto = abajo - arriba;
         if (H - alto < H * 0.06) return;
         var out = document.createElement("canvas"); out.width = W; out.height = alto;
@@ -1354,7 +1364,7 @@
     var puedeIa = hayIa && vig;
     var cabCopia = function (txt, src, ok) {
       if (!C || !ok) return el("span", { clase: "t3-cab", texto: txt });
-      return el("button", { type: "button", clase: "t3-cab copia", title: "Copiar " + txt.replace(/\u00AD/g, "") + " a Corrección", "aria-label": "Copiar " + txt.replace(/\u00AD/g, "") + " a Corrección", onclick: function () { copiarCol(src); toast("Copié " + txt.replace(/\u00AD/g, "") + " a Corrección. Revisa y da Verificado."); } }, [txt]);
+      return el("button", { type: "button", clase: "t3-cab copia", title: "Copiar " + txt.replace(/\u00AD/g, "") + " a Veredicto", "aria-label": "Copiar " + txt.replace(/\u00AD/g, "") + " a Veredicto", onclick: function () { copiarCol(src); toast("Copié " + txt.replace(/\u00AD/g, "") + " a Veredicto. Revisa y da Verificado."); } }, [txt]);
     };
     // V3.78 (Eduardo, 22 dic 2026): una caja por lectura (OCR, DeepSeek, Corrección). En cada una: la oferta a la izquierda,
     // dos renglones de min y km (recogida y viaje) y, a la derecha, la columna Total.
@@ -1383,16 +1393,17 @@
       // V3.80 (Eduardo, 22 dic 2026): dos columnas. Arriba la oferta y el nombre; luego Minutos | Distancia km,
       // con recogida, viaje y total (sin letreros).
       // V3.82 (Eduardo, 22 dic 2026): arriba la oferta y el nombre; luego recogida y viaje con su unidad, y el total en negrita.
-      return el("div", { clase: "tb-caja tb-v4" + (quien === "c" ? " tb-cor" : ""), id: "caja-" + quien }, [
-        celdaB(quien, "tarifa", "of", "$"),
+      // V3.86 (Eduardo, 24 dic 2026): tres mosaicos en una fila. En cada uno: el nombre, el precio y luego recogida, viaje y total.
+      return el("div", { clase: "tb-caja tb-v5" + (quien === "c" ? " tb-cor" : ""), id: "caja-" + quien }, [
         el("div", { clase: "tb-tit" }, [titulo]),
+        celdaB(quien, "tarifa", "of", "$"),
         celdaB(quien, "recMin", "m1", null, "min"), celdaB(quien, "recKm", "k1", null, "km"),
         celdaB(quien, "viaMin", "m2", null, "min"), celdaB(quien, "viaKm", "k2", null, "km"),
         celdaB(quien, "min", "m3", null, "min"), celdaB(quien, "km", "k3", null, "km")]);
     };
     var rejilla = el("div", { clase: "tb-cajas" }, [
-      cajaLect("o", cabCopia("OCR", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); }))),
-      cajaLect("i", cabCopia("DeepSeek", PI, puedeIa))].concat(C ? [cajaLect("c", el("span", { clase: "t3-cab cor", texto: "Corrección" }))] : []));
+      cajaLect("o", cabCopia("CHECA", PO, ["tarifa", "km", "min"].some(function (k) { return num(PO[k]); }))),
+      cajaLect("i", cabCopia("DeepSeek", PI, puedeIa))].concat(C ? [cajaLect("c", el("span", { clase: "t3-cab cor", texto: "Veredicto" }))] : []));
     var tabla = el("div", { clase: "rv-t3" + (o.decide ? " con-razon" : ""), id: "comparar" }, [rejilla]);
     if (!o.decide) return el("div", { clase: "rv-pila" }, [tabla, o.bloqueo || null]);
     var raiz;
@@ -1438,7 +1449,7 @@
     var igualOcr = !!C && ["tarifa", "km", "min"].every(function (k) { return num(PO[k]); }) && CLAVES.every(function (k) { return !difiere(PO[k], k); });
     var resto = el("section", { clase: "rv-razon resto", id: "rev-botones", "aria-label": "Decidir" }, [
       el("button", { type: "button", id: "rev-verificado", clase: "ia-btn ok rv-verificado", disabled: !conCor || !completa || pidiendo ? "" : null,
-        title: completa ? "Guarda los números de la columna Corrección" : "Faltan números en Corrección: tócalos para escribirlos",
+        title: completa ? "Guarda los números del Veredicto" : "Faltan números en Veredicto: tócalos para escribirlos",
         onclick: function () { var d = {}; CLAVES.forEach(function (k) { d[k] = C[k]; }); d.editados = corActual.editados.slice(); var ed = d.editados.length; corActual = null; o.alVerificado(d, igualOcr, ed > 0); } },
         [icoOkV(), pidiendo ? "Leyendo con IA…" : "Verificado"]),
       el("button", { type: "button", id: "rev-falso", clase: "rv-b rv-rojo", disabled: off ? "" : null, onclick: o.alNoOferta }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "!" }), "No es oferta"])]);
@@ -1474,6 +1485,21 @@
     };
     await commitirPendiente(); programarVeredicto(e.id, enviar); avanzarError(e.id);
   }
+  // V3.86 (Eduardo, 24 dic 2026): arriba compacto en una línea: «Revisar», el número, la etiqueta y el aviso.
+  // Tocar el aviso abre lo demás (fecha, versión y todos los avisos).
+  function cabeceraCompacta(destino, meta) {
+    if (!destino || !meta) return;
+    var h1 = meta.querySelector("h1"), pn = meta.querySelector(".ficha-id .pn"), sub = meta.querySelector(".ficha-sub");
+    var avisos = Array.prototype.slice.call(meta.querySelectorAll(".pre-ia"));
+    var prin = avisos.filter(function (x) { return x.classList.contains("pre-no"); })[0] || avisos[0] || null;
+    var linea = el("div", { clase: "cc-linea" }, [h1, pn]);
+    var btn = el("button", { type: "button", clase: "cc-aviso" + (prin && prin.classList.contains("pre-no") ? " no" : ""), "aria-expanded": "false", "aria-label": "Ver detalles",
+      onclick: function () { var ab = meta.classList.toggle("cc-abierto"); btn.setAttribute("aria-expanded", String(ab)); } },
+      [el("span", { clase: "cc-ico", "aria-hidden": "true", texto: prin && prin.classList.contains("pre-no") ? "!" : "i" }), el("span", { clase: "cc-txt", texto: prin ? prin.textContent : sub ? sub.textContent : "Detalles" })]);
+    linea.appendChild(btn);
+    destino.appendChild(linea);
+    meta.classList.add("cc-meta");
+  }
   // Contenedor único para cualquier lectura. Los renderizadores conservan sus datos y acciones específicas.
   function encabezadoLectura(c, tipo, etiqueta, slot) {
     c.classList.add("lectura-universal");
@@ -1505,9 +1531,10 @@
     var difP = iaNo ? "no_es_oferta" : ["tarifa", "km", "min"].filter(function (k) { return !nulo(ia[k]) && !nulo(lec[k]) && Math.abs(Number(ia[k]) - Number(lec[k])) > TOLp[k]; }).map(function (k) { return MOT[k]; })[0];
     var hayIaP = iaNo || ["tarifa", "km", "min"].some(function (k) { return !nulo(ia[k]); });
     var puntoE = el("i", { "aria-hidden": "true" }); puntoE.style.background = "var(--luz-r)";
-    c.appendChild(el("div", { clase: "ficha-meta" }, [el("div", { clase: "ficha-id" }, [el("h1", { id: "exp-titulo", texto: "#" + e.id }), el("span", { clase: "pn", id: "exp-etiqueta" }, [puntoE, "Error del OCR"])]),
+    var metaE; c.appendChild(metaE = el("div", { clase: "ficha-meta" }, [el("div", { clase: "ficha-id" }, [el("h1", { id: "exp-titulo", texto: "#" + e.id }), el("span", { clase: "pn", id: "exp-etiqueta" }, [puntoE, "Error del OCR"])]),
       el("div", { clase: "ficha-sub", texto: "Error · " + appTxt(e.app) + " " + txt(e.version) + " · " + fechaHora(e.creado) }),
       hayIaP ? el("div", { clase: "pre-ia" + (difP ? " pre-no" : ""), id: "pre-ia", texto: frasePrimera(difP || "coincide") }) : null]));
+    cabeceraCompacta(cabLectura, metaE);
     var sha = e.enlace && e.enlace.captura_sha256, esRev = !!(yo && yo.rol === "revisor");
     // Sin huella guardada pero con la imagen en el bucket: se calcula aquí, de la imagen que Eduardo está viendo.
     if (!sha && esRev && e.evidencia && e.evidencia.captura) {
@@ -1968,7 +1995,7 @@
       var L = it.local || {}, I = it.ia || {};
       function rec(k, u) { var a1 = L[k], b1 = I[k]; if (a1 === undefined && b1 === undefined) return null; return "recogida · OCR " + (a1 === undefined ? "—" : a1) + " " + u + (b1 === undefined ? "" : " · IA " + b1 + " " + u); }
       var punto = el("i", { "aria-hidden": "true" }); punto.style.background = rotulo[2];
-      cuerpo.appendChild(el("div", { clase: "ficha-meta" }, [el("div", { clase: "ficha-id" }, [el("h1", { id: "rev-titulo", texto: "#" + it.id }), el("span", { clase: "pn" }, [punto, "Pop-up " + rotulo[1].toLowerCase()])]),
+      var metaR; cuerpo.appendChild(metaR = el("div", { clase: "ficha-meta" }, [el("div", { clase: "ficha-id" }, [el("h1", { id: "rev-titulo", texto: "#" + it.id }), el("span", { clase: "pn" }, [punto, "Pop-up " + rotulo[1].toLowerCase()])]),
         el("div", { clase: "ficha-sub", texto: "Captura · " + appTxt(it.app) + (it.version ? " " + it.version : "") + " · " + fechaHora(it.creado) }),
         // V1.9: la pre-revisión con IA solo ordena la cola (primero las que no coinciden); nunca decide ni oculta.
         it.muestra ? el("div", { clase: "pre-ia pre-mu", id: "pre-mu", texto: "Muestra al azar: el OCR y las dos IA leyeron lo mismo. La revisas para vigilar las aceptadas solas." }) : null,
@@ -1979,6 +2006,7 @@
             texto: ok1 ? frasePrimera("coincide", it.prerev.fuente !== "deepseek" && it.prerev.motivo !== "coincide") : frasePrimera(it.prerev.motivo) });
         })() : null,
         lineaIa2(it), lineaCalculo(it)]));
+      cabeceraCompacta(slot, metaR);
       var marco = el("div", { clase: "marco-captura" + (estado.url ? "" : " vacio"), id: "marco-captura" });
       if (estado.url) { var img = el("img", { src: estado.url, alt: "Captura de la oferta " + it.id, clase: "captura-img" }); img.addEventListener("click", function () { abrirVisor(estado.url, it.id); }); recortarNegro(img); marco.appendChild(img);
         marco.appendChild(el("button", { type: "button", clase: "marco-ampliar", "aria-label": "Ampliar captura", texto: "⤢", onclick: function () { abrirVisor(estado.url, it.id); } })); }
