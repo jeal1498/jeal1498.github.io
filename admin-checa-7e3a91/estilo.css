@@ -2080,3 +2080,7 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 @media (max-width:760px) {
   #rev-actual #rev-botones { bottom:calc(65px + env(safe-area-inset-bottom)); }
 }
+/* V3.87 (Eduardo, 24 dic): sin franja de fondo detrás de Verificado y No es oferta; los botones flotan. */
+@media (orientation:portrait), (max-width:899px), (max-height:559px) {
+  #rev-actual #rev-botones { background:transparent; border:0; border-radius:0; box-shadow:none; }
+}
