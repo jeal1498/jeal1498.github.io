@@ -3111,4 +3111,14 @@
     sc.onerror = function () { aviso("No se pudo cargar la biblioteca de Supabase."); };
     document.head.appendChild(sc);
   });
+  // V3.88 (Eduardo, 24 dic 2026): los botones fijos de Revisar van pegados a la barra de abajo; se mide su alto real.
+  function medirNav() {
+    var n = document.querySelector("nav"); if (!n) return;
+    var fija = getComputedStyle(n).position === "fixed" && n.getClientRects().length > 0;
+    document.documentElement.style.setProperty("--nav-h", (fija ? Math.round(n.getBoundingClientRect().height) : 0) + "px");
+  }
+  window.addEventListener("resize", medirNav);
+  window.addEventListener("hashchange", function () { setTimeout(medirNav, 50); });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", medirNav); else medirNav();
+  setTimeout(medirNav, 800);
 })();

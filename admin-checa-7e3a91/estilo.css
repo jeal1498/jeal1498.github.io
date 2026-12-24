@@ -2084,3 +2084,8 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 @media (orientation:portrait), (max-width:899px), (max-height:559px) {
   #rev-actual #rev-botones { background:transparent; border:0; border-radius:0; box-shadow:none; }
 }
+/* V3.88 (Eduardo, 24 dic): sin «‹ Revisar» arriba; botones pegados a la barra de abajo. */
+.lectura-universal__top .ficha-volver { display:none; }
+@media (max-width:760px) {
+  #rev-actual #rev-botones { bottom:var(--nav-h, calc(65px + env(safe-area-inset-bottom))); padding:6px 12px 6px; }
+}
