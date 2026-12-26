@@ -137,7 +137,7 @@
     if (swrPend || Date.now() - swrUltimo < 60000) return;
     swrPend = setTimeout(function () { swrPend = null; if (document.hidden || !window.Admin || !window.Admin.pintar) return; swrUltimo = Date.now(); window.Admin.pintar(); }, 1200);
   }
-  var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora|muestra_precision|progreso_revision|revisar_tabla|examen_resultados|banco_pendientes)$/;
+  var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora|muestra_precision|progreso_revision|revisar_tabla|examen_resultados|banco_pendientes|banco_caso)$/;
   async function llamar(fn, args, swr, callado) {
     // V3.65 (Eduardo, 22 dic 2026): en Calidad siempre datos al momento, nunca la copia guardada.
     // V3.67: Revisar también (una copia vieja abría un caso ya revisado).
@@ -879,8 +879,63 @@
       c.appendChild(el("div", { clase: "caja-v3 filas-e", id: "banco-pendientes" }, [
         el("p", { clase: "gris-1", texto: "Pendientes del banco" }),
         el("p", { texto: Number(pe.total) ? nfmt(pe.total) + " capturas que verificaste esperan entrar al banco" + (partes.length ? " (" + partes.join(", ") + ")" : "") + ". Entran el domingo con tu sí." : "Todas tus verificadas ya están en el banco." }),
-        gris("En el banco y el examen: " + nfmt(pe.en_banco || 0) + " casos.")]));
+        gris("En el banco y el examen: " + nfmt(pe.en_banco || 0) + " casos." + (Number(pe.cambios) ? " Cambios tuyos esperando el domingo: " + nfmt(pe.cambios) + "." : ""))]));
     }
+    c.appendChild(bancoCorregir());
+  }
+  // V3.90 (Eduardo, 26 dic 2026, en llamada: «Pues sí, sería bueno»): corregir la respuesta de un caso del banco o sacarlo.
+  // Queda como pedido (auditoria.banco_cambios); el domingo pasa al repo y entra al examen. Un caso sacado no vuelve a entrar.
+  function bancoCorregir() {
+    var esRev = !!(yo && yo.rol === "revisor");
+    var caja = el("div", { clase: "caja-v3 filas-e", id: "banco-corregir" });
+    var tipo = el("select", { id: "bc-tipo", "aria-label": "Tipo de captura" }, [el("option", { value: "capturas_ok", texto: "Captura normal" }), el("option", { value: "errores_lector", texto: "Error dudoso" })]);
+    var num = el("input", { id: "bc-num", inputmode: "numeric", autocomplete: "off", placeholder: "Número de captura" });
+    var cuerpo = el("div", { id: "bc-cuerpo" });
+    var buscar = async function () {
+      var id = parseInt(String(num.value).replace(/\D/g, ""), 10); cuerpo.textContent = "";
+      if (!(id > 0)) { cuerpo.appendChild(gris("Escribe el número de la captura.")); return; }
+      var r = await llamar("admin_banco_caso", { p_origen: tipo.value, p_id: id }, false, true);
+      if (!r) { cuerpo.appendChild(gris("Falta instalar esta parte en Supabase.")); return; }
+      if (r.error) { cuerpo.appendChild(gris(r.error === "no_existe" ? "Esa captura no está en el banco ni en el examen." : "No se pudo leer el caso.")); return; }
+      pintarCaso(r);
+    };
+    var bonito = function (e) { var m = /tarifa=([\d.]+) km=([\d.]+) min=([\d.]+)/.exec(e || ""); return e === "nada" ? "no es oferta" : m ? "$" + m[1] + " · " + m[2] + " km · " + m[3] + " min" : txt(e); };
+    function pintarCaso(r) {
+      cuerpo.textContent = "";
+      var fuera = /^fuera\//.test(r.archivo || "");
+      cuerpo.appendChild(el("p", {}, [el("b", { texto: txt(r.app) + " · " + txt(r.version) + " · " + txt(r.telefono) }), el("br"), "Respuesta del banco: " + (fuera ? "ya está fuera del banco" : bonito(r.esperado))]));
+      if (r.pendiente) cuerpo.appendChild(gris("Ya pediste " + (r.pendiente.accion === "sacar" ? "sacarla" : "corregirla a " + bonito(r.pendiente.esperado)) + ". Entra el domingo. Si mandas otro cambio, reemplaza a este."));
+      if (fuera || !esRev) { if (!esRev) cuerpo.appendChild(gris(textoSinPermiso("Tu rol es de solo lectura."))); return; }
+      var m = /tarifa=([\d.]+) km=([\d.]+) min=([\d.]+)/.exec(r.esperado || "") || [];
+      var campo = function (id, t, v) { return el("label", { clase: "campo-v" }, [el("span", { texto: t }), el("input", { id: id, inputmode: "decimal", autocomplete: "off", value: v || "" })]); };
+      var fT = campo("bc-tarifa", "Tarifa ($)", m[1]), fK = campo("bc-km", "Total km", m[2]), fM = campo("bc-min", "Total min", m[3]);
+      var nada = el("input", { type: "checkbox", id: "bc-nada" }); if (r.esperado === "nada") nada.checked = true;
+      var nota = el("input", { id: "bc-nota", autocomplete: "off", placeholder: "Por qué (opcional)", maxlength: "300" });
+      var msg = el("p", { clase: "gris-1", id: "bc-msg", "aria-live": "polite" });
+      var mandar = async function (accion, extra) {
+        var a = Object.assign({ p_origen: r.origen, p_id: Number(r.id), p_accion: accion, p_nota: nota.value || null }, extra || {});
+        var x = await llamar("admin_banco_cambiar", a, false, true);
+        if (!x || x.error) { msg.textContent = x && x.error === "valores_invalidos" ? "Faltan tarifa, km y min (o marca «No es oferta»)." : "No se guardó. Intenta otra vez."; return; }
+        toast(accion === "sacar" ? "Listo: sale del banco el domingo." : "Listo: la corrección entra el domingo.");
+        r.pendiente = { accion: accion, esperado: x.esperado }; pintarCaso(r);
+      };
+      var nv = function (f) { var v = parseFloat(String(f.querySelector("input").value).replace(",", ".")); return v > 0 ? v : null; };
+      var sacar = el("button", { type: "button", id: "bc-sacar", clase: "rv-b rv-rojo", onclick: function () {
+        if (sacar.dataset.seguro !== "1") { sacar.dataset.seguro = "1"; sacar.textContent = "Sí, sacarla del banco"; return; }
+        mandar("sacar");
+      } }, ["Sacar del banco"]);
+      cuerpo.appendChild(el("div", { clase: "campos-v" }, [fT, fK, fM]));
+      cuerpo.appendChild(el("label", { clase: "bc-nada" }, [nada, " No es oferta"]));
+      cuerpo.appendChild(nota);
+      cuerpo.appendChild(el("div", { clase: "bc-botones" }, [
+        el("button", { type: "button", id: "bc-guardar", clase: "ia-btn ok", onclick: function () { mandar("corregir", { p_tarifa: nv(fT), p_km: nv(fK), p_min: nv(fM), p_nada: nada.checked }); } }, ["Guardar corrección"]), sacar]));
+      cuerpo.appendChild(msg);
+    }
+    num.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); buscar(); } });
+    caja.appendChild(el("p", { clase: "gris-1", texto: "Corregir o sacar un caso del banco" }));
+    caja.appendChild(el("div", { clase: "bc-buscar" }, [tipo, num, el("button", { type: "button", id: "bc-buscar", clase: "rv-b rv-gris", onclick: buscar }, ["Buscar"])]));
+    caja.appendChild(cuerpo);
+    return caja;
   }
   async function tecnicos(c) {
     skeleton(c);

@@ -2120,3 +2120,6 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 /* V3.90: Calidad › Examen del lector, una frase por bug */
 .examen-bug-f{margin:6px 0;font-size:14px;line-height:1.35}
 .examen-bug-f b{font-variant-numeric:tabular-nums}
+.bc-buscar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.bc-buscar select,.bc-buscar input{font-size:16px;min-height:44px;flex:1 1 140px}
+.bc-nada{display:flex;align-items:center;gap:8px;margin:8px 0;min-height:44px}#bc-nota{width:100%;font-size:16px;min-height:44px;margin:4px 0}
+.bc-botones{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.bc-botones button{flex:1 1 160px;min-height:44px}
