@@ -2116,3 +2116,7 @@ h2.sec-v3{margin:14px 0 6px;font-size:15px}
 .tb-v6 .tb-m3 .tb-us, .tb-v6 .tb-k3 .tb-us { font-weight:800; opacity:1; }
 .tb-v6 .t3-v.t b { font-size:clamp(9px,2.6vw,12px); font-weight:700; white-space:nowrap; }
 .tb-v6 .t3-v.editando { flex-wrap:wrap; background:var(--panel); }
+
+/* V3.90: Calidad › Examen del lector, una frase por bug */
+.examen-bug-f{margin:6px 0;font-size:14px;line-height:1.35}
+.examen-bug-f b{font-variant-numeric:tabular-nums}

@@ -137,7 +137,7 @@
     if (swrPend || Date.now() - swrUltimo < 60000) return;
     swrPend = setTimeout(function () { swrPend = null; if (document.hidden || !window.Admin || !window.Admin.pintar) return; swrUltimo = Date.now(); window.Admin.pintar(); }, 1200);
   }
-  var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora|muestra_precision|progreso_revision|revisar_tabla)$/;
+  var LECTURAS = /^admin_(salud|revisar_resumen|hechas_hoy|costos|metricas|calidad|versiones|ia|ia_precision|errores|errores_lista|capturas_pendientes|dispositivos|dispositivos_version|ofertas|costo_usuarios|bitacora|muestra_precision|progreso_revision|revisar_tabla|examen_resultados|banco_pendientes)$/;
   async function llamar(fn, args, swr, callado) {
     // V3.65 (Eduardo, 22 dic 2026): en Calidad siempre datos al momento, nunca la copia guardada.
     // V3.67: Revisar también (una copia vieja abría un caso ya revisado).
@@ -728,7 +728,7 @@
     return versiones.map(function (v) { var t = totalesCal(filas, v.version); return Object.assign({}, v, { con_referencia: t.rev, coinciden: t.ok }); });
   }
   // ---------- V3.47: Calidad en una sola página (9 secciones). V3.48: más compacta ----------
-  var SEC_CAL = { resumen: "sec-efectividad", versiones: "sec-versiones", arreglos: "arreglos", ia: "sec-ia", conductores: "sec-conductores" };
+  var SEC_CAL = { resumen: "sec-efectividad", versiones: "sec-versiones", arreglos: "arreglos", ia: "sec-ia", conductores: "sec-conductores", examen: "sec-examen" };
   function pctE(q) { return q === null || q === undefined ? "—" : Math.round(q * 100) + " %"; }
   function nfmt(n) { return Number(n || 0).toLocaleString("en-US"); }
   // Acierto de las aceptadas solas: el de las coincidencias que una persona revisó (desde 30 casos).
@@ -812,12 +812,75 @@
     var p9 = plegar("Tiempos, reintentos, velocidad de la IA y fallas", "mas-numeros"); c.appendChild(p9.d);
     // V3.50: antes se pedían ~10 consultas a la vez y la base cancelaba algunas por tiempo.
     // Ahora: la IA (a la vista) primero; lo plegado se pide solo al abrirlo, una vez.
+    // V3.90 (Eduardo, 25 dic 2026): el examen del lector (banco + capturas) por versión, app, teléfono y bug, y lo que espera entrar al banco.
+    c.appendChild(secH(10, "Examen del lector", "sec-examen"));
+    var s10 = el("div", { id: "cal-examen" }); c.appendChild(s10);
     var c6 = alAbrir(p6.d, function () { return versiones(s6); }), c8 = alAbrir(p8.d, function () { return dispositivos(s8); }), c9 = alAbrir(p9.d, function () { return tecnicos(p9.c); });
+    var pEx = examenLector(s10).catch(function (x) { if (window.console) console.error(x); });
     await ia(s7).catch(function (x) { if (window.console) console.error(x); });
+    await pEx;
     if (param === "versiones" || param === "arreglos") { p6.d.open = true; await c6(); }
     if (param === "conductores" || buscarEq.trim()) { p8.d.open = true; await c8(); }
     var ir0 = SEC_CAL[param], destino = ir0 && document.getElementById(ir0);
     if (destino) { var dt = destino.closest ? destino.closest("details") : null; if (dt) dt.open = true; if (destino.scrollIntoView) destino.scrollIntoView(); }
+  }
+  // V3.90: Calidad › Examen del lector. Lee auditoria.examen_resultado (lo sube «Compilar flavor play» con cada APK) y
+  // auditoria.banco_pendientes (cada captura que verificas a mano aparece ahí hasta que entra al banco). Solo lectura.
+  function filaN(nombre, ok, n, detalle) { return filaE(nombre, { q: n ? ok / n : null, n: n }, detalle || (ok + " de " + n)); }
+  function examenCaja(r, previo) {
+    var D = r.detalle || {}, n = Number(r.total || 0), ok = Number(r.aciertos || 0), oa = r.aciertos_antes;
+    var fecha = r.creado ? new Date(r.creado).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    var bi = el("i"); bi.style.width = (n ? ok / n * 100 : 0) + "%";
+    var q = n ? ok / n : null, cab = [txt(r.version) + (r.version_code ? " (" + r.version_code + ")" : ""), r.rama, fecha].filter(Boolean).join(" · ");
+    var arr = (D.arreglo || []).length, rot = (D.rompio || []).length;
+    var hijos = [
+      el("div", { clase: "efe-l" }, [el("b", { clase: "efe-num", texto: pctE(q) }), el("span", { texto: nfmt(ok) + " bien de " + nfmt(n) + " casos" })]),
+      el("div", { clase: "efe-barra" }, [bi]),
+      el("small", { texto: cab + (oa !== null && oa !== undefined ? (/\.$/.test(cab) ? " " : ". ") + "Con " + txt(r.antes) + " salían " + nfmt(oa) + ". Arregló " + arr + ", rompió " + rot + "." : "") })];
+    var cajas = [el("div", { clase: "caja-v3 efe " + claseAcierto(q, n), id: previo ? null : "examen-ultimo" }, hijos)];
+    if (previo) return cajas[0];
+    var grupo = function (titulo, obj, id, conAntes) {
+      var ks = Object.keys(obj || {}); if (!ks.length) return null;
+      return el("div", { clase: "caja-v3 filas-e", id: id }, [el("p", { clase: "gris-1", texto: titulo })].concat(ks.map(function (k) {
+        var g = obj[k]; return filaN(conAntes ? (g.nombre || k) : k, Number(g.ok || 0), Number(g.n || 0), (g.ok || 0) + " de " + (g.n || 0) + (conAntes ? " arreglados" : " bien") + " (antes " + (g.antes || 0) + ")");
+      })));
+    };
+    cajas.push(grupo("Por app", D.por_app, "examen-app"));
+    // Por bug, en frase completa (el nombre es largo y la barra lo cortaba).
+    var B = D.por_bug || {}, kb = Object.keys(B);
+    if (kb.length) cajas.push(el("div", { clase: "caja-v3 filas-e", id: "examen-bug" }, [el("p", { clase: "gris-1", texto: "Por bug: cuántos de sus casos ya se leen bien" })].concat(kb.map(function (k) {
+      var g = B[k]; return el("p", { clase: "examen-bug-f", "data-bug": k }, [el("b", { texto: nfmt(g.ok) + " de " + nfmt(g.n) }), " · " + txt(g.nombre || k) + (g.antes ? " (antes " + g.antes + ")" : "")]);
+    }))));
+    if (D.sin_bug) cajas.push(gris(D.sin_bug + " fallas todavía sin nombre de bug."));
+    if (rot) cajas.push(el("div", { clase: "caja-v3 filas-e", id: "examen-rompio" }, [el("p", { clase: "gris-1", texto: "Rompió (antes salían bien)" })].concat(D.rompio.slice(0, 20).map(function (x) { return gris(txt(x.caso) + ": " + txt(x.motivo)); }))));
+    var pl = plegar("Más detalles: por origen, versión de la captura y teléfono", "det-examen");
+    [grupo("Por origen", D.por_origen), grupo("Por versión de la captura", D.por_version), grupo("Por teléfono", D.por_telefono)].forEach(function (x) { if (x) pl.c.appendChild(x); });
+    cajas.push(pl.d);
+    return cajas;
+  }
+  async function examenLector(c) {
+    skeleton(c);
+    var res = await Promise.all([llamar("admin_examen_resultados", { p_limite: 8 }, false, true), llamar("admin_banco_pendientes", {}, false, true)]);
+    var ex = res[0], pe = res[1];
+    var sk = c.querySelector(".skeleton"); if (sk) sk.remove();
+    var L = ex && ex.resultados ? ex.resultados : null;
+    if (!L) c.appendChild(gris("Falta instalar el examen en Supabase.", "examen-falta"));
+    else if (!L.length) c.appendChild(gris("Todavía no hay exámenes: sale el primero con el siguiente APK de prueba."));
+    else {
+      examenCaja(L[0]).forEach(function (x) { if (x) c.appendChild(x); });
+      if (L.length > 1) {
+        var ph = plegar("Exámenes anteriores", "det-examen-hist");
+        L.slice(1).forEach(function (r) { ph.c.appendChild(examenCaja(r, true)); });
+        c.appendChild(ph.d);
+      }
+    }
+    if (pe && pe.total !== undefined) {
+      var pa = pe.por_app || {}, partes = Object.keys(pa).map(function (k) { return k + " " + pa[k]; });
+      c.appendChild(el("div", { clase: "caja-v3 filas-e", id: "banco-pendientes" }, [
+        el("p", { clase: "gris-1", texto: "Pendientes del banco" }),
+        el("p", { texto: Number(pe.total) ? nfmt(pe.total) + " capturas que verificaste esperan entrar al banco" + (partes.length ? " (" + partes.join(", ") + ")" : "") + ". Entran el domingo con tu sí." : "Todas tus verificadas ya están en el banco." }),
+        gris("En el banco y el examen: " + nfmt(pe.en_banco || 0) + " casos.")]));
+    }
   }
   async function tecnicos(c) {
     skeleton(c);
@@ -1319,20 +1382,30 @@
     }
     var off = !!o.off, pidiendo = !!(o.leer && o.leer.pidiendo);
     var conCor = !!o.decide && !off && !!o.alVerificado;
-    // La corrección: si no la has tocado, sigue a la IA (también cuando la IA termina de leer).
+    // V3.90 (Eduardo, 25 dic 2026): el veredicto ya NO copia solo a DeepSeek. Solo se llena solo cuando dos lectores
+    // coinciden en tarifa, km y min (CHECA con DeepSeek o con Haiku, o DeepSeek con Haiku). Si no coinciden, ningún mosaico
+    // queda en verde: él toca el que tenga razón (o CHECA para escribir a mano) y «Verificado» se activa hasta entonces.
     var C = null;
+    var TRES = ["tarifa", "km", "min"];
+    var iguales = function (A, B) { return TRES.every(function (k) { return num(A[k]) && num(B[k]) && Number(A[k]) > 0 && Math.abs(Number(A[k]) - Number(B[k])) <= TOL3[k] + 1e-9; }); };
+    var alguien = TRES.some(function (k) { return num(PO[k]) || num(PI[k]) || num(PH[k]); });
     if (conCor) {
       if (!corActual || corActual.clave !== o.clave) corActual = null;
-      if (!corActual || !corActual.editados.length) {
-        var b = {}, de = function (k) { return num(PI[k]) ? Number(PI[k]) : num(PO[k]) ? Number(PO[k]) : null; };
-        b.tarifa = de("tarifa"); b.km = de("km"); b.min = de("min"); b.recKm = de("recKm"); b.recMin = de("recMin");
-        var resta = function (t, r) { if (!num(t) || !num(r)) return null; var y = +(Number(t) - Number(r)).toFixed(1); return y >= 0 ? y : null; };
-        b.viaKm = resta(b.km, b.recKm); b.viaMin = resta(b.min, b.recMin);
-        if (b.viaKm === null) b.viaKm = de("viaKm"); if (b.viaMin === null) b.viaMin = de("viaMin");
-        corActual = { clave: o.clave, v: b, editados: [], manual: [], fuente: num(PI.tarifa) ? "i" : "o" };
+      if (!corActual || (!corActual.editados.length && !corActual.elegido)) {
+        // Quién se toma solo: el par que coincide (CHECA primero). Sin nadie con números: CHECA vacío para escribir a mano.
+        var auto = iguales(PO, PI) || iguales(PO, PH) ? "o" : iguales(PI, PH) ? "i" : !alguien ? "o" : null;
+        if (auto) {
+          var P0 = auto === "i" ? PI : PO, b = {}, de = function (k) { return num(P0[k]) ? Number(P0[k]) : null; };
+          b.tarifa = de("tarifa"); b.km = de("km"); b.min = de("min"); b.recKm = de("recKm"); b.recMin = de("recMin");
+          var resta = function (t, r) { if (!num(t) || !num(r)) return null; var y = +(Number(t) - Number(r)).toFixed(1); return y >= 0 ? y : null; };
+          b.viaKm = resta(b.km, b.recKm); b.viaMin = resta(b.min, b.recMin);
+          if (b.viaKm === null) b.viaKm = de("viaKm"); if (b.viaMin === null) b.viaMin = de("viaMin");
+          corActual = { clave: o.clave, v: b, editados: [], manual: [], fuente: auto, solo: true };
+        } else corActual = { clave: o.clave, v: null, editados: [], manual: [], fuente: null, sinElegir: true };
       }
       C = corActual.v;
     }
+    var sinElegir = conCor && !C;
     var difiere = function (a, k) { return num(a) && num(C && C[k]) && Math.abs(Number(a) - Number(C[k])) > TOL3[k] + 1e-9; };
     var filas = [], celdasCor = {};
     function fila(k, etiqueta, fuerte, extra) {
@@ -1363,7 +1436,7 @@
       CLAVES.forEach(function (k) { vv[k] = de(k); });
       var resta = function (t, r) { if (!num(vv[t]) || !num(vv[r])) return null; var y = +(Number(vv[t]) - Number(vv[r])).toFixed(1); return y >= 0 ? y : null; };
       if (vv.viaKm === null) vv.viaKm = resta("km", "recKm"); if (vv.viaMin === null) vv.viaMin = resta("min", "recMin");
-      corActual = { clave: o.clave, v: vv, editados: CLAVES.filter(function (k) { return vv[k] !== null; }), manual: [], fuente: quien || "o" };
+      corActual = { clave: o.clave, v: vv, editados: CLAVES.filter(function (k) { return vv[k] !== null; }), manual: [], fuente: quien || "o", elegido: true };
       var nueva = pilaRevision(o); if (raiz && raiz.parentNode) raiz.replaceWith(nueva);
     };
     var puedeIa = hayIa && vig;
@@ -1395,12 +1468,12 @@
       return c;
     };
     var cajaLect = function (quien) {
-      var L = LEC[quien], esG = C && quien === gana, elegible = C && !esG && L.hay && L.vig;
+      var L = LEC[quien], esG = C && quien === gana, elegible = conCor && !esG && ((L.hay && L.vig) || (quien === "o" && sinElegir));
       var nombre = el("span", { clase: "tb-quien", texto: L.nombre });
       var cab = el("div", { clase: "tb-cab" }, [celdaB(quien, "tarifa", "of", "$"), nombre]);
       if (elegible) {
         cab.classList.add("elige"); cab.setAttribute("role", "button"); cab.setAttribute("tabindex", "0"); cab.setAttribute("aria-label", "Elegir " + L.nombre + " como veredicto");
-        var elegir = function () { copiarCol(L.P, quien); toast("Elegiste " + L.nombre + ". Revisa y da Verificado."); };
+        var elegir = function () { copiarCol(L.P, quien); toast("Elegiste " + L.nombre + ". Corrige lo que haga falta y da Verificado."); };
         cab.addEventListener("click", elegir);
         cab.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); elegir(); } });
       }
@@ -1457,9 +1530,9 @@
     var igualOcr = !!C && ["tarifa", "km", "min"].every(function (k) { return num(PO[k]); }) && CLAVES.every(function (k) { return !difiere(PO[k], k); });
     var resto = el("section", { clase: "rv-razon resto", id: "rev-botones", "aria-label": "Decidir" }, [
       el("button", { type: "button", id: "rev-verificado", clase: "ia-btn ok rv-verificado", disabled: !conCor || !completa || pidiendo ? "" : null,
-        title: completa ? "Guarda los números del Veredicto" : "Faltan números en Veredicto: tócalos para escribirlos",
+        title: sinElegir ? "Los lectores no coinciden: toca el mosaico que tiene razón (o CHECA para escribir a mano)" : completa ? "Guarda los números del Veredicto" : "Faltan números en Veredicto: tócalos para escribirlos",
         onclick: function () { var d = {}; CLAVES.forEach(function (k) { d[k] = C[k]; }); d.editados = corActual.editados.slice(); var ed = d.editados.length; corActual = null; o.alVerificado(d, igualOcr, ed > 0); } },
-        [icoOkV(), pidiendo ? "Leyendo con IA…" : "Verificado"]),
+        [icoOkV(), pidiendo ? "Leyendo con IA…" : sinElegir ? "Toca quién tiene razón" : "Verificado"]),
       el("button", { type: "button", id: "rev-falso", clase: "rv-b rv-rojo", disabled: off ? "" : null, onclick: o.alNoOferta }, [el("span", { clase: "rv-ico", "aria-hidden": "true", texto: "!" }), "No es oferta"])]);
     raiz = el("div", { clase: "rv-pila" }, [tabla, resto]);
     return raiz;
