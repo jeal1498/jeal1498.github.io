@@ -831,7 +831,8 @@
     var D = r.detalle || {}, n = Number(r.total || 0), ok = Number(r.aciertos || 0), oa = r.aciertos_antes;
     var fecha = r.creado ? new Date(r.creado).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
     var bi = el("i"); bi.style.width = (n ? ok / n * 100 : 0) + "%";
-    var q = n ? ok / n : null, cab = [txt(r.version) + (r.version_code ? " (" + r.version_code + ")" : ""), r.rama, fecha].filter(Boolean).join(" · ");
+    // V3.91: el modo examen de la tablet sube con rama «tablet-fotos» (lee las fotos guardadas, sin «antes»).
+    var q = n ? ok / n : null, cab = [txt(r.version) + (r.version_code ? " (" + r.version_code + ")" : ""), r.rama === "tablet-fotos" ? "con las fotos, en tu tablet" + (D.sin_foto ? " (" + D.sin_foto + " sin foto)" : "") : r.rama, fecha].filter(Boolean).join(" · ");
     var arr = (D.arreglo || []).length, rot = (D.rompio || []).length;
     var hijos = [
       el("div", { clase: "efe-l" }, [el("b", { clase: "efe-num", texto: pctE(q) }), el("span", { texto: nfmt(ok) + " bien de " + nfmt(n) + " casos" })]),
@@ -842,7 +843,7 @@
     var grupo = function (titulo, obj, id, conAntes) {
       var ks = Object.keys(obj || {}); if (!ks.length) return null;
       return el("div", { clase: "caja-v3 filas-e", id: id }, [el("p", { clase: "gris-1", texto: titulo })].concat(ks.map(function (k) {
-        var g = obj[k]; return filaN(conAntes ? (g.nombre || k) : k, Number(g.ok || 0), Number(g.n || 0), (g.ok || 0) + " de " + (g.n || 0) + (conAntes ? " arreglados" : " bien") + " (antes " + (g.antes || 0) + ")");
+        var g = obj[k]; return filaN(conAntes ? (g.nombre || k) : k, Number(g.ok || 0), Number(g.n || 0), (g.ok || 0) + " de " + (g.n || 0) + (conAntes ? " arreglados" : " bien") + (g.antes === undefined || g.antes === null ? "" : " (antes " + g.antes + ")"));
       })));
     };
     cajas.push(grupo("Por app", D.por_app, "examen-app"));
