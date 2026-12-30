@@ -3,7 +3,7 @@
 // (nada de innerHTML con datos). Solo recuerda, mientras la pestaña esté abierta, filtros y página (sessionStorage), y el tema. Ningún dato inventado: sin datos → gris «sin datos».
 (function () {
   "use strict";
-  var cli = null, yo = null, correo = "", falloCarga = false, filtrosAbiertos = false, colaErrores = [], dirCola = 1, scrollErrores = 0, restaurarScroll = null, ultimaClave = "", vista = "hoy", param = null, pag = { errores: 1, ofertas: 1 }, F = {}, dias = 1, verG = (function () { try { var v = localStorage.getItem("checa-ver"); return v && /^\d+\.\d+$/.test(v) && Number(v.split(".")[0]) * 1000 + Number(v.split(".")[1]) >= 11000 ? v : "11.0"; } catch (e) { return "11.0"; } })();
+  var cli = null, yo = null, correo = "", falloCarga = false, filtrosAbiertos = false, colaErrores = [], dirCola = 1, scrollErrores = 0, restaurarScroll = null, ultimaClave = "", vista = "hoy", param = null, pag = { errores: 1, ofertas: 1 }, F = {}, dias = 1, verG = (function () { try { var v = localStorage.getItem("checa-ver"); return v && /^\d+(\.\d+){1,2}$/.test(v) && Number(v.split(".")[0]) >= 11 ? v : "11.1.1"; } catch (e) { return "11.1.1"; } })();
   var urgentes = null, buscarEq = "", filtroRestaurado = false;
   function totalPend() { return urgentes || 0; }
   var SVG = "http://www.w3.org/2000/svg";
@@ -798,7 +798,7 @@
     if (e && e.versiones) {
       var aV = e.total ? aciertoSolas(e.total) : null;
       // V3.51: solo desde la v11.
-      var vs = e.versiones.filter(function (v) { return /^\d+\.\d+$/.test(String(v.version)) && versionNum(v.version) >= VER_MIN; });
+      var vs = e.versiones.filter(function (v) { return /^\d+(\.\d+){1,2}$/.test(String(v.version)) && versionNum(v.version) >= VER_MIN; });
       c.appendChild(el("div", { clase: "caja-v3 filas-e", id: "efe-versiones" }, vs.length ? vs.map(function (v) {
         var x = efect(v, aV); return filaE(v.version + (ETIQUETA_VER[v.version] ? " " + ETIQUETA_VER[v.version] : ""), x, x.n + " verificadas, " + nfmt(v.pend) + " sin revisar");
       }) : [gris("Todavía no hay lecturas de la v11.")]));
@@ -993,9 +993,10 @@
   // V1.7 (Eduardo, 15 dic 2026): selector dinámico. Fijas arriba: 10.92 (Producción, por defecto) y 10.170 (prueba);
   // el resto sale de admin_lista_versiones (versiones con lecturas en 14 días, < 1 s), sin esperar a admin_versiones (~13 s).
   // V3.51 (Eduardo, 18 dic 2026): se cuenta solo desde la v11 (11.0); las versiones anteriores ya no se listan.
-  var VER_MIN = 11000, FIJAS = ["11.0"], ETIQUETA_VER = { "11.0": "Actual" };
+  // V3.92 (Eduardo, 30 dic 2026): acepta versiones de tres números (11.1.1); la actual es la 11.1.1.
+  var VER_MIN = 11000000, FIJAS = ["11.1.1"], ETIQUETA_VER = { "11.1.1": "Actual" };
   var VERSIONES = FIJAS.slice(), versionesCargadas = false, LECTURAS_VER = {};
-  function versionNum(v) { var p = String(v).split("."); return Number(p[0]) * 1000 + Number(p[1] || 0); }
+  function versionNum(v) { var p = String(v).split("."); return Number(p[0]) * 1e6 + Number(p[1] || 0) * 1000 + Number(p[2] || 0); }
   function versionesOpc() {
     return [].concat(VERSIONES.map(function (v) { return el("option", { value: v, texto: v }); }));
   }
@@ -1009,7 +1010,7 @@
       if (!d || !d.versiones) { cargandoVersiones = null; return; } // sin respuesta: se queda con las fijas y reintenta al abrir el selector
       versionesCargadas = true;
       var otras = [];
-      d.versiones.forEach(function (x) { var v = String(x.version || ""); if (!/^\d+\.\d+$/.test(v) || versionNum(v) < VER_MIN) return; LECTURAS_VER[v] = x.lecturas || 0; if (FIJAS.indexOf(v) < 0) otras.push(v); });
+      d.versiones.forEach(function (x) { var v = String(x.version || ""); if (!/^\d+(\.\d+){1,2}$/.test(v) || versionNum(v) < VER_MIN) return; LECTURAS_VER[v] = x.lecturas || 0; if (FIJAS.indexOf(v) < 0) otras.push(v); });
       otras.sort(function (a, b) { return versionNum(b) - versionNum(a); });
       VERSIONES = FIJAS.concat(otras);
     })();
