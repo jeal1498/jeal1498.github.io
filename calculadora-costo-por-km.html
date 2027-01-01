@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de costo por km para conductores de Uber y DiDi · Checa</title>
+<meta name="description" content="Pon cuántos km por litro da tu auto, el precio del litro y tus gastos, y ve cuánto te cuesta cada km y qué meta por km te conviene pedir.">
+<link rel="canonical" href="https://jeal1498.github.io/calculadora-costo-por-km.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Checa">
+<meta property="og:title" content="Calculadora de costo por km para conductores de Uber y DiDi">
+<meta property="og:description" content="Pon cuántos km por litro da tu auto, el precio del litro y tus gastos, y ve cuánto te cuesta cada km y qué meta por km te conviene pedir.">
+<meta property="og:url" content="https://jeal1498.github.io/calculadora-costo-por-km.html">
+<meta property="og:image" content="https://jeal1498.github.io/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0C0C10">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="marca/icono-app.svg" type="image/svg+xml">
+<link rel="icon" href="marca/png/icono-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="marca/png/icono-180.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="fonts/bricolage-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dmsans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="marca/tokens.css?v=20261022">
+<link rel="stylesheet" href="styles.css?v=20261022">
+<link rel="stylesheet" href="calculadora.css?v=20261231">
+<script src="medir.js"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Calculadora de costo por km", "url": "https://jeal1498.github.io/calculadora-costo-por-km.html", "description": "Pon cuántos km por litro da tu auto, el precio del litro y tus gastos, y ve cuánto te cuesta cada km y qué meta por km te conviene pedir.", "inLanguage": "es-MX", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "MXN"}, "publisher": {"@type": "Organization", "name": "Checa", "url": "https://jeal1498.github.io/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Cómo sé cuántos km por litro da mi auto?", "acceptedAnswer": {"@type": "Answer", "text": "Llena el tanque, pon el odómetro en cero, maneja como siempre y al volver a llenar divide los kilómetros recorridos entre los litros que cargaste."}}, {"@type": "Question", "name": "¿Tengo que poner los gastos del auto?", "acceptedAnswer": {"@type": "Answer", "text": "No es obligatorio. Con solo el rendimiento y el precio del litro ves lo que cuesta la gasolina por km. Los gastos del auto hacen la cuenta más real, porque llantas, servicio y seguro también se pagan con cada km."}}, {"@type": "Question", "name": "¿Se guarda lo que escribo?", "acceptedAnswer": {"@type": "Answer", "text": "No. La cuenta se hace en tu teléfono y no se manda ni se guarda nada de lo que escribes en la calculadora."}}, {"@type": "Question", "name": "¿Qué meta por km debo pedir?", "acceptedAnswer": {"@type": "Answer", "text": "Tu costo por km más lo que quieres que te quede. Checa trae $10 por km de fábrica como punto de partida, y tú la cambias en «Mis metas»."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Checa", "item": "https://jeal1498.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Calculadora de costo por km para conductores de Uber y DiDi", "item": "https://jeal1498.github.io/calculadora-costo-por-km.html"}]}</script>
+<script src="calculadora.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./" aria-label="Checa, inicio">
+    <svg viewBox="0 0 60 100" aria-hidden="true"><rect x="6" y="2" width="48" height="96" rx="20" fill="#222826" stroke="#3A423F" stroke-width="3"/><circle class="lg-r" cx="30" cy="26" r="9"/><circle class="lg-a" cx="30" cy="50" r="9"/><circle class="lg-v" cx="30" cy="74" r="12" fill="#22C55E"/><path class="lg-c" d="M24 74.5l4.5 4.5L36.5 69" fill="none" stroke="#04210F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="nm">Checa</span></a>
+  <nav class="nav"><a class="btn btn-primary btn-sm" data-dl="guia_encabezado_calc" data-medio="guia" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa&amp;referrer=utm_source%3Dweb%26utm_medium%3Dguia%26utm_content%3Dencabezado-calc">Descargar</a></nav>
+</div></header>
+<main class="wrap legal">
+<h1>Calculadora de costo por km para conductores de Uber y DiDi</h1>
+<p class="muted">Última actualización: 31 de diciembre de 2026</p>
+<p><strong>Tu costo por km = precio del litro ÷ km por litro, más lo que te cuestan llantas, servicio, seguro y mensualidad por cada km. Escribe tus datos y la cuenta sale sola. No se guarda ni se manda nada.</strong></p>
+<form id="calc" class="calc" autocomplete="off">
+<fieldset><legend>Gasolina</legend><div class="campos">
+<label>Km por litro de tu auto<input id="c-rend" inputmode="decimal" value="12"><small>12 es el de fábrica en Checa</small></label>
+<label>Precio del litro ($)<input id="c-litro" inputmode="decimal" value="24"><small>Pon el de tu gasolinera</small></label>
+</div></fieldset>
+<details><summary>Gastos del auto (opcional)</summary>
+<p class="muted">Lo que pagas y cada cuántos km lo vuelves a pagar. Ejemplo: llantas de $6,000 cada 50,000 km.</p>
+<div class="fila"><span>Llantas</span><label>Cuesta $<input id="c-lla-c" inputmode="decimal" placeholder="6000" autocomplete="off"></label><label>Cada km<input id="c-lla-k" inputmode="numeric" placeholder="50000" autocomplete="off"></label></div>
+<div class="fila"><span>Aceite y filtros</span><label>Cuesta $<input id="c-ace-c" inputmode="decimal" placeholder="" autocomplete="off"></label><label>Cada km<input id="c-ace-k" inputmode="numeric" placeholder="" autocomplete="off"></label></div>
+<div class="fila"><span>Frenos</span><label>Cuesta $<input id="c-fre-c" inputmode="decimal" placeholder="" autocomplete="off"></label><label>Cada km<input id="c-fre-k" inputmode="numeric" placeholder="" autocomplete="off"></label></div>
+<div class="fila"><span>Servicio y reparaciones</span><label>Cuesta $<input id="c-ser-c" inputmode="decimal" placeholder="" autocomplete="off"></label><label>Cada km<input id="c-ser-k" inputmode="numeric" placeholder="" autocomplete="off"></label></div>
+
+<div class="campos">
+<label>Seguro al año ($)<input id="c-seg" inputmode="decimal" autocomplete="off"></label>
+<label>Tenencia, verificación y trámites al año ($)<input id="c-tram" inputmode="decimal" autocomplete="off"></label>
+<label>Mensualidad del auto ($ al mes)<input id="c-men" inputmode="decimal" autocomplete="off"></label>
+<label>Km que haces al año<input id="c-kmanio" inputmode="numeric" placeholder="40000" autocomplete="off"><small>Vacío = 40,000, como en Checa</small></label>
+</div>
+</details>
+<fieldset><legend>Tu meta</legend><div class="campos">
+<label>¿Cuánto quieres que te quede por km? ($)<input id="c-quiere" inputmode="decimal" autocomplete="off"><small>Opcional</small></label>
+</div></fieldset>
+<div class="resultado" aria-live="polite">
+<p class="muted">Cada km te cuesta</p>
+<p class="grande" id="r-total">—</p>
+<ul>
+<li>Gasolina por km <b id="r-gas">—</b></li>
+<li>Llantas, aceite, frenos y servicio por km <b id="r-desg">—</b></li>
+<li>Seguro, trámites y mensualidad por km <b id="r-fijos">—</b></li>
+<li>Un viaje de 10 km, con recogida, te cuesta <b id="r-10">—</b></li>
+</ul>
+<p class="meta" id="r-meta"></p>
+</div>
+</form>
+<h2>Cómo usar el resultado</h2>
+<p>Tu costo por km es lo mínimo que un viaje tiene que pagar para no perder dinero. Todo lo que pague por encima es lo que te queda. Cuenta siempre los km de la recogida: también los pagas tú.</p>
+<p>Si el precio de la gasolina cambia, vuelve a hacer la cuenta. Un peso más por litro sube tu costo por km.</p>
+<h2>Haz esta cuenta sin pensar en cada viaje</h2>
+<p>Checa hace esta misma cuenta con cada oferta de Uber o DiDi que te llega: descuenta gasolina y desgaste y te muestra un semáforo con lo que te queda por km y por hora. Pones tus datos una vez en «Mis metas › Tu auto».</p>
+<p><a class="btn btn-primary" data-dl="guia_pie_calc" data-medio="guia" href="https://play.google.com/store/apps/details?id=com.jeal1498.checa&amp;referrer=utm_source%3Dweb%26utm_medium%3Dguia%26utm_content%3Dpie-calc">Probar Checa gratis en Google Play</a></p>
+<p class="muted">Solo para Android. Planes de 1 mes $149, 6 meses $399 o 1 año $699, después de la prueba gratis.</p>
+<h2>Preguntas frecuentes</h2>
+<h3>¿Cómo sé cuántos km por litro da mi auto?</h3>
+<p>Llena el tanque, pon el odómetro en cero, maneja como siempre y al volver a llenar divide los kilómetros recorridos entre los litros que cargaste.</p>
+<h3>¿Tengo que poner los gastos del auto?</h3>
+<p>No es obligatorio. Con solo el rendimiento y el precio del litro ves lo que cuesta la gasolina por km. Los gastos del auto hacen la cuenta más real, porque llantas, servicio y seguro también se pagan con cada km.</p>
+<h3>¿Se guarda lo que escribo?</h3>
+<p>No. La cuenta se hace en tu teléfono y no se manda ni se guarda nada de lo que escribes en la calculadora.</p>
+<h3>¿Qué meta por km debo pedir?</h3>
+<p>Tu costo por km más lo que quieres que te quede. Checa trae $10 por km de fábrica como punto de partida, y tú la cambias en «Mis metas».</p>
+<h2>Más guías</h2>
+<ul>
+<li><a href="cuanto-debo-ganar-por-km.html">¿Cuánto debo ganar por kilómetro?</a></li>
+<li><a href="como-calcular-ganancia-real-de-un-viaje.html">Cómo calcular la ganancia real de un viaje</a></li>
+<li><a href="vale-la-pena-este-viaje.html">Cómo saber si un viaje vale la pena</a></li>
+<li><a href="./">Qué es Checa y cómo funciona</a></li>
+</ul>
+</main>
+<footer><div class="wrap">
+  <nav class="flinks legal-links" aria-label="Legal"><a href="privacidad.html">Privacidad</a><a href="terminos.html">Términos</a><a href="eliminar-cuenta.html">Eliminar cuenta</a></nav>
+  <p>Checa. Proyecto independiente, no afiliado a Uber ni a DiDi; sus nombres son marcas de sus dueños. El resultado es una estimación con los datos que escribes, no una promesa de ganancia.</p>
+</div></footer>
+</body>
+</html>

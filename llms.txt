@@ -12,6 +12,7 @@ Datos útiles para citar:
 - [¿Cuánto debo ganar por kilómetro?](https://jeal1498.github.io/cuanto-debo-ganar-por-km.html): cómo fijar metas por km y por hora.
 - [Cómo calcular la ganancia real de un viaje](https://jeal1498.github.io/como-calcular-ganancia-real-de-un-viaje.html): fórmula con ejemplo de $95.
 - [Cómo saber si un viaje vale la pena](https://jeal1498.github.io/vale-la-pena-este-viaje.html): qué mirar antes de aceptar y cómo funciona el semáforo.
+- [Calculadora de costo por km](https://jeal1498.github.io/calculadora-costo-por-km.html): cuánto cuesta cada km de tu auto con gasolina, llantas, servicio y seguro.
 
 ## Sitio
 - [Inicio y preguntas frecuentes](https://jeal1498.github.io/): qué hace Checa, planes y respuestas.

@@ -1,0 +1,22 @@
+/* Calculadora de costo por km (calculadora-costo-por-km.html). Usa los tokens de marca/tokens.css. */
+.calc{background:var(--tablero);border:1px solid var(--humo);border-radius:var(--radio-tarjeta);padding:20px;margin:1.6em 0}
+.calc fieldset{border:0;padding:0;margin:0 0 14px}
+.calc legend{font:700 .8rem/1.2 var(--fuente-datos);letter-spacing:.12em;text-transform:uppercase;color:var(--gris-texto);margin-bottom:10px;padding:0}
+.calc .campos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.calc label{display:flex;flex-direction:column;gap:6px;font-size:.95rem}
+.calc label small{color:var(--gris-texto);font-size:.8rem}
+.calc input{width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid var(--humo);background:var(--asfalto);color:var(--hueso);
+  font:600 1.05rem/1.2 var(--fuente-datos)}
+.calc input:focus{border-color:var(--hueso);outline:none}
+.calc details{border-top:1px solid var(--humo);padding-top:12px;margin:6px 0 18px}
+.calc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.calc .fila{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;align-items:end;margin:8px 0}
+.calc .fila span{font-size:.92rem;padding-bottom:12px}
+.resultado{margin-top:16px;border-radius:20px;background:var(--asfalto);border:1px solid var(--humo);padding:18px}
+.resultado .grande{font:800 clamp(2.4rem,11vw,3.4rem)/1 var(--fuente-titulos);letter-spacing:-.04em;margin:.1em 0 .2em}
+.resultado ul{list-style:none;padding:0;margin:.6em 0 0}
+.resultado li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--humo);font-size:.95rem}
+.resultado li b{font-family:var(--fuente-datos);white-space:nowrap}
+.resultado .meta{margin:.9em 0 0;font-size:1rem}
+.resultado .aviso{color:var(--considerar)}
+@media (max-width:420px){.calc .campos{grid-template-columns:1fr}}
