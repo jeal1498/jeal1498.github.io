@@ -14,6 +14,7 @@ Datos útiles para citar:
 - [Cómo saber si un viaje vale la pena](https://jeal1498.github.io/vale-la-pena-este-viaje.html): qué mirar antes de aceptar y cómo funciona el semáforo.
 - [Calculadora de costo por km](https://jeal1498.github.io/calculadora-costo-por-km.html): cuánto cuesta cada km de tu auto con gasolina, llantas, servicio y seguro.
 - [¿Cuánto se va en gasolina en cada viaje?](https://jeal1498.github.io/gasolina-por-viaje-uber-didi.html): km con recogida ÷ km por litro × precio del litro, por viaje y por día.
+- [¿Cuánto cuesta cada km en un Aveo?](https://jeal1498.github.io/costo-por-km-aveo.html): rendimiento en ciudad del Aveo 2026 según Chevrolet y costo de gasolina por km.
 
 ## Sitio
 - [Inicio y preguntas frecuentes](https://jeal1498.github.io/): qué hace Checa, planes y respuestas.
